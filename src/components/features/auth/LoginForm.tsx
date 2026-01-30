@@ -18,7 +18,9 @@ export const LoginForm = () => {
 
       {/* Header */}
       <div className='space-y-2'>
-        <h1 className='text-3xl md:text-4xl font-bold text-white'>Witaj ponownie</h1>
+        <h1 className='text-3xl md:text-4xl font-bold text-white'>
+          Witaj ponownie
+        </h1>
         <p className='text-white/60'>
           Wprowadź dane aby uzyskać dostęp do ekskluzywnych wydarzeń
         </p>

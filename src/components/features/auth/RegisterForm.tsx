@@ -19,7 +19,9 @@ export const RegisterForm = () => {
 
       {/* Header */}
       <div className='space-y-2'>
-        <h1 className='text-3xl md:text-4xl font-bold text-white'>Utwórz konto</h1>
+        <h1 className='text-3xl md:text-4xl font-bold text-white'>
+          Utwórz konto
+        </h1>
         <p className='text-white/60'>
           Dołącz do najbardziej ekskluzywnego klubu w mieście
         </p>

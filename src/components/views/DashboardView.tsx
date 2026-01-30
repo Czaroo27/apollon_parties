@@ -14,50 +14,67 @@ export const DashboardView = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-black">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8">
-        <div className="flex gap-4 md:gap-8 relative">
+    <div className='min-h-screen bg-black'>
+      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8'>
+        <div className='flex gap-4 md:gap-8 relative'>
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors"
-            aria-label="Toggle menu"
+            className='lg:hidden fixed top-4 left-4 z-50 p-2 rounded-lg bg-white/10 border border-white/20 hover:bg-white/20 transition-colors'
+            aria-label='Toggle menu'
           >
-            <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg
+              className='w-6 h-6 text-white'
+              fill='none'
+              viewBox='0 0 24 24'
+              stroke='currentColor'
+            >
               {isMobileMenuOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  strokeWidth={2}
+                  d='M6 18L18 6M6 6l12 12'
+                />
               ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  strokeWidth={2}
+                  d='M4 6h16M4 12h16M4 18h16'
+                />
               )}
             </svg>
           </button>
 
           {/* Sidebar Navigation - Desktop & Mobile Overlay */}
-          <aside className={`
+          <aside
+            className={`
             fixed lg:sticky top-0 left-0 h-full lg:h-auto w-64 z-40 lg:z-0
             transform transition-transform duration-300 ease-in-out
-            ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+            ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
             lg:flex-shrink-0 bg-black lg:bg-transparent p-4 lg:p-0 pt-16 lg:pt-0
-          `}>
-            <DashboardNav 
-              activeTab={activeTab} 
+          `}
+          >
+            <DashboardNav
+              activeTab={activeTab}
               onTabChange={(tab) => {
                 setActiveTab(tab);
                 setIsMobileMenuOpen(false);
-              }} 
+              }}
             />
           </aside>
 
           {/* Mobile Overlay */}
           {isMobileMenuOpen && (
-            <div 
-              className="fixed inset-0 bg-black/80 z-30 lg:hidden"
+            <div
+              className='fixed inset-0 bg-black/80 z-30 lg:hidden'
               onClick={() => setIsMobileMenuOpen(false)}
             />
           )}
 
           {/* Main Content */}
-          <main className="flex-1 min-w-0">
+          <main className='flex-1 min-w-0'>
             {activeTab === "overview" && <DashboardOverview />}
             {activeTab === "events" && <UpcomingEvents />}
             {activeTab === "tickets" && <MyTickets />}

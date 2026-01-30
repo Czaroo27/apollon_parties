@@ -10,7 +10,7 @@ export const HomeView = () => {
   return (
     <div>
       <Header />
-      <main className="pt-20">
+      <main className='pt-20'>
         <Hero />
         <EventsSection />
         <AboutSection />

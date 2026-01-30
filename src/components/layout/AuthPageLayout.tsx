@@ -3,9 +3,5 @@ interface AuthPageLayoutProps {
 }
 
 export const AuthPageLayout = ({ children }: AuthPageLayoutProps) => {
-  return (
-    <div className="min-h-screen bg-black">
-      {children}
-    </div>
-  );
+  return <div className='min-h-screen bg-black'>{children}</div>;
 };
