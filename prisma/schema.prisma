@@ -26,6 +26,7 @@ model User {
   sessions      Session[]
   tickets       Ticket[]
   favorites     Favorite[]
+  logeBookings  LogeBooking[]
 
   @@map("users")
 }
@@ -79,13 +80,35 @@ model Event {
   capacity    Int
   price       Decimal  @db.Decimal(10, 2)
   status      EventStatus @default(UPCOMING)
+  goldLogesAvailable Int @default(0)
+  diamondLogesAvailable Int @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   tickets     Ticket[]
   favorites   Favorite[]
+  logeBookings LogeBooking[]
 
   @@map("events")
+}
+
+model LogeBooking {
+  id          String   @id @default(cuid())
+  userId      String
+  eventId     String
+  logeType    LogeType
+  alcoholType String
+  alcoholPrice Decimal @db.Decimal(10, 2)
+  totalPrice  Decimal  @db.Decimal(10, 2)
+  status      TicketStatus @default(ACTIVE)
+  qrCode      String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@map("loge_bookings")
 }
 
 model Ticket {
@@ -134,4 +157,9 @@ enum TicketStatus {
   USED
   CANCELLED
   REFUNDED
+
+enum LogeType {
+  GOLD
+  DIAMOND
+}
 }

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { AuthPageLayout } from "@/components/layout/AuthPageLayout";
 
 export const metadata: Metadata = {
-  title: "Logowanie - NOIR Club",
-  description: "Zaloguj się do swojego konta NOIR",
+  title: "Logowanie - Apollon Parties Club",
+  description: "Zaloguj się do swojego konta Apollon Parties",
 };
 
 export default function LoginLayout({

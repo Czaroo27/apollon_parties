@@ -7,7 +7,7 @@ export const FooterBrand = () => {
         href='/'
         className='text-3xl font-bold text-white tracking-wider font-[family-name:var(--font-heading)] inline-block'
       >
-        NOIR
+        Apollon Parties
       </Link>
       <p className='text-white/60 text-sm max-w-xs leading-relaxed'>
         Ekskluzywny klub nocny w sercu miasta.

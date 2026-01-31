@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Dashboard - NOIR Club",
-  description: "Twój panel użytkownika NOIR",
+  title: "Dashboard - Apollon Parties Club",
+  description: "Twój panel użytkownika Apollon Parties",
 };
 
 export default function DashboardLayout({

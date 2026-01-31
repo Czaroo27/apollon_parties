@@ -7,11 +7,7 @@ const registerSchema = z.object({
   name: z.string().min(2, "Imię musi mieć minimum 2 znaki"),
   email: z.string().email("Nieprawidłowy adres email"),
   phone: z.string().optional(),
-  password: z
-    .string()
-    .min(8, "Hasło musi mieć minimum 8 znaków")
-    .regex(/[A-Z]/, "Hasło musi zawierać wielką literę")
-    .regex(/[0-9]/, "Hasło musi zawierać cyfrę"),
+  password: z.string().min(6, "Hasło musi mieć minimum 6 znaków"),
 });
 
 export async function POST(request: Request) {
@@ -29,7 +25,7 @@ export async function POST(request: Request) {
     if (existingUser) {
       return NextResponse.json(
         { error: "Email jest już zarejestrowany" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -53,24 +49,25 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(
-      { 
+      {
         message: "Konto zostało utworzone pomyślnie",
-        user 
+        user,
       },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
+    console.error("Registration error:", error);
+
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: error.errors[0].message },
-        { status: 400 }
+        { error: error.errors?.[0]?.message || "Błąd walidacji danych" },
+        { status: 400 },
       );
     }
 
-    console.error("Registration error:", error);
     return NextResponse.json(
       { error: "Wystąpił błąd podczas rejestracji" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

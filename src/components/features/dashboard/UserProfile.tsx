@@ -1,9 +1,61 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
+
+interface UserData {
+  id: string;
+  name: string | null;
+  email: string;
+  role: string;
+  createdAt: string;
+}
 
 export const UserProfile = () => {
+  const { data: session } = useSession();
   const [isEditing, setIsEditing] = useState(false);
+  const [userData, setUserData] = useState<UserData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const response = await fetch("/api/user/profile");
+        if (response.ok) {
+          const data = await response.json();
+          setUserData(data);
+        }
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className='text-white text-center py-8'>Ładowanie profilu...</div>
+    );
+  }
+
+  const userName = userData?.name || session?.user?.name || "Użytkownik";
+  const userEmail = userData?.email || session?.user?.email || "";
+  const initials = userName
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+  const memberSince = userData?.createdAt
+    ? new Date(userData.createdAt).toLocaleDateString("pl-PL", {
+        month: "long",
+        year: "numeric",
+      })
+    : "Styczeń 2026";
+  const isVIP = userData?.role === "ADMIN" || userData?.role === "VIP";
 
   return (
     <div className='space-y-6 md:space-y-8'>
@@ -21,20 +73,22 @@ export const UserProfile = () => {
         <div className='flex flex-col sm:flex-row items-center sm:items-start gap-4 md:gap-6'>
           <div className='w-20 h-20 md:w-24 md:h-24 rounded-full bg-gradient-to-br from-white/20 to-white/5 flex items-center justify-center border-2 border-white/20'>
             <span className='text-white text-2xl md:text-3xl font-bold'>
-              JK
+              {initials}
             </span>
           </div>
           <div className='flex-1 text-center sm:text-left'>
             <div className='flex flex-col sm:flex-row sm:items-center gap-2 md:gap-3 mb-2'>
               <h2 className='text-2xl md:text-3xl font-bold text-white font-[family-name:var(--font-heading)]'>
-                Jan Kowalski
+                {userName}
               </h2>
-              <span className='px-3 py-1 bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-yellow-400 text-xs font-semibold rounded-full border border-yellow-500/30 inline-block'>
-                ⭐ VIP Member
-              </span>
+              {isVIP && (
+                <span className='px-3 py-1 bg-gradient-to-r from-yellow-500/20 to-yellow-600/20 text-yellow-400 text-xs font-semibold rounded-full border border-yellow-500/30 inline-block'>
+                  ⭐ VIP Member
+                </span>
+              )}
             </div>
             <p className='text-sm md:text-base text-white/60'>
-              Członek od stycznia 2025
+              Członek od {memberSince}
             </p>
             <div className='flex flex-col sm:flex-row gap-2 md:gap-4 mt-4'>
               <button
@@ -63,7 +117,7 @@ export const UserProfile = () => {
             </label>
             <input
               type='text'
-              defaultValue='Jan Kowalski'
+              defaultValue={userName}
               disabled={!isEditing}
               className='w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white disabled:opacity-50'
             />
@@ -72,7 +126,7 @@ export const UserProfile = () => {
             <label className='block text-sm text-white/60 mb-2'>Email</label>
             <input
               type='email'
-              defaultValue='jan.kowalski@example.com'
+              defaultValue={userEmail}
               disabled={!isEditing}
               className='w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white disabled:opacity-50'
             />

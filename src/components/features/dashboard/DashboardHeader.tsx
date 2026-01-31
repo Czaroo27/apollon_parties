@@ -36,7 +36,7 @@ export const DashboardHeader = ({ onMenuClick }: DashboardHeaderProps) => {
               href='/'
               className='text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]'
             >
-              NOIR
+              Apollon Parties
             </Link>
           </div>
 

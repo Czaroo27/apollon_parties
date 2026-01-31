@@ -2,7 +2,7 @@ const contactInfo = [
   { label: "ul. Ekskluzywna 15" },
   { label: "00-001 Warszawa" },
   { label: "+48 123 456 789" },
-  { label: "info@noir.club" },
+  { label: "info@Apollon Parties.club" },
 ];
 
 export const FooterContact = () => {

@@ -6,7 +6,10 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma) as any,
+  // Adapter tylko dla OAuth providers, nie dla credentials
+  adapter: process.env.GOOGLE_CLIENT_ID
+    ? (PrismaAdapter(prisma) as any)
+    : undefined,
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -15,33 +18,47 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          throw new Error("Email i hasło są wymagane");
+        try {
+          console.log("🔐 Próba logowania:", credentials?.email);
+
+          if (!credentials?.email || !credentials?.password) {
+            console.log("❌ Brak email lub hasła");
+            return null;
+          }
+
+          const user = await prisma.user.findUnique({
+            where: { email: credentials.email },
+          });
+
+          console.log("👤 Znaleziony user:", user ? "TAK" : "NIE");
+
+          if (!user || !user.password) {
+            console.log("❌ Użytkownik nie istnieje lub brak hasła");
+            return null;
+          }
+
+          console.log("🔑 Sprawdzanie hasła...");
+          const isPasswordValid = await bcrypt.compare(
+            credentials.password,
+            user.password,
+          );
+
+          console.log("✅ Hasło poprawne:", isPasswordValid);
+
+          if (!isPasswordValid) {
+            return null;
+          }
+
+          return {
+            id: user.id,
+            email: user.email!,
+            name: user.name,
+            role: user.role,
+          };
+        } catch (error) {
+          console.error("🔥 Błąd w authorize:", error);
+          return null;
         }
-
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-        });
-
-        if (!user || !user.password) {
-          throw new Error("Nieprawidłowy email lub hasło");
-        }
-
-        const isPasswordValid = await bcrypt.compare(
-          credentials.password,
-          user.password,
-        );
-
-        if (!isPasswordValid) {
-          throw new Error("Nieprawidłowy email lub hasło");
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        };
       },
     }),
     ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
@@ -57,10 +74,40 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
   },
   pages: {
-    signIn: "/logowanie",
-    error: "/logowanie",
+    signIn: "/login",
+    error: "/login",
+  },
+  cookies: {
+    pkceCodeVerifier: {
+      name: "next-auth.pkce.code_verifier",
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
   },
   callbacks: {
+    async signIn({ user, account, profile }) {
+      if (account?.provider === "google") {
+        // Check if user exists, if not create one
+        const existingUser = await prisma.user.findUnique({
+          where: { email: user.email! },
+        });
+
+        if (!existingUser) {
+          await prisma.user.create({
+            data: {
+              email: user.email!,
+              name: user.name,
+              role: "USER",
+            },
+          });
+        }
+      }
+      return true;
+    },
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
@@ -76,5 +123,6 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
+  debug: process.env.NODE_ENV === "development",
   secret: process.env.NEXTAUTH_SECRET,
 };

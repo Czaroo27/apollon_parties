@@ -1,17 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { DashboardNav } from "@/components/features/dashboard/DashboardNav";
 import { DashboardOverview } from "@/components/features/dashboard/DashboardOverview";
 import { UpcomingEvents } from "@/components/features/dashboard/UpcomingEvents";
 import { MyTickets } from "@/components/features/dashboard/MyTickets";
 import { UserProfile } from "@/components/features/dashboard/UserProfile";
+import { VIPLoges } from "@/components/features/dashboard/VIPLoges";
 
-type TabType = "overview" | "events" | "tickets" | "profile";
+type TabType = "overview" | "events" | "tickets" | "vip" | "profile";
 
 export const DashboardView = () => {
+  const { data: session, status } = useSession();
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabType>("overview");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/login");
+    }
+  }, [status, router]);
+
+  if (status === "loading") {
+    return (
+      <div className='min-h-screen bg-black flex items-center justify-center'>
+        <div className='text-white text-xl'>Ładowanie...</div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return null;
+  }
 
   return (
     <div className='min-h-screen bg-black'>
@@ -78,6 +101,7 @@ export const DashboardView = () => {
             {activeTab === "overview" && <DashboardOverview />}
             {activeTab === "events" && <UpcomingEvents />}
             {activeTab === "tickets" && <MyTickets />}
+            {activeTab === "vip" && <VIPLoges />}
             {activeTab === "profile" && <UserProfile />}
           </main>
         </div>

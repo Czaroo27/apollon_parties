@@ -16,9 +16,9 @@ export const AboutContent = () => {
 
       <div className='space-y-6 text-white/80 text-lg leading-relaxed max-w-xl'>
         <p>
-          NOIR to nie tylko klub nocny. To przestrzeń, gdzie spotykają się
-          ludzie ceniący wyjątkowe doznania, perfekcyjny design i niepowtarzalną
-          atmosferę.
+          Apollon Parties to nie tylko klub nocny. To przestrzeń, gdzie
+          spotykają się ludzie ceniący wyjątkowe doznania, perfekcyjny design i
+          niepowtarzalną atmosferę.
         </p>
         <p>
           Każdy wieczór to starannie wyselekcjonowana mieszanka światowej

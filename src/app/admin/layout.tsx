@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Admin Panel - NOIR",
+  title: "Admin Panel - Apollon Parties",
   description: "Panel administracyjny",
 };
 

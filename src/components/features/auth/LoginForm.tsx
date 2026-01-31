@@ -2,9 +2,44 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 export const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        setError("Nieprawidłowy email lub hasło");
+      } else {
+        router.push("/dashboard");
+      }
+    } catch (error) {
+      setError("Wystąpił błąd. Spróbuj ponownie.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = () => {
+    signIn("google", { callbackUrl: "/dashboard" });
+  };
 
   return (
     <div className='w-full max-w-md space-y-6 md:space-y-8'>
@@ -13,7 +48,7 @@ export const LoginForm = () => {
         href='/'
         className='inline-block text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]'
       >
-        NOIR
+        Apollon Parties
       </Link>
 
       {/* Header */}
@@ -26,8 +61,15 @@ export const LoginForm = () => {
         </p>
       </div>
 
+      {/* Error Message */}
+      {error && (
+        <div className='p-4 bg-red-500/10 border border-red-500/20 text-red-500 text-sm'>
+          {error}
+        </div>
+      )}
+
       {/* Form */}
-      <form className='space-y-6'>
+      <form onSubmit={handleSubmit} className='space-y-6'>
         {/* Email */}
         <div className='space-y-2'>
           <label className='text-sm text-white/80 uppercase tracking-wider'>
@@ -35,7 +77,10 @@ export const LoginForm = () => {
           </label>
           <input
             type='email'
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder='twoj@email.com'
+            required
             className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors'
           />
         </div>
@@ -50,7 +95,10 @@ export const LoginForm = () => {
           <div className='relative'>
             <input
               type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder='••••••••'
+              required
               className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors'
             />
             <Link
@@ -93,9 +141,10 @@ export const LoginForm = () => {
         {/* Submit Button */}
         <button
           type='submit'
-          className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors'
+          disabled={loading}
+          className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
         >
-          Zaloguj się
+          {loading ? "Logowanie..." : "Zaloguj się"}
         </button>
 
         {/* Divider */}
@@ -109,6 +158,7 @@ export const LoginForm = () => {
         <div className='space-y-3'>
           <button
             type='button'
+            onClick={handleGoogleSignIn}
             className='w-full py-3 border border-white/20 text-white text-sm hover:bg-white/5 transition-colors flex items-center justify-center gap-3'
           >
             <svg className='w-5 h-5' viewBox='0 0 24 24' fill='currentColor'>
@@ -145,7 +195,7 @@ export const LoginForm = () => {
 
       {/* Sign Up Link */}
       <div className='text-center'>
-        <span className='text-white/60'>Jesteś nowy w NOIR? </span>
+        <span className='text-white/60'>Jesteś nowy w Apollon Parties? </span>
         <Link
           href='/register'
           className='text-white font-semibold hover:underline'

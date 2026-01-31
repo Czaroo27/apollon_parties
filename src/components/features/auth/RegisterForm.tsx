@@ -2,10 +2,99 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 export const RegisterForm = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirmPassword: "",
+    acceptTerms: false,
+    acceptMarketing: false,
+  });
+  const router = useRouter();
+
+  const handleGoogleSignIn = () => {
+    signIn("google", { callbackUrl: "/dashboard" });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    // Walidacja
+    if (!formData.name || !formData.email || !formData.password) {
+      setError("Wypełnij wszystkie wymagane pola");
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      setError("Hasła nie są takie same");
+      return;
+    }
+
+    if (!formData.acceptTerms) {
+      setError("Musisz zaakceptować regulamin");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          password: formData.password,
+        }),
+      });
+
+      if (!response.ok) {
+        // Spróbuj sparsować JSON z błędem
+        try {
+          const data = await response.json();
+          setError(data.error || "Wystąpił błąd podczas rejestracji");
+        } catch {
+          setError("Wystąpił błąd podczas rejestracji");
+        }
+        setIsLoading(false);
+        return;
+      }
+
+      const data = await response.json();
+
+      // Automatyczne logowanie po rejestracji
+      const signInResult = await signIn("credentials", {
+        email: formData.email,
+        password: formData.password,
+        redirect: false,
+      });
+
+      if (signInResult?.error) {
+        // Rejestracja się powiodła, ale logowanie nie - przekieruj do login
+        router.push("/login?registered=true");
+      } else {
+        // Sukces - przekieruj do dashboard
+        router.push("/dashboard");
+      }
+    } catch (error) {
+      console.error("Registration error:", error);
+      setError("Wystąpił błąd podczas rejestracji");
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className='w-full max-w-md space-y-6 md:space-y-8'>
@@ -14,7 +103,7 @@ export const RegisterForm = () => {
         href='/'
         className='inline-block text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]'
       >
-        NOIR
+        Apollon Parties
       </Link>
 
       {/* Header */}
@@ -27,8 +116,15 @@ export const RegisterForm = () => {
         </p>
       </div>
 
+      {/* Error Message */}
+      {error && (
+        <div className='p-4 bg-red-500/20 border border-red-500/30 rounded text-red-300 text-sm'>
+          {error}
+        </div>
+      )}
+
       {/* Form */}
-      <form className='space-y-6'>
+      <form className='space-y-6' onSubmit={handleSubmit}>
         {/* Full Name */}
         <div className='space-y-2'>
           <label className='text-sm text-white/80 uppercase tracking-wider'>
@@ -37,7 +133,10 @@ export const RegisterForm = () => {
           <input
             type='text'
             placeholder='Jan Kowalski'
-            className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors'
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            disabled={isLoading}
+            className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
           />
         </div>
 
@@ -49,19 +148,29 @@ export const RegisterForm = () => {
           <input
             type='email'
             placeholder='twoj@email.com'
-            className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors'
+            value={formData.email}
+            onChange={(e) =>
+              setFormData({ ...formData, email: e.target.value })
+            }
+            disabled={isLoading}
+            className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
           />
         </div>
 
         {/* Phone */}
         <div className='space-y-2'>
           <label className='text-sm text-white/80 uppercase tracking-wider'>
-            Numer telefonu
+            Numer telefonu (opcjonalnie)
           </label>
           <input
             type='tel'
             placeholder='+48 123 456 789'
-            className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors'
+            value={formData.phone}
+            onChange={(e) =>
+              setFormData({ ...formData, phone: e.target.value })
+            }
+            disabled={isLoading}
+            className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
           />
         </div>
 
@@ -74,12 +183,18 @@ export const RegisterForm = () => {
             <input
               type={showPassword ? "text" : "password"}
               placeholder='••••••••'
-              className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors'
+              value={formData.password}
+              onChange={(e) =>
+                setFormData({ ...formData, password: e.target.value })
+              }
+              disabled={isLoading}
+              className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
             />
             <button
               type='button'
               onClick={() => setShowPassword(!showPassword)}
-              className='absolute right-0 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors'
+              disabled={isLoading}
+              className='absolute right-0 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors disabled:opacity-50'
             >
               <svg
                 className='w-5 h-5'
@@ -105,9 +220,7 @@ export const RegisterForm = () => {
               </svg>
             </button>
           </div>
-          <p className='text-xs text-white/40 mt-1'>
-            Minimum 8 znaków, jedna wielka litera i cyfra
-          </p>
+          <p className='text-xs text-white/40 mt-1'>Minimum 6 znaków</p>
         </div>
 
         {/* Confirm Password */}
@@ -119,12 +232,18 @@ export const RegisterForm = () => {
             <input
               type={showConfirmPassword ? "text" : "password"}
               placeholder='••••••••'
-              className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors'
+              value={formData.confirmPassword}
+              onChange={(e) =>
+                setFormData({ ...formData, confirmPassword: e.target.value })
+              }
+              disabled={isLoading}
+              className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
             />
             <button
               type='button'
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className='absolute right-0 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors'
+              disabled={isLoading}
+              className='absolute right-0 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors disabled:opacity-50'
             >
               <svg
                 className='w-5 h-5'
@@ -157,7 +276,12 @@ export const RegisterForm = () => {
           <input
             type='checkbox'
             id='terms'
-            className='mt-1 w-4 h-4 accent-white'
+            checked={formData.acceptTerms}
+            onChange={(e) =>
+              setFormData({ ...formData, acceptTerms: e.target.checked })
+            }
+            disabled={isLoading}
+            className='mt-1 w-4 h-4 accent-white disabled:opacity-50'
           />
           <label htmlFor='terms' className='text-sm text-white/60'>
             Akceptuję{" "}
@@ -182,7 +306,12 @@ export const RegisterForm = () => {
           <input
             type='checkbox'
             id='marketing'
-            className='mt-1 w-4 h-4 accent-white'
+            checked={formData.acceptMarketing}
+            onChange={(e) =>
+              setFormData({ ...formData, acceptMarketing: e.target.checked })
+            }
+            disabled={isLoading}
+            className='mt-1 w-4 h-4 accent-white disabled:opacity-50'
           />
           <label htmlFor='marketing' className='text-sm text-white/60'>
             Chcę otrzymywać informacje o ekskluzywnych wydarzeniach i ofertach
@@ -193,9 +322,10 @@ export const RegisterForm = () => {
         {/* Submit Button */}
         <button
           type='submit'
-          className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors'
+          disabled={isLoading}
+          className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
         >
-          Utwórz konto
+          {isLoading ? "Tworzenie konta..." : "Utwórz konto"}
         </button>
 
         {/* Divider */}
@@ -209,6 +339,7 @@ export const RegisterForm = () => {
         <div className='space-y-3'>
           <button
             type='button'
+            onClick={handleGoogleSignIn}
             className='w-full py-3 border border-white/20 text-white text-sm hover:bg-white/5 transition-colors flex items-center justify-center gap-3'
           >
             <svg className='w-5 h-5' viewBox='0 0 24 24' fill='currentColor'>

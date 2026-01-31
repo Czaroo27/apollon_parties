@@ -3,7 +3,7 @@ import { Footer } from "@/components/layout/footer";
 import { Hero } from "@/components/features/hero";
 import { EventsSection } from "@/components/features/events";
 import { AboutSection } from "@/components/features/about";
-import { WhyNoirSection } from "@/components/features/why-noir";
+import { WhyApollonSection } from "../features/why-noir";
 import { CTASection } from "@/components/features/cta";
 
 export const HomeView = () => {
@@ -14,7 +14,7 @@ export const HomeView = () => {
         <Hero />
         <EventsSection />
         <AboutSection />
-        <WhyNoirSection />
+        <WhyApollonSection />
         <CTASection />
       </main>
       <Footer />

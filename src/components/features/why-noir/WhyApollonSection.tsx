@@ -45,7 +45,7 @@ const features = [
   },
 ];
 
-export const WhyNoirSection = () => {
+export const WhyApollonSection = () => {
   return (
     <section className='py-24 bg-black'>
       <div className='container mx-auto px-6'>
@@ -55,7 +55,7 @@ export const WhyNoirSection = () => {
             Ekskluzywność
           </p>
           <h2 className='text-5xl md:text-6xl font-bold text-white font-[family-name:var(--font-heading)]'>
-            Dlaczego NOIR
+            Dlaczego Apollon Parties
           </h2>
           <p className='text-white/70 text-lg max-w-2xl mx-auto'>
             Doświadczenie, które wykracza poza standardy zwykłego klubu nocnego
