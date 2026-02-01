@@ -28,27 +28,31 @@ export default function BuyTicketPage() {
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.push("/login");
+      router.push(`/login?callbackUrl=/dashboard/buy/${params.eventId}`);
       return;
     }
 
     if (params.eventId) {
       fetchEvent();
     }
-  }, [params.eventId, status]);
+  }, [params.eventId, status, router]);
 
   const fetchEvent = async () => {
     try {
       const res = await fetch(`/api/events/${params.eventId}`);
       if (res.ok) {
         const data = await res.json();
-        setEvent(data.event);
+        setEvent(data);
         setSoldTickets(data.soldTickets || 0);
       } else {
+        const errorData = await res.json().catch(() => ({ error: 'Unknown error' }));
+        console.error("Failed to fetch event:", res.status, errorData);
+        alert(`❌ Nie można załadować wydarzenia: ${errorData.error || 'Event not found'}`);
         router.push("/dashboard");
       }
     } catch (error) {
       console.error("Error fetching event:", error);
+      alert("❌ Błąd podczas ładowania wydarzenia. Sprawdź połączenie.");
       router.push("/dashboard");
     } finally {
       setLoading(false);

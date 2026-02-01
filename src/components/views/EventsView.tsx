@@ -200,7 +200,11 @@ export default function EventsView() {
                             </div>
                           </div>
                           <Link
-                            href={`/dashboard/buy/${event.id}`}
+                            href={
+                              session?.user
+                                ? `/dashboard/buy/${event.id}`
+                                : `/login?callbackUrl=/dashboard/buy/${event.id}`
+                            }
                             className='px-6 py-2 bg-white/10 backdrop-blur-sm border border-white/20 group-hover:bg-white group-hover:text-black transition-all duration-300'
                           >
                             <span className='text-xs tracking-[0.2em]'>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
 
 interface UserStats {
   activeTickets: number;
@@ -221,15 +222,24 @@ export const DashboardOverview = () => {
           Szybkie Akcje
         </h2>
         <div className='grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4'>
-          <button className='bg-white text-black py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/90 transition-colors uppercase tracking-wider text-xs md:text-sm'>
+          <Link
+            href='/wydarzenia'
+            className='bg-white text-black py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/90 transition-colors uppercase tracking-wider text-xs md:text-sm text-center'
+          >
             Kup Bilet
-          </button>
-          <button className='bg-white/10 text-white py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/20 transition-colors border border-white/20 uppercase tracking-wider text-xs md:text-sm'>
+          </Link>
+          <Link
+            href='/wydarzenia'
+            className='bg-white/10 text-white py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/20 transition-colors border border-white/20 uppercase tracking-wider text-xs md:text-sm text-center'
+          >
             Wydarzenia
-          </button>
-          <button className='bg-white/10 text-white py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/20 transition-colors border border-white/20 uppercase tracking-wider text-xs md:text-sm'>
+          </Link>
+          <Link
+            href='/dashboard?tab=favorites'
+            className='bg-white/10 text-white py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/20 transition-colors border border-white/20 uppercase tracking-wider text-xs md:text-sm text-center'
+          >
             Ulubione
-          </button>
+          </Link>
         </div>
       </div>
 

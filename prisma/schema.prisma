@@ -157,9 +157,9 @@ enum TicketStatus {
   USED
   CANCELLED
   REFUNDED
+}
 
 enum LogeType {
   GOLD
   DIAMOND
-}
 }

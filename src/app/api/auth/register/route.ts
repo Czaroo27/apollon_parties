@@ -60,7 +60,7 @@ export async function POST(request: Request) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: error.errors?.[0]?.message || "Błąd walidacji danych" },
+        { error: error.issues?.[0]?.message || "Błąd walidacji danych" },
         { status: 400 },
       );
     }
