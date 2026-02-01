@@ -11,75 +11,6 @@ interface UserStats {
   monthlySpending: number;
 }
 
-const recentActivity = [
-  {
-    type: "ticket",
-    title: "Zakupiono bilet",
-    event: "Midnight Elegance",
-    date: "25 stycznia 2026",
-    time: "18:30",
-  },
-  {
-    type: "favorite",
-    title: "Dodano do ulubionych",
-    event: "Black Gold Night",
-    date: "24 stycznia 2026",
-    time: "14:20",
-  },
-  {
-    type: "vip",
-    title: "Zdobyto status VIP",
-    event: "Awans do VIP Member",
-    date: "20 stycznia 2026",
-    time: "10:00",
-  },
-];
-
-const getActivityIcon = (type: string) => {
-  switch (type) {
-    case "ticket":
-      return (
-        <svg
-          className='w-5 h-5'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth={2}
-            d='M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z'
-          />
-        </svg>
-      );
-    case "favorite":
-      return (
-        <svg className='w-5 h-5' fill='currentColor' viewBox='0 0 24 24'>
-          <path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' />
-        </svg>
-      );
-    case "vip":
-      return (
-        <svg
-          className='w-5 h-5'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth={2}
-            d='M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z'
-          />
-        </svg>
-      );
-    default:
-      return null;
-  }
-};
-
 export const DashboardOverview = () => {
   const { data: session } = useSession();
   const [stats, setStats] = useState<UserStats | null>(null);
@@ -103,173 +34,182 @@ export const DashboardOverview = () => {
     fetchStats();
   }, []);
 
-  const statsDisplay = [
-    {
-      label: "Aktywne Bilety",
-      value: loading ? "..." : stats?.activeTickets.toString() || "0",
-      icon: (
-        <svg
-          className='w-6 h-6'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth={2}
-            d='M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z'
-          />
-        </svg>
-      ),
-    },
-    {
-      label: "Nadchodzące Wydarzenia",
-      value: loading ? "..." : stats?.upcomingEvents.toString() || "0",
-      icon: (
-        <svg
-          className='w-6 h-6'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth={2}
-            d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'
-          />
-        </svg>
-      ),
-    },
-    {
-      label: "Punkty VIP",
-      value: loading ? "..." : stats?.vipPoints.toLocaleString() || "0",
-      icon: (
-        <svg
-          className='w-6 h-6'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth={2}
-            d='M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z'
-          />
-        </svg>
-      ),
-    },
-    {
-      label: "Wydane w tym miesiącu",
-      value: loading
-        ? "..."
-        : `${stats?.monthlySpending.toLocaleString() || "0"} PLN`,
-      icon: (
-        <svg
-          className='w-6 h-6'
-          fill='none'
-          stroke='currentColor'
-          viewBox='0 0 24 24'
-        >
-          <path
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth={2}
-            d='M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'
-          />
-        </svg>
-      ),
-    },
-  ];
-
   const userName = session?.user?.name?.split(" ")[0] || "Użytkowniku";
 
   return (
-    <div className='space-y-6 md:space-y-8'>
-      {/* Welcome Section */}
-      <div>
-        <h1 className='text-2xl md:text-4xl font-bold text-white mb-2 font-[family-name:var(--font-heading)]'>
-          Witaj ponownie, {userName}!
-        </h1>
-        <p className='text-sm md:text-base text-white/60'>
-          Oto przegląd Twojego konta i nadchodzących wydarzeń
-        </p>
-      </div>
-
-      {/* Stats Grid */}
-      <div className='grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4'>
-        {statsDisplay.map((stat, index) => (
-          <div
-            key={index}
-            className='bg-gradient-to-br from-white/10 to-white/5 rounded-lg border border-white/10 p-4 md:p-6 hover:border-white/20 transition-colors'
-          >
-            <div className='flex items-start justify-between mb-3 md:mb-4'>
-              <div className='text-white/80'>{stat.icon}</div>
-            </div>
-            <div className='text-2xl md:text-3xl font-bold text-white mb-1 font-[family-name:var(--font-heading)]'>
-              {stat.value}
-            </div>
-            <div className='text-xs md:text-sm text-white/60'>{stat.label}</div>
+    <div className='space-y-16'>
+      {/* Hero Section with Background */}
+      <div className='relative -mx-8 -mt-8 mb-16'>
+        <div className='relative h-[40vh] min-h-[400px] overflow-hidden'>
+          {/* Background Image with Overlay */}
+          <div className='absolute inset-0'>
+            <img
+              src='https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1600&h=900&fit=crop'
+              alt='Dashboard'
+              className='w-full h-full object-cover'
+            />
+            <div className='absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent' />
+            <div className='absolute inset-0 bg-black/40' />
           </div>
-        ))}
+
+          {/* Content */}
+          <div className='relative h-full flex items-center px-8'>
+            <div className='space-y-6 max-w-2xl'>
+              <div className='inline-block'>
+                <div className='text-xs tracking-[0.3em] text-white/50 mb-2'>
+                  MEMBER AREA
+                </div>
+                <div className='w-16 h-px bg-white/30' />
+              </div>
+              <h1 className='text-5xl md:text-7xl font-light tracking-[0.15em] text-white'>
+                WITAJ, {userName.toUpperCase()}
+              </h1>
+              <p className='text-white/60 text-lg font-light max-w-lg leading-relaxed'>
+                Twoja przestrzeń do zarządzania biletami, wydarzeniami i
+                ekskluzywnym dostępem do świata NOIR
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className='bg-gradient-to-r from-white/10 to-white/5 rounded-lg border border-white/10 p-4 md:p-8'>
-        <h2 className='text-xl md:text-2xl font-bold text-white mb-4 md:mb-6 font-[family-name:var(--font-heading)]'>
-          Szybkie Akcje
+      {/* Stats with Gradient Cards */}
+      <div className='grid grid-cols-2 md:grid-cols-4 gap-6'>
+        <div className='relative group'>
+          <div className='absolute inset-0 bg-gradient-to-br from-purple-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500' />
+          <div className='relative p-6 border border-white/10 space-y-3'>
+            <div className='text-white/40 text-xs tracking-[0.2em]'>BILETY</div>
+            <div className='text-5xl font-light tabular-nums text-white'>
+              {loading ? "—" : stats?.activeTickets || "0"}
+            </div>
+            <div className='w-8 h-px bg-white/20' />
+          </div>
+        </div>
+        <div className='relative group'>
+          <div className='absolute inset-0 bg-gradient-to-br from-blue-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500' />
+          <div className='relative p-6 border border-white/10 space-y-3'>
+            <div className='text-white/40 text-xs tracking-[0.2em]'>
+              WYDARZENIA
+            </div>
+            <div className='text-5xl font-light tabular-nums text-white'>
+              {loading ? "—" : stats?.upcomingEvents || "0"}
+            </div>
+            <div className='w-8 h-px bg-white/20' />
+          </div>
+        </div>
+        <div className='relative group'>
+          <div className='absolute inset-0 bg-gradient-to-br from-amber-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500' />
+          <div className='relative p-6 border border-white/10 space-y-3'>
+            <div className='text-white/40 text-xs tracking-[0.2em]'>
+              VIP PUNKTY
+            </div>
+            <div className='text-5xl font-light tabular-nums text-white'>
+              {loading ? "—" : stats?.vipPoints.toLocaleString() || "0"}
+            </div>
+            <div className='w-8 h-px bg-white/20' />
+          </div>
+        </div>
+        <div className='relative group'>
+          <div className='absolute inset-0 bg-gradient-to-br from-green-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500' />
+          <div className='relative p-6 border border-white/10 space-y-3'>
+            <div className='text-white/40 text-xs tracking-[0.2em]'>
+              WYDANE PLN
+            </div>
+            <div className='text-4xl font-light tabular-nums text-white'>
+              {loading ? "—" : stats?.monthlySpending.toLocaleString() || "0"}
+            </div>
+            <div className='w-8 h-px bg-white/20' />
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions with Images */}
+      <div className='border-t border-white/10 pt-12 space-y-8'>
+        <h2 className='text-xs tracking-[0.3em] text-white/30'>
+          SZYBKIE AKCJE
         </h2>
-        <div className='grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4'>
+        <div className='grid md:grid-cols-3 gap-6'>
           <Link
             href='/wydarzenia'
-            className='bg-white text-black py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/90 transition-colors uppercase tracking-wider text-xs md:text-sm text-center'
+            className='group relative overflow-hidden border border-white/10 hover:border-white/30 transition-all duration-500'
           >
-            Kup Bilet
+            <div className='relative h-64'>
+              <img
+                src='https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop'
+                alt='Kup bilet'
+                className='w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700'
+              />
+              <div className='absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent' />
+              <div className='absolute bottom-0 left-0 right-0 p-6 space-y-3'>
+                <div className='text-sm tracking-[0.2em]'>KUP BILET</div>
+                <div className='w-8 h-px bg-white/50 group-hover:w-16 transition-all duration-500' />
+              </div>
+            </div>
           </Link>
           <Link
-            href='/wydarzenia'
-            className='bg-white/10 text-white py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/20 transition-colors border border-white/20 uppercase tracking-wider text-xs md:text-sm text-center'
+            href='/dashboard/events'
+            className='group relative overflow-hidden border border-white/10 hover:border-white/30 transition-all duration-500'
           >
-            Wydarzenia
+            <div className='relative h-64'>
+              <img
+                src='https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=600&h=400&fit=crop'
+                alt='Wydarzenia'
+                className='w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700'
+              />
+              <div className='absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent' />
+              <div className='absolute bottom-0 left-0 right-0 p-6 space-y-3'>
+                <div className='text-sm tracking-[0.2em]'>WYDARZENIA</div>
+                <div className='w-8 h-px bg-white/50 group-hover:w-16 transition-all duration-500' />
+              </div>
+            </div>
           </Link>
           <Link
-            href='/dashboard?tab=favorites'
-            className='bg-white/10 text-white py-3 md:py-4 px-4 md:px-6 rounded-lg font-semibold hover:bg-white/20 transition-colors border border-white/20 uppercase tracking-wider text-xs md:text-sm text-center'
+            href='/dashboard/vip'
+            className='group relative overflow-hidden border border-white/10 hover:border-white/30 transition-all duration-500'
           >
-            Ulubione
+            <div className='relative h-64'>
+              <img
+                src='https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&h=400&fit=crop'
+                alt='Loże VIP'
+                className='w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700'
+              />
+              <div className='absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent' />
+              <div className='absolute bottom-0 left-0 right-0 p-6 space-y-3'>
+                <div className='text-sm tracking-[0.2em]'>LOŻE VIP</div>
+                <div className='w-8 h-px bg-white/50 group-hover:w-16 transition-all duration-500' />
+              </div>
+            </div>
           </Link>
         </div>
       </div>
 
-      {/* Recent Activity */}
-      <div className='bg-white/5 rounded-lg border border-white/10 p-4 md:p-8'>
-        <h2 className='text-xl md:text-2xl font-bold text-white mb-4 md:mb-6 font-[family-name:var(--font-heading)]'>
-          Ostatnia Aktywność
+      {/* Benefits */}
+      <div className='border-t border-white/10 pt-12 space-y-12'>
+        <h2 className='text-xs tracking-[0.3em] text-white/30'>
+          TWOJE KORZYŚCI
         </h2>
-        <div className='space-y-3 md:space-y-4'>
-          {recentActivity.map((activity, index) => (
-            <div
-              key={index}
-              className='flex items-start gap-3 md:gap-4 p-3 md:p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-colors'
-            >
-              <div className='w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 text-white'>
-                {getActivityIcon(activity.type)}
-              </div>
-              <div className='flex-1 min-w-0'>
-                <p className='text-white font-medium text-sm md:text-base truncate'>
-                  {activity.title}
-                </p>
-                <p className='text-white/60 text-xs md:text-sm truncate'>
-                  {activity.event}
-                </p>
-                <p className='text-white/40 text-xs mt-1'>
-                  {activity.date} • {activity.time}
-                </p>
-              </div>
-            </div>
-          ))}
+        <div className='grid md:grid-cols-3 gap-12'>
+          <div className='space-y-4'>
+            <div className='w-px h-12 bg-gradient-to-b from-white/50 to-transparent' />
+            <h3 className='text-base tracking-wide'>Priorytet na evencie</h3>
+            <p className='text-white/40 text-sm font-light leading-relaxed'>
+              Szybszy dostęp i dedykowana obsługa dla posiadaczy konta
+            </p>
+          </div>
+          <div className='space-y-4'>
+            <div className='w-px h-12 bg-gradient-to-b from-white/50 to-transparent' />
+            <h3 className='text-base tracking-wide'>Punkty lojalnościowe</h3>
+            <p className='text-white/40 text-sm font-light leading-relaxed'>
+              Zbieraj punkty za każdy zakup i wymieniaj na nagrody
+            </p>
+          </div>
+          <div className='space-y-4'>
+            <div className='w-px h-12 bg-gradient-to-b from-white/50 to-transparent' />
+            <h3 className='text-base tracking-wide'>Wczesny dostęp</h3>
+            <p className='text-white/40 text-sm font-light leading-relaxed'>
+              Pierwsze informacje o nowych wydarzeniach
+            </p>
+          </div>
         </div>
       </div>
     </div>

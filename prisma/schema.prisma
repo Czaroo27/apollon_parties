@@ -115,6 +115,7 @@ model Ticket {
   id        String   @id @default(cuid())
   userId    String
   eventId   String
+  logeType  LogeType?
   status    TicketStatus @default(ACTIVE)
   qrCode    String   @unique
   createdAt DateTime @default(now())

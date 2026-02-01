@@ -6,7 +6,7 @@ interface LogoProps {
 
 export default function Logo({
   size = 100,
-  fill = "currentColor",
+  fill = "#000000",
   className,
 }: LogoProps = {}) {
   return (

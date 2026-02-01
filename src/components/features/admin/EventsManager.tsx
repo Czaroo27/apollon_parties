@@ -30,6 +30,8 @@ export const EventsManager = () => {
     image: "",
     capacity: 200,
     price: 150,
+    goldLogesAvailable: 2,
+    diamondLogesAvailable: 1,
   });
   const [submitting, setSubmitting] = useState(false);
   const { data: session } = useSession();
@@ -71,6 +73,8 @@ export const EventsManager = () => {
           image: formData.image || null,
           capacity: formData.capacity,
           price: formData.price,
+          goldLogesAvailable: formData.goldLogesAvailable,
+          diamondLogesAvailable: formData.diamondLogesAvailable,
         }),
       });
 
@@ -87,6 +91,8 @@ export const EventsManager = () => {
           image: "",
           capacity: 200,
           price: 150,
+          goldLogesAvailable: 2,
+          diamondLogesAvailable: 1,
         });
         alert("✅ Wydarzenie utworzone!");
       } else {
@@ -456,6 +462,71 @@ export const EventsManager = () => {
                     }
                     className='w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/30'
                   />
+                </div>
+              </div>
+
+              <div className='border border-white/10 rounded-lg p-4'>
+                <h3 className='text-lg font-medium text-white mb-4 flex items-center gap-2'>
+                  <svg
+                    className='w-5 h-5'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
+                  >
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={2}
+                      d='M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z'
+                    />
+                  </svg>
+                  Loże VIP
+                </h3>
+                <div className='grid grid-cols-2 gap-4'>
+                  <div>
+                    <label className='block text-sm font-medium text-white/80 mb-2'>
+                      Loże GOLD *
+                    </label>
+                    <input
+                      type='number'
+                      required
+                      min='0'
+                      value={formData.goldLogesAvailable}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          goldLogesAvailable: parseInt(e.target.value),
+                        })
+                      }
+                      className='w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/30'
+                      placeholder='0'
+                    />
+                    <p className='text-xs text-white/40 mt-1'>
+                      Liczba dostępnych loży GOLD (7 osób, 700 PLN)
+                    </p>
+                  </div>
+                  <div>
+                    <label className='block text-sm font-medium text-white/80 mb-2'>
+                      Loże DIAMOND *
+                    </label>
+                    <input
+                      type='number'
+                      required
+                      min='0'
+                      value={formData.diamondLogesAvailable}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          diamondLogesAvailable: parseInt(e.target.value),
+                        })
+                      }
+                      className='w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/30'
+                      placeholder='0'
+                    />
+                    <p className='text-xs text-white/40 mt-1'>
+                      Liczba dostępnych loży DIAMOND (14 osób, 1400 PLN)
+                    </p>
+                  </div>
                 </div>
               </div>
 

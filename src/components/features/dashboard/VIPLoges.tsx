@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 
 type LogeType = "GOLD" | "DIAMOND";
 
@@ -25,26 +24,47 @@ const alcoholOptions = [
   { name: "Dom Perignon Green Led", price: 2200 },
 ];
 
-const luxuryImages = [
-  "https://images.unsplash.com/photo-1519167758481-83f29da8c8d1?w=1200&q=80",
-  "https://images.unsplash.com/photo-1560185007-5f0bb1866cab?w=1200&q=80",
-  "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&q=80",
-  "https://images.unsplash.com/photo-1470337458703-46ad1756a187?w=800&q=80",
-  "https://images.unsplash.com/photo-1547595628-c61a29f496f0?w=800&q=80",
-  "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80",
+const loges = [
+  {
+    id: "GOLD" as LogeType,
+    name: "GOLD LOGE",
+    subtitle: "Ekskluzywna strefa dla wymagających",
+    price: 700,
+    capacity: 7,
+    image:
+      "https://images.unsplash.com/photo-1470337458703-46ad1756a187?q=80&w=2400",
+    features: [
+      { label: "Pojemność", value: "7 osób" },
+      { label: "Minimalna konsumpcja", value: "1 butelka" },
+      { label: "Meble", value: "Premium sofy" },
+      { label: "Obsługa", value: "Dedykowany kelner" },
+    ],
+  },
+  {
+    id: "DIAMOND" as LogeType,
+    name: "DIAMOND LOGE",
+    subtitle: "Najwyższy poziom luksusu",
+    price: 1400,
+    capacity: 14,
+    image:
+      "https://images.unsplash.com/photo-1598387993281-cecf8b71a8f8?q=80&w=2400",
+    features: [
+      { label: "Pojemność", value: "14 osób" },
+      { label: "Minimalna konsumpcja", value: "1 butelka" },
+      { label: "Lokalizacja", value: "Strefa prywatna" },
+      { label: "Security", value: "Ochrona VIP 24/7" },
+    ],
+  },
 ];
 
 export const VIPLoges = () => {
   const { data: session } = useSession();
-  const router = useRouter();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedLoge, setSelectedLoge] = useState<LogeType | null>(null);
-  const [selectedAlcohol, setSelectedAlcohol] = useState<{
-    name: string;
-    price: number;
-  } | null>(null);
+  const [selectedAlcohol, setSelectedAlcohol] = useState<string>("");
+  const [showEventModal, setShowEventModal] = useState(false);
   const [booking, setBooking] = useState(false);
 
   useEffect(() => {
@@ -69,24 +89,32 @@ export const VIPLoges = () => {
     };
   }, []);
 
-  const getLogePrice = (t: LogeType) => (t === "GOLD" ? 700 : 1400);
-  const getTotalPrice = () =>
-    selectedLoge && selectedAlcohol
-      ? getLogePrice(selectedLoge) + selectedAlcohol.price
-      : 0;
+  const handleBookLoge = (logeType: LogeType) => {
+    setSelectedLoge(logeType);
+    setSelectedAlcohol(alcoholOptions[0].name);
+    setShowEventModal(true);
+  };
+
+  const selectedAlcoholData = alcoholOptions.find(
+    (a) => a.name === selectedAlcohol,
+  );
+  const selectedLogeData = loges.find((l) => l.id === selectedLoge);
 
   const handleBooking = async () => {
     if (!selectedEvent || !selectedLoge || !selectedAlcohol) return;
     setBooking(true);
     try {
+      const selectedAlcoholObj = alcoholOptions.find(
+        (a) => a.name === selectedAlcohol,
+      );
       const res = await fetch("/api/loges", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventId: selectedEvent.id,
           logeType: selectedLoge,
-          alcoholType: selectedAlcohol.name,
-          alcoholPrice: selectedAlcohol.price,
+          alcoholType: selectedAlcohol,
+          alcoholPrice: selectedAlcoholObj?.price || 0,
         }),
       });
 
@@ -95,10 +123,10 @@ export const VIPLoges = () => {
         throw new Error(err?.error || "booking failed");
       }
 
-      // success
       setSelectedEvent(null);
       setSelectedLoge(null);
-      setSelectedAlcohol(null);
+      setSelectedAlcohol("");
+      setShowEventModal(false);
       setTimeout(() => fetch("/api/events").catch(() => {}), 200);
       alert("Rezerwacja loży potwierdzona — sprawdź e‑mail.");
     } catch (err) {
@@ -110,178 +138,332 @@ export const VIPLoges = () => {
   };
 
   return (
-    <div className='space-y-8'>
-      <div className='relative h-[380px] rounded-lg overflow-hidden'>
-        <img
-          src={luxuryImages[5]}
-          alt='VIP'
-          className='w-full h-full object-cover grayscale'
-        />
-        <div className='absolute inset-0 flex items-center justify-center'>
-          <div className='text-center text-white'>
-            <div className='inline-block border border-white/30 px-6 py-2 mb-6 text-xs tracking-widest'>
-              EXCLUSIVE ACCESS
+    <div className='space-y-12'>
+      {/* Hero Section */}
+      <div className='relative h-[400px] rounded-2xl overflow-hidden'>
+        <div
+          className='absolute inset-0 bg-cover bg-center'
+          style={{
+            backgroundImage:
+              "url('https://images.unsplash.com/photo-1615887727750-3dfdabd0ba8c?q=80&w=2400')",
+          }}
+        >
+          <div className='absolute inset-0 bg-black/70' />
+        </div>
+
+        <div className='relative z-10 h-full flex items-center justify-center text-center px-4'>
+          <div>
+            <div className='inline-block px-6 py-2 border border-white/20 backdrop-blur-sm mb-6'>
+              <span className='text-xs tracking-[0.3em] font-light'>
+                EXCLUSIVE ACCESS
+              </span>
             </div>
-            <h2 className='text-4xl font-light tracking-wider'>LOŻE VIP</h2>
-            <p className='mt-4 max-w-xl mx-auto text-white/70'>
-              Doświadcz najwyższego poziomu luksusu i ekskluzywności.
+            <h1 className='text-5xl md:text-7xl font-light tracking-[0.2em] mb-6 font-[family-name:var(--font-heading)]'>
+              VIP LOUNGE
+            </h1>
+            <p className='text-lg md:text-xl font-light text-white/70 max-w-2xl mx-auto leading-relaxed'>
+              Prywatne loże zaprojektowane dla tych, którzy cenią wyjątkowość,
+              intymność i najwyższy standard obsługi
             </p>
           </div>
         </div>
       </div>
 
-      <div className='bg-zinc-950 rounded-lg p-8'>
-        <h3 className='text-3xl font-light mb-6'>WYJĄTKOWE WNĘTRZA</h3>
-        <div className='grid grid-cols-2 md:grid-cols-3 gap-4'>
-          {luxuryImages.map((src, i) => (
-            <div key={i} className='h-44 overflow-hidden rounded'>
-              <img
-                src={src}
-                alt={`img-${i}`}
-                className='w-full h-full object-cover grayscale'
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className='bg-zinc-950 rounded-lg p-8'>
-        <h3 className='text-3xl font-light mb-6'>WYBIERZ SWOJĄ LOŻĘ</h3>
-        <div className='grid md:grid-cols-2 gap-8'>
-          <div className='border p-6'>
-            <h4 className='text-2xl'>GOLD</h4>
-            <p className='text-white/70'>Dla 7 osób — 700 PLN</p>
-          </div>
-          <div className='border p-6'>
-            <h4 className='text-2xl'>DIAMOND</h4>
-            <p className='text-white/70'>Dla 14 osób — 1400 PLN</p>
-          </div>
-        </div>
-      </div>
-
-      <div className='bg-zinc-950 rounded-lg p-8'>
-        <h3 className='text-3xl font-light mb-6'>NADCHODZĄCE WYDARZENIA</h3>
-
-        {loading ? (
-          <div className='py-12 text-center text-white/50'>
-            Ładowanie wydarzeń…
-          </div>
-        ) : events.length === 0 ? (
-          <div className='py-12 text-center text-white/50'>
-            Brak dostępnych wydarzeń
-          </div>
-        ) : (
-          <div className='space-y-6'>
-            {events.map((ev) => (
+      {/* Loges Cards */}
+      <div className='space-y-16'>
+        {loges.map((loge, index) => (
+          <div
+            key={loge.id}
+            className='bg-zinc-950 rounded-2xl overflow-hidden border border-white/5'
+          >
+            <div
+              className={`grid md:grid-cols-2 gap-0 ${
+                index % 2 === 1 ? "md:flex-row-reverse" : ""
+              }`}
+            >
+              {/* Image */}
               <div
-                key={ev.id}
-                className='border p-4 flex items-center justify-between'
+                className={`relative aspect-[4/3] md:aspect-auto ${
+                  index % 2 === 1 ? "md:order-2" : ""
+                }`}
               >
-                <div>
-                  <div className='text-lg'>{ev.title}</div>
-                  <div className='text-sm text-white/60'>
-                    {new Date(ev.date).toLocaleDateString("pl-PL")}
+                <div
+                  className='absolute inset-0 bg-cover bg-center grayscale hover:grayscale-0 transition-all duration-700'
+                  style={{ backgroundImage: `url('${loge.image}')` }}
+                >
+                  <div className='absolute inset-0 bg-black/30' />
+                </div>
+                <div className='absolute top-6 right-6 px-6 py-3 bg-black/80 backdrop-blur-sm border border-white/10'>
+                  <div className='text-3xl font-light'>{loge.capacity}</div>
+                  <div className='text-xs tracking-wider text-white/50'>
+                    OSÓB
                   </div>
                 </div>
-                <div className='flex gap-3'>
-                  <button
-                    className='px-4 py-2 border'
-                    disabled={ev.goldLogesAvailable === 0}
-                    onClick={() => {
-                      setSelectedEvent(ev);
-                      setSelectedLoge("GOLD");
-                      setSelectedAlcohol(null);
-                    }}
-                  >
-                    GOLD
-                  </button>
+              </div>
 
-                  <button
-                    className='px-4 py-2 border'
-                    disabled={ev.diamondLogesAvailable === 0}
-                    onClick={() => {
-                      setSelectedEvent(ev);
-                      setSelectedLoge("DIAMOND");
-                      setSelectedAlcohol(null);
-                    }}
-                  >
-                    DIAMOND
-                  </button>
+              {/* Content */}
+              <div
+                className={`flex flex-col justify-center p-8 md:p-12 ${
+                  index % 2 === 1 ? "md:order-1" : ""
+                }`}
+              >
+                <div className='space-y-6'>
+                  <div>
+                    <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
+                      {loge.subtitle}
+                    </div>
+                    <h3 className='text-4xl md:text-5xl font-light tracking-wider mb-6'>
+                      {loge.name}
+                    </h3>
+                  </div>
+
+                  {/* Features */}
+                  <div className='space-y-4'>
+                    {loge.features.map((feature, i) => (
+                      <div
+                        key={i}
+                        className='flex justify-between items-baseline pb-3 border-b border-white/10'
+                      >
+                        <span className='text-sm tracking-wide text-white/50 uppercase'>
+                          {feature.label}
+                        </span>
+                        <span className='text-base text-white font-light'>
+                          {feature.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Price & CTA */}
+                  <div className='pt-6'>
+                    <div className='flex items-baseline gap-2 mb-6'>
+                      <span className='text-5xl font-light'>{loge.price}</span>
+                      <span className='text-xl text-white/50'>PLN</span>
+                    </div>
+                    <button
+                      onClick={() => handleBookLoge(loge.id)}
+                      className='w-full text-center py-4 bg-white text-black hover:bg-white/90 transition-all duration-300 tracking-[0.2em] text-sm font-medium'
+                    >
+                      ZAREZERWUJ TERAZ
+                    </button>
+                  </div>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
-        )}
+        ))}
       </div>
 
-      {selectedEvent && selectedLoge && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70'>
-          <div className='bg-zinc-950 p-8 max-w-2xl w-full rounded'>
-            <div className='flex justify-between items-start mb-6'>
-              <div>
-                <div className='text-2xl'>{selectedEvent.title}</div>
-                <div className='text-white/70'>
-                  Loża {selectedLoge} — {getLogePrice(selectedLoge)} PLN
-                </div>
-              </div>
-              <button
-                className='text-white/50'
-                onClick={() => {
-                  setSelectedEvent(null);
-                  setSelectedLoge(null);
-                  setSelectedAlcohol(null);
-                }}
-              >
-                ✕
-              </button>
-            </div>
+      {/* Benefits */}
+      <div className='bg-zinc-950 rounded-2xl p-8 md:p-12 border border-white/5'>
+        <h3 className='text-3xl md:text-4xl font-light tracking-wide mb-12 text-center'>
+          CO ZYSKUJESZ
+        </h3>
+        <div className='grid md:grid-cols-3 gap-8'>
+          <div className='text-center space-y-4'>
+            <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-6' />
+            <h4 className='text-xl font-light tracking-wide'>
+              Priorytetowe wejście
+            </h4>
+            <p className='text-white/50 leading-relaxed text-sm'>
+              Omiń kolejki i wejdź bezpośrednio do swojej prywatnej strefy
+            </p>
+          </div>
 
-            <div className='mb-6'>
-              <div className='grid md:grid-cols-2 gap-3'>
-                {alcoholOptions.map((a) => (
-                  <button
-                    key={a.name}
-                    onClick={() => setSelectedAlcohol(a)}
-                    className={
-                      selectedAlcohol?.name === a.name
-                        ? "border bg-white text-black p-4"
-                        : "border p-4"
-                    }
+          <div className='text-center space-y-4'>
+            <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-6' />
+            <h4 className='text-xl font-light tracking-wide'>
+              Dedykowany personel
+            </h4>
+            <p className='text-white/50 leading-relaxed text-sm'>
+              Profesjonalny kelner i host dostępny przez cały wieczór
+            </p>
+          </div>
+
+          <div className='text-center space-y-4'>
+            <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-6' />
+            <h4 className='text-xl font-light tracking-wide'>
+              Premium drinks menu
+            </h4>
+            <p className='text-white/50 leading-relaxed text-sm'>
+              Ekskluzywna karta napojów i serwis kelnerski przy stoliku
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Events Modal */}
+      {showEventModal && selectedLogeData && (
+        <div className='fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4'>
+          <div className='bg-zinc-950 border border-white/10 max-w-3xl w-full max-h-[90vh] overflow-y-auto rounded-xl'>
+            {/* Header */}
+            <div className='p-6 md:p-8 border-b border-white/10'>
+              <div className='flex items-start justify-between'>
+                <div>
+                  <h3 className='text-2xl md:text-3xl font-light tracking-wide mb-2'>
+                    {selectedLogeData.name}
+                  </h3>
+                  <p className='text-white/50 text-sm tracking-wider'>
+                    Wybierz wydarzenie i alkohol
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowEventModal(false);
+                    setSelectedEvent(null);
+                    setSelectedLoge(null);
+                    setSelectedAlcohol("");
+                  }}
+                  className='text-white/50 hover:text-white transition-colors'
+                >
+                  <svg
+                    className='w-6 h-6'
+                    fill='none'
+                    stroke='currentColor'
+                    viewBox='0 0 24 24'
                   >
-                    <div className='font-light'>{a.name}</div>
-                    <div className='text-sm text-white/60'>{a.price} PLN</div>
-                  </button>
-                ))}
+                    <path
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={1.5}
+                      d='M6 18L18 6M6 6l12 12'
+                    />
+                  </svg>
+                </button>
               </div>
             </div>
 
-            {selectedAlcohol && (
+            {/* Content */}
+            <div className='p-6 md:p-8 space-y-8'>
+              {/* Event Selector */}
               <div>
-                <div className='flex justify-between mb-4 text-white/70'>
-                  <div>Loża {selectedLoge}</div>
-                  <div>{getLogePrice(selectedLoge)} PLN</div>
-                </div>
-                <div className='flex justify-between mb-6 text-white/70'>
-                  <div>{selectedAlcohol.name}</div>
-                  <div>{selectedAlcohol.price} PLN</div>
-                </div>
+                <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
+                  Wybierz wydarzenie
+                </label>
+                {loading ? (
+                  <div className='py-8 text-center text-white/50'>
+                    Ładowanie wydarzeń...
+                  </div>
+                ) : events.length === 0 ? (
+                  <div className='py-8 text-center text-white/50'>
+                    Brak dostępnych wydarzeń
+                  </div>
+                ) : (
+                  <div className='space-y-3'>
+                    {events.map((ev) => {
+                      const available =
+                        selectedLoge === "GOLD"
+                          ? ev.goldLogesAvailable
+                          : ev.diamondLogesAvailable;
+                      const isDisabled = available === 0;
 
-                <div className='flex flex-col gap-3'>
-                  <div className='flex justify-between text-2xl'>
-                    <div>SUMA</div>
-                    <div>{getTotalPrice()} PLN</div>
+                      return (
+                        <button
+                          key={ev.id}
+                          onClick={() => !isDisabled && setSelectedEvent(ev)}
+                          disabled={isDisabled}
+                          className={`w-full p-4 border transition-all text-left ${
+                            selectedEvent?.id === ev.id
+                              ? "bg-white text-black border-white"
+                              : isDisabled
+                                ? "bg-transparent text-white/30 border-white/5 cursor-not-allowed"
+                                : "bg-transparent text-white border-white/10 hover:border-white/30"
+                          }`}
+                        >
+                          <div className='flex items-center justify-between'>
+                            <div>
+                              <div className='font-light tracking-wide mb-1'>
+                                {ev.title}
+                              </div>
+                              <div className='text-sm opacity-60'>
+                                {new Date(ev.date).toLocaleDateString("pl-PL", {
+                                  day: "numeric",
+                                  month: "long",
+                                  year: "numeric",
+                                })}
+                              </div>
+                            </div>
+                            <div className='text-sm'>
+                              {isDisabled ? (
+                                <span className='text-red-400'>
+                                  Brak miejsc
+                                </span>
+                              ) : (
+                                <span className='opacity-60'>
+                                  {available} dostępne
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Alcohol Selector */}
+              {selectedEvent && (
+                <div>
+                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
+                    Wybierz alkohol (obowiązkowy)
+                  </label>
+                  <div className='grid md:grid-cols-2 gap-3'>
+                    {alcoholOptions.map((alcohol) => (
+                      <button
+                        key={alcohol.name}
+                        onClick={() => setSelectedAlcohol(alcohol.name)}
+                        className={`p-4 border transition-all text-left ${
+                          selectedAlcohol === alcohol.name
+                            ? "bg-white text-black border-white"
+                            : "bg-transparent text-white border-white/10 hover:border-white/30"
+                        }`}
+                      >
+                        <div className='flex items-center justify-between'>
+                          <span className='font-light tracking-wide text-sm'>
+                            {alcohol.name}
+                          </span>
+                          <span className='text-lg font-light'>
+                            {alcohol.price} PLN
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Price Summary */}
+              {selectedEvent && selectedAlcohol && (
+                <div className='pt-6 border-t border-white/10 space-y-4'>
+                  <div className='flex justify-between text-white/50'>
+                    <span>Cena loży</span>
+                    <span>{selectedLogeData.price} PLN</span>
+                  </div>
+                  <div className='flex justify-between text-white/50'>
+                    <span>Alkohol ({selectedAlcohol})</span>
+                    <span>{selectedAlcoholData?.price} PLN</span>
+                  </div>
+                  <div className='flex justify-between text-2xl font-light pt-4 border-t border-white/10'>
+                    <span>Razem</span>
+                    <span>
+                      {selectedLogeData.price +
+                        (selectedAlcoholData?.price || 0)}{" "}
+                      PLN
+                    </span>
                   </div>
 
+                  {/* Action Button */}
                   <button
                     onClick={handleBooking}
                     disabled={booking}
-                    className='w-full py-3 bg-white text-black'
+                    className='w-full text-center py-4 bg-white text-black hover:bg-white/90 transition-all tracking-[0.2em] text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed'
                   >
                     {booking ? "PRZETWARZANIE..." : "POTWIERDŹ REZERWACJĘ"}
                   </button>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}

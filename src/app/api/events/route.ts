@@ -69,6 +69,8 @@ export async function POST(req: NextRequest) {
         capacity: parseInt(data.capacity),
         price: parseFloat(data.price),
         status: "UPCOMING",
+        goldLogesAvailable: parseInt(data.goldLogesAvailable) || 0,
+        diamondLogesAvailable: parseInt(data.diamondLogesAvailable) || 0,
       },
     });
 

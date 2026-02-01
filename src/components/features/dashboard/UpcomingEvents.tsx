@@ -28,7 +28,6 @@ export const UpcomingEvents = () => {
       const res = await fetch("/api/events");
       if (res.ok) {
         const data = await res.json();
-        // Filter tylko nadchodzące wydarzenia
         const upcomingEvents = data.filter(
           (event: Event) => event.status === "UPCOMING",
         );
@@ -44,27 +43,37 @@ export const UpcomingEvents = () => {
   if (loading) {
     return (
       <div className='flex items-center justify-center py-12'>
-        <div className='text-white/60'>Ładowanie wydarzeń...</div>
+        <div className='text-white/60 font-light'>Ładowanie wydarzeń...</div>
       </div>
     );
   }
 
   return (
-    <div className='space-y-6 md:space-y-8'>
-      <div>
-        <h1 className='text-2xl md:text-4xl font-bold text-white mb-2 font-[family-name:var(--font-heading)]'>
-          Nadchodzące Wydarzenia
+    <div className='space-y-16'>
+      {/* Header */}
+      <div className='space-y-4'>
+        <div className='inline-block'>
+          <div className='text-xs tracking-[0.3em] text-white/30 mb-2'>
+            UPCOMING
+          </div>
+          <div className='w-12 h-px bg-white/20' />
+        </div>
+        <h1 className='text-4xl md:text-6xl font-light tracking-[0.15em] text-white'>
+          WYDARZENIA
         </h1>
-        <p className='text-sm md:text-base text-white/60'>
-          Odkryj ekskluzywne wydarzenia i zarezerwuj swoje miejsce
-        </p>
+        <div className='text-white/40 text-sm'>
+          {events.length} nadchodzących
+        </div>
       </div>
 
       {/* Events List */}
-      <div className='space-y-4'>
+      <div className='border-t border-white/10 pt-12 space-y-8'>
         {events.length === 0 && (
-          <div className='text-center py-12 text-white/40'>
-            <p>Brak nadchodzących wydarzeń.</p>
+          <div className='py-24 text-center'>
+            <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-8' />
+            <p className='text-white/30 font-light tracking-wide'>
+              Brak nadchodzących wydarzeń
+            </p>
           </div>
         )}
 
@@ -81,131 +90,59 @@ export const UpcomingEvents = () => {
           });
 
           return (
-            <div
+            <Link
               key={event.id}
-              className='bg-white/5 rounded-lg border border-white/10 overflow-hidden hover:border-white/20 transition-all group'
+              href={`/dashboard/buy/${event.id}`}
+              className='group block border border-white/10 hover:border-white/20 transition-all duration-500'
             >
-              <div className='flex flex-col sm:flex-row'>
+              <div className='grid md:grid-cols-[300px,1fr] gap-0'>
                 {/* Image */}
-                <div className='w-full sm:w-48 h-48 flex-shrink-0 relative overflow-hidden'>
+                <div className='relative aspect-[4/3] md:aspect-auto md:h-full overflow-hidden bg-black'>
                   {event.image ? (
-                    <>
-                      <div
-                        className='absolute inset-0 bg-cover bg-center group-hover:scale-110 transition-transform duration-500'
-                        style={{ backgroundImage: `url(${event.image})` }}
-                      />
-                      <div className='absolute inset-0 bg-gradient-to-r from-black/80 to-transparent' />
-                    </>
+                    <img
+                      src={event.image}
+                      alt={event.title}
+                      className='absolute inset-0 w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700'
+                    />
                   ) : (
-                    <div className='absolute inset-0 bg-gradient-to-br from-white/10 to-white/5 flex items-center justify-center'>
-                      <svg
-                        className='w-16 h-16 text-white/20'
-                        fill='none'
-                        stroke='currentColor'
-                        viewBox='0 0 24 24'
-                      >
-                        <path
-                          strokeLinecap='round'
-                          strokeLinejoin='round'
-                          strokeWidth={2}
-                          d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'
-                        />
-                      </svg>
+                    <div className='absolute inset-0 flex items-center justify-center'>
+                      <div className='text-white/20 text-xs tracking-[0.3em]'>
+                        NO IMAGE
+                      </div>
                     </div>
                   )}
+                  <div className='absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-all duration-700' />
                 </div>
 
-                {/* Content */}
-                <div className='flex-1 p-6 flex flex-col justify-between'>
-                  <div>
-                    <h3 className='text-2xl font-bold text-white mb-2 font-[family-name:var(--font-heading)]'>
+                {/* Info */}
+                <div className='p-8 flex flex-col justify-between'>
+                  <div className='space-y-4'>
+                    <div className='text-white/30 text-xs tracking-[0.2em]'>
+                      {formattedDate} • {formattedTime}
+                    </div>
+                    <h2 className='text-3xl font-light tracking-wide'>
                       {event.title}
-                    </h3>
-                    <p className='text-white/60 text-sm mb-3 line-clamp-2'>
-                      {event.description}
-                    </p>
-                    <div className='space-y-2 text-white/60 text-sm'>
-                      <p className='flex items-center gap-2'>
-                        <svg
-                          className='w-4 h-4'
-                          fill='none'
-                          stroke='currentColor'
-                          viewBox='0 0 24 24'
-                        >
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'
-                          />
-                        </svg>
-                        <span>
-                          {formattedDate} • {formattedTime}
-                        </span>
-                      </p>
-                      <p className='flex items-center gap-2'>
-                        <svg
-                          className='w-4 h-4'
-                          fill='none'
-                          stroke='currentColor'
-                          viewBox='0 0 24 24'
-                        >
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z'
-                          />
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M15 11a3 3 0 11-6 0 3 3 0 016 0z'
-                          />
-                        </svg>
-                        <span>{event.location}</span>
-                      </p>
-                      <p className='flex items-center gap-2'>
-                        <svg
-                          className='w-4 h-4'
-                          fill='none'
-                          stroke='currentColor'
-                          viewBox='0 0 24 24'
-                        >
-                          <path
-                            strokeLinecap='round'
-                            strokeLinejoin='round'
-                            strokeWidth={2}
-                            d='M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'
-                          />
-                        </svg>
-                        <span>Pojemność: {event.capacity} osób</span>
-                      </p>
+                    </h2>
+                    <div className='text-white/40 text-sm space-y-1'>
+                      <div>{event.location}</div>
+                      <div>Pojemność: {event.capacity} osób</div>
                     </div>
                   </div>
 
-                  <div className='flex items-center justify-between mt-4'>
+                  <div className='flex items-end justify-between mt-8'>
                     <div>
-                      <p className='text-white/60 text-sm'>Od</p>
-                      <p className='text-3xl font-bold text-white font-[family-name:var(--font-heading)]'>
+                      <div className='text-white/30 text-xs mb-1'>Od</div>
+                      <div className='text-3xl font-light tabular-nums'>
                         {event.price} PLN
-                      </p>
+                      </div>
                     </div>
-                    <div className='flex gap-2'>
-                      <button className='px-6 py-3 bg-white/10 text-white rounded-lg font-semibold hover:bg-white/20 transition-colors'>
-                        Szczegóły
-                      </button>
-                      <Link
-                        href={`/dashboard/buy/${event.id}`}
-                        className='px-6 py-3 bg-white text-black rounded-lg font-semibold hover:bg-white/90 transition-colors inline-block'
-                      >
-                        Kup Bilet
-                      </Link>
+                    <div className='text-xs tracking-[0.2em] text-white/60 group-hover:text-white transition-colors border-b border-white/20 group-hover:border-white pb-1'>
+                      KUP BILET →
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>

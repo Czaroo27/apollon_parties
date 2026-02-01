@@ -24,7 +24,12 @@ export async function GET(req: NextRequest) {
 
     const tickets = await prisma.ticket.findMany({
       where: { userId: user.id },
-      include: {
+      select: {
+        id: true,
+        qrCode: true,
+        status: true,
+        logeType: true,
+        createdAt: true,
         event: {
           select: {
             id: true,

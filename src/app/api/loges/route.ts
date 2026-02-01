@@ -92,6 +92,18 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    // Generuj bilet VIP dla loży
+    const ticketQrCode = randomBytes(16).toString("hex");
+    await prisma.ticket.create({
+      data: {
+        userId: user.id,
+        eventId: event.id,
+        logeType: logeType as "GOLD" | "DIAMOND",
+        qrCode: ticketQrCode,
+        status: "ACTIVE",
+      },
+    });
+
     // Zmniejsz dostępność lóż
     if (logeType === "GOLD") {
       await prisma.event.update({
