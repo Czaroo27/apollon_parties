@@ -8,18 +8,28 @@ export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
+    console.log("🎫 Admin Tickets - Session:", session);
+
     if (!session?.user) {
+      console.log("❌ Brak sesji użytkownika");
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    console.log("📧 Sprawdzam użytkownika:", session.user.email);
 
     const user = await prisma.user.findUnique({
       where: { email: session.user.email! },
       select: { role: true },
     });
 
+    console.log("👤 Znaleziony user z rolą:", user);
+
     if (user?.role !== "ADMIN") {
+      console.log("❌ Użytkownik nie jest ADMIN, rola:", user?.role);
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
+
+    console.log("✅ Użytkownik jest ADMIN, pobieram bilety");
 
     // Pobierz wszystkie bilety z danymi użytkownika i eventu
     const tickets = await prisma.ticket.findMany({
@@ -53,7 +63,7 @@ export async function GET(req: NextRequest) {
       usedTickets: tickets.filter((t) => t.status === "USED").length,
       cancelledTickets: tickets.filter((t) => t.status === "CANCELLED").length,
       totalRevenue: tickets
-        .filter((t) => t.status !== "CANCELLED")
+        .filter((t) => t.status !== "CANCELLED" && t.status !== "REFUNDED")
         .reduce((sum, ticket) => sum + Number(ticket.event.price), 0),
     };
 

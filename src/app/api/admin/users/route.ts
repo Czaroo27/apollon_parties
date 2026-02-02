@@ -1,0 +1,174 @@
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth/config";
+import { prisma } from "@/lib/prisma";
+import { z } from "zod";
+
+// GET - Lista użytkowników
+export async function GET(request: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Brak dostępu" }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const search = searchParams.get("search") || "";
+    const role = searchParams.get("role");
+    const status = searchParams.get("status");
+
+    const where: any = {};
+
+    if (search) {
+      where.OR = [
+        { name: { contains: search, mode: "insensitive" } },
+        { email: { contains: search, mode: "insensitive" } },
+        { phone: { contains: search, mode: "insensitive" } },
+      ];
+    }
+
+    if (role && role !== "all") {
+      where.role = role;
+    }
+
+    if (status === "blocked") {
+      where.isBlocked = true;
+    } else if (status === "active") {
+      where.isBlocked = false;
+    }
+
+    const users = await prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        isVerified: true,
+        isBlocked: true,
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: {
+            tickets: true,
+            logeBookings: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    return NextResponse.json({ users });
+  } catch (error) {
+    console.error("Error fetching users:", error);
+    return NextResponse.json(
+      { error: "Wystąpił błąd podczas pobierania użytkowników" },
+      { status: 500 },
+    );
+  }
+}
+
+// POST - Operacje na użytkownikach
+export async function POST(request: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Brak dostępu" }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { action, userId, data } = body;
+
+    switch (action) {
+      case "block":
+        await prisma.user.update({
+          where: { id: userId },
+          data: { isBlocked: true },
+        });
+        return NextResponse.json({ message: "Użytkownik zablokowany" });
+
+      case "unblock":
+        await prisma.user.update({
+          where: { id: userId },
+          data: { isBlocked: false },
+        });
+        return NextResponse.json({ message: "Użytkownik odblokowany" });
+
+      case "changeRole":
+        const roleSchema = z.enum(["USER", "VIP", "ADMIN"]);
+        const validatedRole = roleSchema.parse(data.role);
+
+        await prisma.user.update({
+          where: { id: userId },
+          data: { role: validatedRole },
+        });
+        return NextResponse.json({ message: "Rola zmieniona" });
+
+      case "delete":
+        // Usuń wszystkie powiązane dane
+        await prisma.$transaction([
+          prisma.ticket.deleteMany({ where: { userId } }),
+          prisma.logeBooking.deleteMany({ where: { userId } }),
+          prisma.favorite.deleteMany({ where: { userId } }),
+          prisma.emailVerification.deleteMany({ where: { userId } }),
+          prisma.session.deleteMany({ where: { userId } }),
+          prisma.account.deleteMany({ where: { userId } }),
+          prisma.user.delete({ where: { id: userId } }),
+        ]);
+        return NextResponse.json({ message: "Użytkownik usunięty" });
+
+      case "giveFreeTicket":
+        const ticketSchema = z.object({
+          eventId: z.string(),
+          quantity: z.number().min(1).max(10),
+        });
+        const validatedTicket = ticketSchema.parse(data);
+
+        // Sprawdź czy event istnieje
+        const event = await prisma.event.findUnique({
+          where: { id: validatedTicket.eventId },
+        });
+
+        if (!event) {
+          return NextResponse.json(
+            { error: "Wydarzenie nie istnieje" },
+            { status: 404 },
+          );
+        }
+
+        // Utwórz bilety
+        const tickets = [];
+        for (let i = 0; i < validatedTicket.quantity; i++) {
+          tickets.push({
+            userId,
+            eventId: validatedTicket.eventId,
+            purchaseDate: new Date(),
+            status: "ACTIVE",
+            price: 0, // Darmowy bilet
+          });
+        }
+
+        await prisma.ticket.createMany({
+          data: tickets,
+        });
+
+        return NextResponse.json({
+          message: `Przyznano ${validatedTicket.quantity} darmowych biletów`,
+        });
+
+      default:
+        return NextResponse.json({ error: "Nieznana akcja" }, { status: 400 });
+    }
+  } catch (error) {
+    console.error("Error performing user action:", error);
+    return NextResponse.json(
+      { error: "Wystąpił błąd podczas wykonywania akcji" },
+      { status: 500 },
+    );
+  }
+}

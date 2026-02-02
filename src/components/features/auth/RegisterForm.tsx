@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
@@ -10,6 +10,9 @@ export const RegisterForm = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showVerification, setShowVerification] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [resendTimer, setResendTimer] = useState(0);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -20,6 +23,16 @@ export const RegisterForm = () => {
     acceptMarketing: false,
   });
   const router = useRouter();
+
+  // Timer dla ponownego wysłania kodu
+  useEffect(() => {
+    if (resendTimer > 0) {
+      const interval = setInterval(() => {
+        setResendTimer((prev) => prev - 1);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [resendTimer]);
 
   const handleGoogleSignIn = () => {
     signIn("google", { callbackUrl: "/dashboard" });
@@ -75,19 +88,12 @@ export const RegisterForm = () => {
 
       const data = await response.json();
 
-      // Automatyczne logowanie po rejestracji
-      const signInResult = await signIn("credentials", {
-        email: formData.email,
-        password: formData.password,
-        redirect: false,
-      });
-
-      if (signInResult?.error) {
-        // Rejestracja się powiodła, ale logowanie nie - przekieruj do login
-        router.push("/login?registered=true");
-      } else {
-        // Sukces - przekieruj do dashboard
-        router.push("/dashboard");
+      // Pokaż formularz weryfikacji
+      if (data.requiresVerification) {
+        setShowVerification(true);
+        setResendTimer(60); // 60 sekund przed ponownym wysłaniem
+        setError("");
+        setIsLoading(false); // Odblokuj formularz
       }
     } catch (error) {
       console.error("Registration error:", error);
@@ -95,6 +101,187 @@ export const RegisterForm = () => {
       setIsLoading(false);
     }
   };
+
+  const handleVerification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (verificationCode.length !== 6) {
+      setError("Kod musi mieć 6 cyfr");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          code: verificationCode,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(data.error || "Nieprawidłowy kod weryfikacyjny");
+        setIsLoading(false);
+        return;
+      }
+
+      // Automatyczne logowanie po weryfikacji
+      const signInResult = await signIn("credentials", {
+        email: formData.email,
+        password: formData.password,
+        redirect: false,
+      });
+
+      if (signInResult?.error) {
+        router.push("/login?verified=true");
+      } else {
+        router.push("/dashboard");
+      }
+    } catch (error) {
+      console.error("Verification error:", error);
+      setError("Wystąpił błąd podczas weryfikacji");
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (resendTimer > 0) return;
+
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/resend-code", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formData.email,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(data.error || "Nie udało się wysłać kodu");
+        setIsLoading(false);
+        return;
+      }
+
+      setResendTimer(60);
+      setError("");
+      setIsLoading(false);
+    } catch (error) {
+      console.error("Resend error:", error);
+      setError("Wystąpił błąd podczas wysyłania kodu");
+      setIsLoading(false);
+    }
+  };
+
+  // Jeśli pokazujemy formularz weryfikacji
+  if (showVerification) {
+    return (
+      <div className='w-full max-w-md space-y-6 md:space-y-8'>
+        {/* Logo */}
+        <Link
+          href='/'
+          className='inline-block text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]'
+        >
+          Apollon Parties
+        </Link>
+
+        {/* Header */}
+        <div className='space-y-2'>
+          <h1 className='text-3xl md:text-4xl font-bold text-white'>
+            Potwierdź swój email
+          </h1>
+          <p className='text-white/60'>
+            Wysłaliśmy kod weryfikacyjny na adres{" "}
+            <span className='text-white font-semibold'>{formData.email}</span>
+          </p>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className='p-4 bg-red-500/20 border border-red-500/30 rounded text-red-300 text-sm'>
+            {error}
+          </div>
+        )}
+
+        {/* Verification Form */}
+        <form className='space-y-6' onSubmit={handleVerification}>
+          <div className='space-y-2'>
+            <label className='text-sm text-white/80 uppercase tracking-wider'>
+              Kod weryfikacyjny
+            </label>
+            <input
+              type='text'
+              placeholder='000000'
+              value={verificationCode}
+              onChange={(e) =>
+                setVerificationCode(
+                  e.target.value.replace(/\D/g, "").slice(0, 6),
+                )
+              }
+              disabled={isLoading}
+              maxLength={6}
+              className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white text-2xl text-center tracking-[0.5em] placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
+            />
+            <p className='text-xs text-white/40 mt-1 text-center'>
+              Wprowadź 6-cyfrowy kod z emaila
+            </p>
+          </div>
+
+          <button
+            type='submit'
+            disabled={isLoading || verificationCode.length !== 6}
+            className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            {isLoading ? "Weryfikacja..." : "Zweryfikuj email"}
+          </button>
+        </form>
+
+        {/* Resend Code */}
+        <div className='text-center space-y-3'>
+          <p className='text-white/60 text-sm'>Nie otrzymałeś kodu?</p>
+          {resendTimer > 0 ? (
+            <p className='text-white/40 text-sm'>
+              Ponownie wyślij za {resendTimer}s
+            </p>
+          ) : (
+            <button
+              onClick={handleResendCode}
+              disabled={isLoading}
+              className='text-white font-semibold hover:underline disabled:opacity-50'
+            >
+              Wyślij kod ponownie
+            </button>
+          )}
+        </div>
+
+        {/* Back Link */}
+        <div className='text-center'>
+          <button
+            onClick={() => {
+              setShowVerification(false);
+              setVerificationCode("");
+              setError("");
+            }}
+            className='text-white/60 text-sm hover:text-white/80 transition-colors'
+          >
+            ← Wróć do rejestracji
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='w-full max-w-md space-y-6 md:space-y-8'>

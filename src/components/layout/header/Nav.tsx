@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib";
 
 const navItems = [
-  { label: "Wydarzenia", href: "/wydarzenia" },
-  { label: "O Klubie", href: "/o-klubie" },
+  { label: "Wydarzenia", href: "/events" },
+  { label: "O Nas", href: "/about" },
   { label: "VIP", href: "/vip" },
+  { label: "Kontakt", href: "/contact" },
 ];
 
 export const Nav = () => {

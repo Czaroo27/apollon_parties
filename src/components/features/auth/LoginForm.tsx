@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Logo from "@/components/ui/logo/Logo";
 
 export const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -11,7 +12,23 @@ export const LoginForm = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showVerification, setShowVerification] = useState(false);
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [resendTimer, setResendTimer] = useState(0);
   const router = useRouter();
+
+  // Timer dla ponownego wysłania kodu
+  useEffect(() => {
+    if (resendTimer > 0) {
+      const interval = setInterval(() => {
+        setResendTimer((prev) => prev - 1);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [resendTimer]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,6 +36,34 @@ export const LoginForm = () => {
     setLoading(true);
 
     try {
+      const checkResponse = await fetch("/api/auth/check-verification", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      if (checkResponse.ok) {
+        const data = await checkResponse.json();
+        if (!data.isVerified && data.exists) {
+          await fetch("/api/auth/resend-code", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ email }),
+          });
+
+          setShowVerification(true);
+          setResendTimer(60);
+          setError("");
+          setLoading(false);
+          return;
+        }
+      }
+
+      // Spróbuj się zalogować
       const result = await signIn("credentials", {
         email,
         password,
@@ -37,9 +82,395 @@ export const LoginForm = () => {
     }
   };
 
+  const handleVerification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (verificationCode.length !== 6) {
+      setError("Kod musi mieć 6 cyfr");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email,
+          code: verificationCode,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(data.error || "Nieprawidłowy kod weryfikacyjny");
+        setLoading(false);
+        return;
+      }
+
+      // Automatyczne logowanie po weryfikacji
+      const signInResult = await signIn("credentials", {
+        email: email,
+        password: password,
+        redirect: false,
+      });
+
+      if (signInResult?.error) {
+        setError("Weryfikacja udana. Zaloguj się ponownie.");
+        setShowVerification(false);
+      } else {
+        router.push("/dashboard");
+      }
+    } catch (error) {
+      console.error("Verification error:", error);
+      setError("Wystąpił błąd podczas weryfikacji");
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (resendTimer > 0) return;
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/resend-code", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(data.error || "Nie udało się wysłać kodu");
+        setLoading(false);
+        return;
+      }
+
+      setResendTimer(60);
+      setError("");
+      setLoading(false);
+    } catch (error) {
+      console.error("Resend error:", error);
+      setError("Wystąpił błąd podczas wysyłania kodu");
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (!email) {
+      setError("Wprowadź adres email");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(data.error || "Nie udało się wysłać kodu");
+        setLoading(false);
+        return;
+      }
+
+      setShowResetPassword(true);
+      setResendTimer(60);
+      setError("");
+      setLoading(false);
+    } catch (error) {
+      console.error("Forgot password error:", error);
+      setError("Wystąpił błąd podczas wysyłania kodu");
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (resetCode.length !== 6) {
+      setError("Kod musi mieć 6 cyfr");
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      setError("Hasło musi mieć minimum 6 znaków");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          code: resetCode,
+          newPassword,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        setError(data.error || "Nie udało się zresetować hasła");
+        setLoading(false);
+        return;
+      }
+
+      // Hasło zresetowane - wróć do logowania
+      alert("Hasło zostało zmienione. Możesz się teraz zalogować.");
+      setShowResetPassword(false);
+      setResetCode("");
+      setNewPassword("");
+      setError("");
+      setLoading(false);
+    } catch (error) {
+      console.error("Reset password error:", error);
+      setError("Wystąpił błąd podczas resetowania hasła");
+      setLoading(false);
+    }
+  };
+
   const handleGoogleSignIn = () => {
     signIn("google", { callbackUrl: "/dashboard" });
   };
+
+  // Jeśli pokazujemy formularz resetowania hasła
+  if (showResetPassword) {
+    return (
+      <div className='w-full max-w-md space-y-6 md:space-y-8'>
+        {/* Logo */}
+        <Link
+          href='/'
+          className='inline-block text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]'
+        >
+          Apollon Parties
+        </Link>
+
+        {/* Header */}
+        <div className='space-y-2'>
+          <h1 className='text-3xl md:text-4xl font-bold text-white'>
+            Zresetuj hasło
+          </h1>
+          <p className='text-white/60'>
+            Wysłaliśmy kod weryfikacyjny na adres{" "}
+            <span className='text-white font-semibold'>{email}</span>
+          </p>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className='p-4 bg-red-500/20 border border-red-500/30 rounded text-red-300 text-sm'>
+            {error}
+          </div>
+        )}
+
+        {/* Reset Form */}
+        <form className='space-y-6' onSubmit={handleResetPassword}>
+          <div className='space-y-2'>
+            <label className='text-sm text-white/80 uppercase tracking-wider'>
+              Kod weryfikacyjny
+            </label>
+            <input
+              type='text'
+              placeholder='000000'
+              value={resetCode}
+              onChange={(e) =>
+                setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+              }
+              disabled={loading}
+              maxLength={6}
+              className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white text-2xl text-center tracking-[0.5em] placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
+            />
+            <p className='text-xs text-white/40 mt-1 text-center'>
+              Wprowadź 6-cyfrowy kod z emaila
+            </p>
+          </div>
+
+          <div className='space-y-2'>
+            <label className='text-sm text-white/80 uppercase tracking-wider'>
+              Nowe hasło
+            </label>
+            <input
+              type='password'
+              placeholder='••••••••'
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              disabled={loading}
+              minLength={6}
+              className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
+            />
+            <p className='text-xs text-white/40 mt-1'>Minimum 6 znaków</p>
+          </div>
+
+          <button
+            type='submit'
+            disabled={
+              loading || resetCode.length !== 6 || newPassword.length < 6
+            }
+            className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            {loading ? "Resetowanie..." : "Zresetuj hasło"}
+          </button>
+        </form>
+
+        {/* Resend Code */}
+        <div className='text-center space-y-3'>
+          <p className='text-white/60 text-sm'>Nie otrzymałeś kodu?</p>
+          {resendTimer > 0 ? (
+            <p className='text-white/40 text-sm'>
+              Ponownie wyślij za {resendTimer}s
+            </p>
+          ) : (
+            <button
+              onClick={(e) => handleForgotPassword(e)}
+              disabled={loading}
+              className='text-white font-semibold hover:underline disabled:opacity-50'
+            >
+              Wyślij kod ponownie
+            </button>
+          )}
+        </div>
+
+        {/* Back Link */}
+        <div className='text-center'>
+          <button
+            onClick={() => {
+              setShowResetPassword(false);
+              setResetCode("");
+              setNewPassword("");
+              setError("");
+            }}
+            className='text-white/60 text-sm hover:text-white/80 transition-colors'
+          >
+            ← Wróć do logowania
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Jeśli pokazujemy formularz weryfikacji
+  if (showVerification) {
+    return (
+      <div className='w-full max-w-md space-y-6 md:space-y-8'>
+        {/* Logo */}
+        <Link
+          href='/'
+          className='inline-block text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]'
+        >
+          Apollon Parties
+        </Link>
+
+        {/* Header */}
+        <div className='space-y-2'>
+          <h1 className='text-3xl md:text-4xl font-bold text-white'>
+            Potwierdź swój email
+          </h1>
+          <p className='text-white/60'>
+            Twoje konto nie zostało jeszcze zweryfikowane. Wysłaliśmy kod
+            weryfikacyjny na adres{" "}
+            <span className='text-white font-semibold'>{email}</span>
+          </p>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className='p-4 bg-red-500/20 border border-red-500/30 rounded text-red-300 text-sm'>
+            {error}
+          </div>
+        )}
+
+        {/* Verification Form */}
+        <form className='space-y-6' onSubmit={handleVerification}>
+          <div className='space-y-2'>
+            <label className='text-sm text-white/80 uppercase tracking-wider'>
+              Kod weryfikacyjny
+            </label>
+            <input
+              type='text'
+              placeholder='000000'
+              value={verificationCode}
+              onChange={(e) =>
+                setVerificationCode(
+                  e.target.value.replace(/\D/g, "").slice(0, 6),
+                )
+              }
+              disabled={loading}
+              maxLength={6}
+              className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white text-2xl text-center tracking-[0.5em] placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50'
+            />
+            <p className='text-xs text-white/40 mt-1 text-center'>
+              Wprowadź 6-cyfrowy kod z emaila
+            </p>
+          </div>
+
+          <button
+            type='submit'
+            disabled={loading || verificationCode.length !== 6}
+            className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          >
+            {loading ? "Weryfikacja..." : "Zweryfikuj email"}
+          </button>
+        </form>
+
+        {/* Resend Code */}
+        <div className='text-center space-y-3'>
+          <p className='text-white/60 text-sm'>Nie otrzymałeś kodu?</p>
+          {resendTimer > 0 ? (
+            <p className='text-white/40 text-sm'>
+              Ponownie wyślij za {resendTimer}s
+            </p>
+          ) : (
+            <button
+              onClick={handleResendCode}
+              disabled={loading}
+              className='text-white font-semibold hover:underline disabled:opacity-50'
+            >
+              Wyślij kod ponownie
+            </button>
+          )}
+        </div>
+
+        {/* Back Link */}
+        <div className='text-center'>
+          <button
+            onClick={() => {
+              setShowVerification(false);
+              setVerificationCode("");
+              setError("");
+            }}
+            className='text-white/60 text-sm hover:text-white/80 transition-colors'
+          >
+            ← Wróć do logowania
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='w-full max-w-md space-y-6 md:space-y-8'>
@@ -48,7 +479,7 @@ export const LoginForm = () => {
         href='/'
         className='inline-block text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]'
       >
-        Apollon Parties
+        <Logo fill='white' size={150} />
       </Link>
 
       {/* Header */}
@@ -101,16 +532,10 @@ export const LoginForm = () => {
               required
               className='w-full px-0 py-3 bg-transparent border-b border-white/20 text-white placeholder:text-white/30 focus:border-white focus:outline-none transition-colors'
             />
-            <Link
-              href='/zapomnialem-hasla'
-              className='text-sm text-white/80 uppercase tracking-wider '
-            >
-              Zapomniałeś hasła?
-            </Link>
             <button
               type='button'
               onClick={() => setShowPassword(!showPassword)}
-              className='absolute right-0 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors '
+              className='absolute right-0 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/60 transition-colors'
             >
               <svg
                 className='w-5 h-5'
@@ -134,6 +559,18 @@ export const LoginForm = () => {
                   />
                 )}
               </svg>
+            </button>
+          </div>
+          <div className='text-right mt-2'>
+            <button
+              type='button'
+              onClick={(e) => {
+                e.preventDefault();
+                handleForgotPassword(e);
+              }}
+              className='text-xs text-white/40 hover:text-white/60 transition-colors'
+            >
+              Zapomniałeś hasła?
             </button>
           </div>
         </div>

@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
     if (!name || !email || !subject || !message) {
       return NextResponse.json(
         { error: "Wszystkie pola są wymagane" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     if (!emailRegex.test(email)) {
       return NextResponse.json(
         { error: "Nieprawidłowy adres email" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -38,13 +38,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { message: "Wiadomość została wysłana" },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     console.error("Error handling contact form:", error);
     return NextResponse.json(
       { error: "Wystąpił błąd serwera" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

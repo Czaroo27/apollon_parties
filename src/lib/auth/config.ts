@@ -49,6 +49,13 @@ export const authOptions: NextAuthOptions = {
             return null;
           }
 
+          // Sprawdź czy email jest zweryfikowany
+          if (!user.isVerified) {
+            console.log("❌ Email nie jest zweryfikowany");
+            // Zwróć null i obsłuż to po stronie klienta
+            throw new Error("CredentialsSignin");
+          }
+
           return {
             id: user.id,
             email: user.email!,
@@ -57,6 +64,10 @@ export const authOptions: NextAuthOptions = {
           };
         } catch (error) {
           console.error("🔥 Błąd w authorize:", error);
+          // Sprawdź czy to błąd weryfikacji
+          if (error instanceof Error && error.message === "CredentialsSignin") {
+            throw error;
+          }
           return null;
         }
       },
@@ -151,8 +162,8 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
-      } else if (!token.id && token.email) {
-        // Dla credentials - pobierz ID z bazy jeśli nie ma w tokenie
+      } else if (token.email) {
+        // Zawsze odświeżaj rolę z bazy dla każdego requestu
         const dbUser = await prisma.user.findUnique({
           where: { email: token.email },
           select: { id: true, role: true },

@@ -63,7 +63,12 @@ export default function AdminTicketsPage() {
         const data = await response.json();
         setData(data);
       } else {
-        console.error("Failed to fetch tickets");
+        const errorData = await response.json().catch(() => ({}));
+        console.error("Failed to fetch tickets:", {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorData,
+        });
       }
     } catch (error) {
       console.error("Error fetching tickets:", error);

@@ -19,7 +19,7 @@ export const Header = () => {
           <Nav />
 
           {/* Auth & CTA */}
-          <PrimaryButton href='/wydarzenia'>Kup Bilet</PrimaryButton>
+          <PrimaryButton href='/login'>Załóż konto</PrimaryButton>
         </div>
       </div>
     </header>

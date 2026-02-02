@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { EventsManager } from "@/components/features/admin/EventsManager";
+import { UsersManager } from "@/components/features/admin/UsersManager";
 
 type TabType =
   | "dashboard"
@@ -379,11 +380,7 @@ export const AdminView = () => {
                 />
               </div>
             )}
-            {activeTab === "users" && (
-              <div className='text-center py-12 text-white/40'>
-                <p>Zarządzanie użytkownikami - w budowie</p>
-              </div>
-            )}
+            {activeTab === "users" && <UsersManager />}
             {activeTab === "stats" && (
               <div className='text-center py-12 text-white/40'>
                 <p>Statystyki - w budowie</p>
