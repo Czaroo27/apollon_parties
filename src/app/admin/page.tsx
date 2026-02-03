@@ -2,146 +2,196 @@
 
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+
+interface DashboardStats {
+  totalEvents: number;
+  activeEvents: number;
+  totalTickets: number;
+  totalUsers: number;
+  totalRevenue: number;
+  recentTickets: number;
+}
 
 export default function AdminPage() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
+  const { data: session } = useSession();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/login");
-    }
-  }, [status, router]);
+    fetchStats();
+  }, []);
 
-  if (status === "loading") {
+  const fetchStats = async () => {
+    try {
+      const response = await fetch("/api/admin/stats");
+      if (response.ok) {
+        const data = await response.json();
+        setStats(data);
+      }
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-white/60">Ładowanie...</div>
+      <div className='flex items-center justify-center min-h-[400px]'>
+        <div className='text-white/60'>Ładowanie...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black">
-      <div className="max-w-7xl mx-auto px-6 py-12">
-        {/* Header */}
-        <div className="mb-16">
-          <h1
-            className="text-6xl md:text-7xl font-light text-white mb-4"
-            style={{ fontFamily: "Georgia, serif" }}
-          >
-            Admin Panel
-          </h1>
-          <p className="text-white/60 font-light">
-            Witaj, {session?.user?.name || session?.user?.email}
-          </p>
+    <div>
+      {/* Header */}
+      <div className='mb-12'>
+        <h1
+          className='text-4xl md:text-5xl font-light text-white mb-2'
+          style={{ fontFamily: "Georgia, serif" }}
+        >
+          Panel Administratora
+        </h1>
+        <p className='text-white/60 font-light'>
+          Witaj, {session?.user?.name || session?.user?.email}
+        </p>
+      </div>
+
+      {/* Stats Grid */}
+      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12'>
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
+          <div className='text-white/40 text-sm tracking-wider mb-2'>
+            WYDARZENIA
+          </div>
+          <div className='text-4xl text-white font-light mb-1'>
+            {stats?.totalEvents || 0}
+          </div>
+          <div className='text-white/40 text-xs'>
+            {stats?.activeEvents || 0} aktywnych
+          </div>
         </div>
 
-        {/* Navigation Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
+          <div className='text-white/40 text-sm tracking-wider mb-2'>
+            BILETY
+          </div>
+          <div className='text-4xl text-white font-light mb-1'>
+            {stats?.totalTickets || 0}
+          </div>
+          <div className='text-white/40 text-xs'>
+            {stats?.recentTickets || 0} w ostatnim miesiącu
+          </div>
+        </div>
+
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
+          <div className='text-white/40 text-sm tracking-wider mb-2'>
+            UŻYTKOWNICY
+          </div>
+          <div className='text-4xl text-white font-light'>
+            {stats?.totalUsers || 0}
+          </div>
+        </div>
+
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300 md:col-span-2 lg:col-span-3'>
+          <div className='text-white/40 text-sm tracking-wider mb-2'>
+            PRZYCHÓD
+          </div>
+          <div className='text-4xl text-white font-light'>
+            {stats?.totalRevenue?.toLocaleString("pl-PL") || 0} PLN
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className='mb-8'>
+        <h2 className='text-2xl font-light text-white mb-6'>Szybkie akcje</h2>
+        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
           <Link
-            href="/admin/events"
-            className="group border border-white/10 hover:border-white/30 transition-all duration-300 p-8"
+            href='/admin/events'
+            className='group border border-white/10 hover:border-white/30 transition-all duration-300 p-6'
           >
-            <div className="flex items-start justify-between mb-4">
+            <div className='flex items-center justify-between'>
+              <div>
+                <div className='text-white font-light mb-1'>
+                  Zarządzaj wydarzeniami
+                </div>
+                <div className='text-white/40 text-sm'>
+                  Dodaj, edytuj lub usuń wydarzenia
+                </div>
+              </div>
               <svg
-                className="w-12 h-12 text-white/40 group-hover:text-white transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+                className='w-6 h-6 text-white/40 group-hover:text-white transition-colors'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
               >
                 <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
                   strokeWidth={1.5}
-                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  d='M9 5l7 7-7 7'
                 />
               </svg>
-              <svg
-                className="w-6 h-6 text-white/20 group-hover:text-white group-hover:translate-x-1 group-hover:-translate-y-1 transition-all"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
             </div>
-            <h3 className="text-2xl font-light text-white mb-2">Wydarzenia</h3>
-            <p className="text-white/40 text-sm font-light">
-              Zarządzaj wydarzeniami i biletami
-            </p>
           </Link>
 
           <Link
-            href="/admin/scanner"
-            className="group border border-white/10 hover:border-white/30 transition-all duration-300 p-8"
+            href='/admin/tickets'
+            className='group border border-white/10 hover:border-white/30 transition-all duration-300 p-6'
           >
-            <div className="flex items-start justify-between mb-4">
+            <div className='flex items-center justify-between'>
+              <div>
+                <div className='text-white font-light mb-1'>
+                  Zarządzaj biletami
+                </div>
+                <div className='text-white/40 text-sm'>
+                  Zobacz i edytuj bilety
+                </div>
+              </div>
               <svg
-                className="w-12 h-12 text-white/40 group-hover:text-white transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+                className='w-6 h-6 text-white/40 group-hover:text-white transition-colors'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
               >
                 <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
                   strokeWidth={1.5}
-                  d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"
+                  d='M9 5l7 7-7 7'
                 />
               </svg>
-              <svg
-                className="w-6 h-6 text-white/20 group-hover:text-white group-hover:translate-x-1 group-hover:-translate-y-1 transition-all"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
             </div>
-            <h3 className="text-2xl font-light text-white mb-2">Skaner QR</h3>
-            <p className="text-white/40 text-sm font-light">
-              Skanuj bilety przy wejściu
-            </p>
           </Link>
 
           <Link
-            href="/admin/tickets"
-            className="group border border-white/10 hover:border-white/30 transition-all duration-300 p-8"
+            href='/admin/scanner'
+            className='group border border-white/10 hover:border-white/30 transition-all duration-300 p-6'
           >
-            <div className="flex items-start justify-between mb-4">
+            <div className='flex items-center justify-between'>
+              <div>
+                <div className='text-white font-light mb-1'>Skanuj bilety</div>
+                <div className='text-white/40 text-sm'>Weryfikuj kody QR</div>
+              </div>
               <svg
-                className="w-12 h-12 text-white/40 group-hover:text-white transition-colors"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+                className='w-6 h-6 text-white/40 group-hover:text-white transition-colors'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
               >
                 <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
                   strokeWidth={1.5}
-                  d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"
+                  d='M9 5l7 7-7 7'
                 />
               </svg>
-              <svg
-                className="w-6 h-6 text-white/20 group-hover:text-white group-hover:translate-x-1 group-hover:-translate-y-1 transition-all"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
             </div>
-            <h3 className="text-2xl font-light text-white mb-2">Wszystkie bilety</h3>
-            <p className="text-white/40 text-sm font-light">
-              Przegląd wszystkich biletów
-            </p>
           </Link>
         </div>
       </div>
     </div>
   );
 }
-

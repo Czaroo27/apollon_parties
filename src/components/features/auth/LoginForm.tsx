@@ -243,7 +243,10 @@ export const LoginForm = () => {
       }
 
       // Hasło zresetowane - wróć do logowania
-      showToast("Hasło zostało zmienione. Możesz się teraz zalogować.", "success");
+      showToast(
+        "Hasło zostało zmienione. Możesz się teraz zalogować.",
+        "success",
+      );
       setShowResetPassword(false);
       setResetCode("");
       setNewPassword("");

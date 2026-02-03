@@ -29,7 +29,8 @@ export const UpcomingEvents = () => {
       if (res.ok) {
         const data = await res.json();
         const upcomingEvents = data.filter(
-          (event: Event) => event.status === "UPCOMING",
+          (event: Event) =>
+            event.status === "ACTIVE" || event.status === "UPCOMING",
         );
         setEvents(upcomingEvents);
       }
@@ -67,7 +68,7 @@ export const UpcomingEvents = () => {
       </div>
 
       {/* Events List */}
-      <div className='border-t border-white/10 pt-12 space-y-8'>
+      <div className='space-y-6'>
         {events.length === 0 && (
           <div className='py-24 text-center'>
             <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-8' />
@@ -95,49 +96,64 @@ export const UpcomingEvents = () => {
               href={`/dashboard/buy/${event.id}`}
               className='group block border border-white/10 hover:border-white/20 transition-all duration-500'
             >
-              <div className='grid md:grid-cols-[300px,1fr] gap-0'>
-                {/* Image */}
-                <div className='relative aspect-[4/3] md:aspect-auto md:h-full overflow-hidden bg-black'>
-                  {event.image ? (
-                    <img
-                      src={event.image}
-                      alt={event.title}
-                      className='absolute inset-0 w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700'
+              <div className='relative overflow-hidden'>
+                {/* Background Image with Gradient Fade */}
+                {event.image && (
+                  <div className='absolute inset-0 z-0'>
+                    <div
+                      className='absolute inset-0 bg-cover bg-center opacity-30 group-hover:opacity-40 transition-opacity duration-500'
+                      style={{ backgroundImage: `url(${event.image})` }}
                     />
-                  ) : (
-                    <div className='absolute inset-0 flex items-center justify-center'>
-                      <div className='text-white/20 text-xs tracking-[0.3em]'>
-                        NO IMAGE
-                      </div>
-                    </div>
-                  )}
-                  <div className='absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-all duration-700' />
-                </div>
-
-                {/* Info */}
-                <div className='p-8 flex flex-col justify-between'>
-                  <div className='space-y-4'>
-                    <div className='text-white/30 text-xs tracking-[0.2em]'>
-                      {formattedDate} • {formattedTime}
-                    </div>
-                    <h2 className='text-3xl font-light tracking-wide'>
-                      {event.title}
-                    </h2>
-                    <div className='text-white/40 text-sm space-y-1'>
-                      <div>{event.location}</div>
-                      <div>Pojemność: {event.capacity} osób</div>
-                    </div>
+                    <div className='absolute inset-0 bg-gradient-to-r from-black/50 via-black/90 to-black' />
                   </div>
+                )}
 
-                  <div className='flex items-end justify-between mt-8'>
-                    <div>
-                      <div className='text-white/30 text-xs mb-1'>Od</div>
-                      <div className='text-3xl font-light tabular-nums'>
-                        {event.price} PLN
+                {/* Content */}
+                <div className='relative z-10 p-6 md:p-8'>
+                  <div className='flex flex-col md:flex-row md:items-center justify-between gap-6'>
+                    {/* Left: Event Info */}
+                    <div className='space-y-3 flex-1'>
+                      <div className='text-white/30 text-xs tracking-[0.2em]'>
+                        {formattedDate} • {formattedTime}
+                      </div>
+                      <h2 className='text-2xl md:text-3xl font-light text-white group-hover:text-white/80 transition-colors'>
+                        {event.title}
+                      </h2>
+                      <div className='flex flex-wrap items-center gap-4 text-white/40 text-sm'>
+                        <span className='flex items-center gap-1.5'>
+                          <svg
+                            className='w-3.5 h-3.5'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                          >
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z'
+                            />
+                          </svg>
+                          {event.location}
+                        </span>
+                        <span className='text-white/20'>•</span>
+                        <span>Pojemność: {event.capacity} osób</span>
                       </div>
                     </div>
-                    <div className='text-xs tracking-[0.2em] text-white/60 group-hover:text-white transition-colors border-b border-white/20 group-hover:border-white pb-1'>
-                      KUP BILET →
+
+                    {/* Right: Price & CTA */}
+                    <div className='flex items-center gap-8 md:gap-12'>
+                      <div className='text-right'>
+                        <div className='text-4xl md:text-5xl font-light tabular-nums text-white'>
+                          {event.price}
+                          <span className='text-lg text-white/40 ml-2'>
+                            PLN
+                          </span>
+                        </div>
+                      </div>
+                      <div className='text-xs tracking-[0.2em] text-white/60 group-hover:text-white transition-colors'>
+                        KUP BILET →
+                      </div>
                     </div>
                   </div>
                 </div>

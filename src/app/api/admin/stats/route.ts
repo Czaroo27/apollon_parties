@@ -1,0 +1,114 @@
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth/config";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const [
+      totalEvents,
+      activeEvents,
+      completedEvents,
+      totalTickets,
+      tickets,
+      totalUsers,
+      users,
+    ] = await Promise.all([
+      prisma.event.count(),
+      prisma.event.count({ where: { status: "ACTIVE" } }),
+      prisma.event.count({ where: { status: "COMPLETED" } }),
+      prisma.ticket.count(),
+      prisma.ticket.findMany({
+        include: {
+          event: {
+            select: {
+              price: true,
+              title: true,
+            },
+          },
+        },
+      }),
+      prisma.user.count(),
+      prisma.user.findMany({
+        select: {
+          createdAt: true,
+        },
+      }),
+    ]);
+
+    const activeTickets = tickets.filter((t) => t.status === "ACTIVE").length;
+    const usedTickets = tickets.filter((t) => t.status === "USED").length;
+    const cancelledTickets = tickets.filter(
+      (t) => t.status === "CANCELLED",
+    ).length;
+
+    const totalRevenue = tickets
+      .filter((t) => t.status !== "CANCELLED")
+      .reduce((sum, ticket) => sum + ticket.event.price, 0);
+
+    const averageTicketPrice =
+      tickets.length > 0 ? totalRevenue / tickets.length : 0;
+
+    // Get recent tickets (last 30 days)
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const recentTickets = tickets.filter(
+      (t) => new Date(t.createdAt) > thirtyDaysAgo,
+    ).length;
+
+    // Top events by tickets sold
+    const eventTicketCounts = tickets.reduce(
+      (acc, ticket) => {
+        const eventId = ticket.eventId;
+        if (!acc[eventId]) {
+          acc[eventId] = {
+            id: eventId,
+            title: ticket.event.title,
+            ticketsSold: 0,
+            revenue: 0,
+          };
+        }
+        if (ticket.status !== "CANCELLED") {
+          acc[eventId].ticketsSold++;
+          acc[eventId].revenue += ticket.event.price;
+        }
+        return acc;
+      },
+      {} as Record<
+        string,
+        { id: string; title: string; ticketsSold: number; revenue: number }
+      >,
+    );
+
+    const topEvents = Object.values(eventTicketCounts)
+      .sort((a, b) => b.ticketsSold - a.ticketsSold)
+      .slice(0, 5);
+
+    return NextResponse.json({
+      totalEvents,
+      activeEvents,
+      completedEvents,
+      totalTickets,
+      activeTickets,
+      usedTickets,
+      cancelledTickets,
+      totalUsers,
+      totalRevenue,
+      averageTicketPrice,
+      recentTickets,
+      topEvents,
+    });
+  } catch (error) {
+    console.error("Error fetching admin stats:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
+  }
+}

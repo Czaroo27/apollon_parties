@@ -12,6 +12,9 @@ type Ticket = {
   qrCode: string;
   status: "ACTIVE" | "USED" | "CANCELLED";
   logeType: "GOLD" | "DIAMOND" | null;
+  attendeeFirstName?: string | null;
+  attendeeLastName?: string | null;
+  purchaseId?: string | null;
   createdAt: Date | string;
   event: {
     id: string;
@@ -27,8 +30,81 @@ export const MyTickets = () => {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const [editingTicket, setEditingTicket] = useState<Ticket | null>(null);
+  const [editForm, setEditForm] = useState({
+    firstName: "",
+    lastName: "",
+    reason: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
   const qrRef = useRef<HTMLDivElement>(null);
   const { showToast } = useToast();
+
+  const toggleGroup = (groupId: string) => {
+    setExpandedGroups((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(groupId)) {
+        newSet.delete(groupId);
+      } else {
+        newSet.add(groupId);
+      }
+      return newSet;
+    });
+  };
+
+  const openEditModal = (ticket: Ticket) => {
+    setEditingTicket(ticket);
+    setEditForm({
+      firstName: ticket.attendeeFirstName || "",
+      lastName: ticket.attendeeLastName || "",
+      reason: "",
+    });
+  };
+
+  const closeEditModal = () => {
+    setEditingTicket(null);
+    setEditForm({ firstName: "", lastName: "", reason: "" });
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTicket) return;
+
+    if (!editForm.firstName.trim() || !editForm.lastName.trim()) {
+      showToast("Wypełnij imię i nazwisko", "error");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/tickets/${editingTicket.id}/edit-request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          newFirstName: editForm.firstName.trim(),
+          newLastName: editForm.lastName.trim(),
+          reason: editForm.reason.trim() || undefined,
+        }),
+      });
+
+      if (res.ok) {
+        showToast(
+          "Żądanie edycji zostało wysłane do administratora",
+          "success",
+        );
+        closeEditModal();
+      } else {
+        const error = await res.json();
+        showToast(`Błąd: ${error.error}`, "error");
+      }
+    } catch (error) {
+      console.error("Error submitting edit request:", error);
+      showToast("Wystąpił błąd podczas wysyłania żądania", "error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     fetchTickets();
@@ -111,6 +187,7 @@ export const MyTickets = () => {
           </div>
           
           <div style="text-align: left; margin-top: 50px; font-size: 16px; line-height: 2;">
+            ${ticket.attendeeFirstName && ticket.attendeeLastName ? `<div style="color: #999; margin-bottom: 8px;">Należy do: <span style="color: white;">${ticket.attendeeFirstName} ${ticket.attendeeLastName}</span></div>` : ""}
             <div style="color: #999; margin-bottom: 8px;">Data: <span style="color: white;">${formattedDate}</span></div>
             <div style="color: #999; margin-bottom: 8px;">Godzina: <span style="color: white;">${formattedTime}</span></div>
             <div style="color: #999; margin-bottom: 8px;">Miejsce: <span style="color: white;">${ticket.event.location}</span></div>
@@ -178,6 +255,16 @@ export const MyTickets = () => {
   const usedTickets = tickets.filter((t) => t.status === "USED");
   const totalSpent = tickets.reduce((sum, t) => sum + Number(t.event.price), 0);
 
+  // Grupuj bilety według purchaseId
+  const groupedTickets: { [key: string]: Ticket[] } = {};
+  tickets.forEach((ticket) => {
+    const key = ticket.purchaseId || ticket.id;
+    if (!groupedTickets[key]) {
+      groupedTickets[key] = [];
+    }
+    groupedTickets[key].push(ticket);
+  });
+
   return (
     <div className='space-y-16'>
       {/* Header */}
@@ -233,8 +320,12 @@ export const MyTickets = () => {
           </div>
         )}
 
-        {tickets.map((ticket) => {
-          const eventDate = new Date(ticket.event.date);
+        {Object.values(groupedTickets).map((ticketGroup) => {
+          const firstTicket = ticketGroup[0];
+          const isMultiTicket = ticketGroup.length > 1;
+          const groupId = firstTicket.purchaseId || firstTicket.id;
+          const isExpanded = expandedGroups.has(groupId);
+          const eventDate = new Date(firstTicket.event.date);
           const formattedDate = eventDate.toLocaleDateString("pl-PL", {
             day: "numeric",
             month: "long",
@@ -245,87 +336,207 @@ export const MyTickets = () => {
             minute: "2-digit",
           });
 
-          const statusText = {
-            ACTIVE: "AKTYWNY",
-            USED: "WYKORZYSTANY",
-            CANCELLED: "ANULOWANY",
-          }[ticket.status];
-
-          const statusColor = {
-            ACTIVE: "text-white",
-            USED: "text-white/30",
-            CANCELLED: "text-red-400/50",
-          }[ticket.status];
+          // Dla grupowego zakupu, pokaż tylko pierwszy bilet lub wszystkie
+          const ticketsToShow =
+            isMultiTicket && !isExpanded ? [firstTicket] : ticketGroup;
 
           return (
             <div
-              key={ticket.id}
-              className='border border-white/10 p-8 hover:border-white/20 transition-all duration-500'
+              key={groupId}
+              className='border border-white/10 overflow-hidden transition-all duration-500'
             >
-              <div className='grid md:grid-cols-[1fr,auto] gap-8'>
-                {/* Info */}
-                <div className='space-y-6'>
-                  <div>
-                    <div className='text-white/30 text-xs tracking-[0.2em] mb-3'>
-                      {formattedDate} • {formattedTime}
+              {/* Header dla grupowego zakupu */}
+              {isMultiTicket && (
+                <button
+                  onClick={() => toggleGroup(groupId)}
+                  className='w-full px-6 py-4 bg-white/5 hover:bg-white/10 transition-all flex items-center justify-between border-b border-white/10'
+                >
+                  <div className='flex items-center gap-4'>
+                    <div className='text-white text-sm tracking-[0.2em] font-medium'>
+                      ZAKUP GRUPOWY
                     </div>
-                    <h3 className='text-2xl font-light tracking-wide mb-2'>
-                      {ticket.event.title}
-                    </h3>
-                    <div className='text-white/40 text-sm'>
-                      {ticket.event.location}
+                    <div className='text-white/60 text-xs tracking-wider'>
+                      {ticketGroup.length} BILETY
                     </div>
                   </div>
+                  <div className='flex items-center gap-3'>
+                    <div className='text-white/40 text-xs'>
+                      {isExpanded ? "ZWIŃ" : "ROZWIŃ"}
+                    </div>
+                    <svg
+                      className={`w-4 h-4 text-white/60 transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`}
+                      fill='none'
+                      stroke='currentColor'
+                      viewBox='0 0 24 24'
+                    >
+                      <path
+                        strokeLinecap='round'
+                        strokeLinejoin='round'
+                        strokeWidth={2}
+                        d='M19 9l-7 7-7-7'
+                      />
+                    </svg>
+                  </div>
+                </button>
+              )}
 
-                  <div className='grid grid-cols-2 gap-x-8 gap-y-3 text-sm'>
-                    <div>
-                      <div className='text-white/30 mb-1'>Numer</div>
-                      <div className='font-mono'>
-                        #{ticket.id.slice(0, 8).toUpperCase()}
+              {/* Bilety */}
+              <div className='transition-all duration-500 ease-in-out overflow-hidden'>
+                {ticketsToShow.map((ticket, index) => {
+                  const statusText = {
+                    ACTIVE: "AKTYWNY",
+                    USED: "WYKORZYSTANY",
+                    CANCELLED: "ANULOWANY",
+                  }[ticket.status];
+
+                  const statusColor = {
+                    ACTIVE: "text-white",
+                    USED: "text-white/30",
+                    CANCELLED: "text-red-400/50",
+                  }[ticket.status];
+
+                  return (
+                    <div
+                      key={ticket.id}
+                      className='overflow-hidden transition-all duration-500 ease-in-out'
+                      style={{
+                        maxHeight:
+                          isExpanded || !isMultiTicket || index === 0
+                            ? "2000px"
+                            : "0px",
+                        opacity:
+                          isExpanded || !isMultiTicket || index === 0 ? 1 : 0,
+                        transform:
+                          isExpanded || !isMultiTicket || index === 0
+                            ? "translateY(0)"
+                            : "translateY(-20px)",
+                        transitionDelay: isExpanded ? `${index * 0.1}s` : "0s",
+                      }}
+                    >
+                      <div
+                        className={`p-6 md:p-8 ${isMultiTicket && index > 0 ? "border-t border-white/10" : ""}`}
+                      >
+                        {/* Numer biletu w grupie */}
+                        {isMultiTicket && isExpanded && (
+                          <div className='mb-4 pb-3 border-b border-white/5'>
+                            <div className='text-white/60 text-xs tracking-[0.2em]'>
+                              BILET {index + 1} Z {ticketGroup.length}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className='grid md:grid-cols-[1fr,auto] gap-6 md:gap-8'>
+                          {/* Info */}
+                          <div className='space-y-4 md:space-y-6'>
+                            <div>
+                              {(index === 0 ||
+                                !isMultiTicket ||
+                                isExpanded) && (
+                                <>
+                                  <div className='text-white/30 text-xs tracking-[0.2em] mb-3'>
+                                    {formattedDate} • {formattedTime}
+                                  </div>
+                                  <h3 className='text-xl md:text-2xl font-light tracking-wide mb-2'>
+                                    {ticket.event.title}
+                                  </h3>
+                                  <div className='text-white/40 text-sm'>
+                                    {ticket.event.location}
+                                  </div>
+                                </>
+                              )}
+                            </div>
+
+                            <div className='grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-sm'>
+                              {ticket.attendeeFirstName &&
+                                ticket.attendeeLastName && (
+                                  <div className='col-span-full'>
+                                    <div className='text-white/40 mb-2 text-xs tracking-wider'>
+                                      Należy do
+                                    </div>
+                                    <div className='text-white text-base md:text-lg font-medium'>
+                                      {ticket.attendeeFirstName}{" "}
+                                      {ticket.attendeeLastName}
+                                    </div>
+                                  </div>
+                                )}
+                              <div>
+                                <div className='text-white/30 mb-1 text-xs'>
+                                  Numer
+                                </div>
+                                <div className='font-mono'>
+                                  #{ticket.id.slice(0, 8).toUpperCase()}
+                                </div>
+                              </div>
+                              <div>
+                                <div className='text-white/30 mb-1 text-xs'>
+                                  Status
+                                </div>
+                                <div className={statusColor}>{statusText}</div>
+                              </div>
+                              {ticket.logeType && (
+                                <div>
+                                  <div className='text-white/30 mb-1 text-xs'>
+                                    Loża
+                                  </div>
+                                  <div
+                                    className={
+                                      ticket.logeType === "GOLD"
+                                        ? "text-yellow-400"
+                                        : "text-purple-400"
+                                    }
+                                  >
+                                    {ticket.logeType}
+                                  </div>
+                                </div>
+                              )}
+                              <div>
+                                <div className='text-white/30 mb-1 text-xs'>
+                                  Cena
+                                </div>
+                                <div>{ticket.event.price} PLN</div>
+                              </div>
+                            </div>
+
+                            {ticket.status === "ACTIVE" && (
+                              <div className='flex gap-4 mt-4'>
+                                <button
+                                  onClick={() => setSelectedTicket(ticket)}
+                                  className='text-xs tracking-[0.2em] text-white/60 hover:text-white transition-colors border-b border-white/20 hover:border-white pb-1'
+                                >
+                                  POKAŻ KOD QR
+                                </button>
+                                <button
+                                  onClick={() => downloadTicketPDF(ticket)}
+                                  className='text-xs tracking-[0.2em] text-white/60 hover:text-white transition-colors border-b border-white/20 hover:border-white pb-1'
+                                >
+                                  POBIERZ PDF
+                                </button>
+                                {ticket.attendeeFirstName &&
+                                  ticket.attendeeLastName && (
+                                    <button
+                                      onClick={() => openEditModal(ticket)}
+                                      className='text-xs tracking-[0.2em] text-white/60 hover:text-white transition-colors border-b border-white/20 hover:border-white pb-1'
+                                    >
+                                      EDYTUJ DANE
+                                    </button>
+                                  )}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* QR Preview - ukryty na mobile */}
+                          {ticket.status === "ACTIVE" && (
+                            <div className='hidden lg:flex items-start justify-center border-l border-white/10 pl-6'>
+                              <div className='bg-white p-3'>
+                                <QRCode value={ticket.qrCode} size={100} />
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <div>
-                      <div className='text-white/30 mb-1'>Status</div>
-                      <div className={statusColor}>{statusText}</div>
-                    </div>
-                    {ticket.logeType && (
-                      <div>
-                        <div className='text-white/30 mb-1'>Typ</div>
-                        <div>Loża {ticket.logeType}</div>
-                      </div>
-                    )}
-                    <div>
-                      <div className='text-white/30 mb-1'>Cena</div>
-                      <div>{ticket.event.price} PLN</div>
-                    </div>
-                  </div>
-
-                  {ticket.status === "ACTIVE" && (
-                    <div className='flex gap-4'>
-                      <button
-                        onClick={() => setSelectedTicket(ticket)}
-                        className='text-xs tracking-[0.2em] text-white/60 hover:text-white transition-colors border-b border-white/20 hover:border-white pb-1'
-                      >
-                        POKAŻ KOD QR
-                      </button>
-                      <button
-                        onClick={() => downloadTicketPDF(ticket)}
-                        className='text-xs tracking-[0.2em] text-white/60 hover:text-white transition-colors border-b border-white/20 hover:border-white pb-1'
-                      >
-                        POBIERZ PDF
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* QR Preview */}
-                {ticket.status === "ACTIVE" && (
-                  <div className='hidden md:flex items-center justify-center border-l border-white/10 pl-8'>
-                    <div className='bg-white p-4'>
-                      <QRCode value={ticket.qrCode} size={120} />
-                    </div>
-                  </div>
-                )}
+                  );
+                })}
               </div>
             </div>
           );
@@ -370,6 +581,105 @@ export const MyTickets = () => {
                 ZAMKNIJ
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {editingTicket && (
+        <div
+          className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/95 backdrop-blur-sm'
+          onClick={closeEditModal}
+        >
+          <div
+            className='border border-white/20 p-8 max-w-md w-full'
+            onClick={(e) => e.stopPropagation()}
+          >
+            <form onSubmit={handleEditSubmit} className='space-y-6'>
+              <div>
+                <div className='text-white/30 text-xs tracking-[0.2em] mb-4'>
+                  EDYCJA DANYCH BILETU
+                </div>
+                <h3 className='text-xl font-light tracking-wide mb-2'>
+                  {editingTicket.event.title}
+                </h3>
+                <div className='text-white/40 text-sm'>
+                  Bilet #{editingTicket.id.slice(0, 8).toUpperCase()}
+                </div>
+              </div>
+
+              <div className='space-y-4'>
+                <div>
+                  <label className='text-white/60 text-xs tracking-wider block mb-2'>
+                    IMIĘ
+                  </label>
+                  <input
+                    type='text'
+                    value={editForm.firstName}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, firstName: e.target.value })
+                    }
+                    className='w-full bg-black border border-white/20 px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                    placeholder='Imię'
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className='text-white/60 text-xs tracking-wider block mb-2'>
+                    NAZWISKO
+                  </label>
+                  <input
+                    type='text'
+                    value={editForm.lastName}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, lastName: e.target.value })
+                    }
+                    className='w-full bg-black border border-white/20 px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                    placeholder='Nazwisko'
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className='text-white/60 text-xs tracking-wider block mb-2'>
+                    POWÓD ZMIANY (opcjonalnie)
+                  </label>
+                  <textarea
+                    value={editForm.reason}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, reason: e.target.value })
+                    }
+                    className='w-full bg-black border border-white/20 px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-white/40 resize-none'
+                    placeholder='Np. pomyłka przy wprowadzaniu danych'
+                    rows={3}
+                  />
+                </div>
+              </div>
+
+              <div className='pt-4 border-t border-white/10 text-xs text-white/40'>
+                Twoje żądanie zostanie wysłane do administratora i będzie
+                wymagać zatwierdzenia.
+              </div>
+
+              <div className='flex gap-3'>
+                <button
+                  type='button'
+                  onClick={closeEditModal}
+                  disabled={submitting}
+                  className='flex-1 py-3 border border-white/20 hover:border-white/40 hover:bg-white/5 transition-all disabled:opacity-50 text-sm tracking-[0.2em]'
+                >
+                  ANULUJ
+                </button>
+                <button
+                  type='submit'
+                  disabled={submitting}
+                  className='flex-1 py-3 bg-white text-black hover:bg-white/90 transition-all disabled:opacity-50 text-sm tracking-[0.2em]'
+                >
+                  {submitting ? "WYSYŁANIE..." : "WYŚLIJ ŻĄDANIE"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -42,7 +42,7 @@ export const EventsSection = () => {
               <p className='text-xs uppercase tracking-[0.4em] text-white/40'>
                 Nadchodzące wydarzenia
               </p>
-              <h2 
+              <h2
                 className='text-5xl md:text-6xl lg:text-7xl font-light text-white leading-tight'
                 style={{ fontFamily: "Georgia, serif" }}
               >

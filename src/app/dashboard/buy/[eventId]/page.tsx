@@ -27,9 +27,9 @@ export default function BuyTicketPage() {
   const [quantity, setQuantity] = useState(1);
   const [purchasing, setPurchasing] = useState(false);
   const [soldTickets, setSoldTickets] = useState(0);
-  const [attendees, setAttendees] = useState<Array<{ firstName: string; lastName: string }>>([
-    { firstName: "", lastName: "" }
-  ]);
+  const [attendees, setAttendees] = useState<
+    Array<{ firstName: string; lastName: string }>
+  >([{ firstName: "", lastName: "" }]);
 
   useEffect(() => {
     if (session?.user?.name) {
@@ -42,7 +42,7 @@ export default function BuyTicketPage() {
 
   useEffect(() => {
     // Aktualizuj liczbę uczestników gdy zmienia się quantity
-    setAttendees(prev => {
+    setAttendees((prev) => {
       const newAttendees = [...prev];
       if (quantity > prev.length) {
         // Dodaj nowe puste pola
@@ -82,13 +82,16 @@ export default function BuyTicketPage() {
         console.error("Failed to fetch event:", res.status, errorData);
         showToast(
           `Nie można załadować wydarzenia: ${errorData.error || "Event not found"}`,
-          "error"
+          "error",
         );
         router.push("/dashboard");
       }
     } catch (error) {
       console.error("Error fetching event:", error);
-      showToast("Błąd podczas ładowania wydarzenia. Sprawdź połączenie.", "error");
+      showToast(
+        "Błąd podczas ładowania wydarzenia. Sprawdź połączenie.",
+        "error",
+      );
       router.push("/dashboard");
     } finally {
       setLoading(false);
@@ -99,7 +102,9 @@ export default function BuyTicketPage() {
     if (!event) return;
 
     // Walidacja - sprawdź czy wszystkie pola są wypełnione
-    const allFilled = attendees.every(a => a.firstName.trim() && a.lastName.trim());
+    const allFilled = attendees.every(
+      (a) => a.firstName.trim() && a.lastName.trim(),
+    );
     if (!allFilled) {
       showToast("Wypełnij imię i nazwisko dla każdego biletu", "error");
       return;
@@ -121,7 +126,7 @@ export default function BuyTicketPage() {
         const data = await res.json();
         showToast(
           `Gratulacje! Zakupiono ${quantity} bilet(ów) na ${event.title}!`,
-          "success"
+          "success",
         );
         router.push("/dashboard?tab=tickets");
       } else {

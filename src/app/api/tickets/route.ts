@@ -29,6 +29,9 @@ export async function GET(req: NextRequest) {
         qrCode: true,
         status: true,
         logeType: true,
+        attendeeFirstName: true,
+        attendeeLastName: true,
+        purchaseId: true,
         createdAt: true,
         event: {
           select: {
@@ -83,7 +86,11 @@ export async function POST(req: NextRequest) {
     }
 
     // Walidacja attendees
-    if (!data.attendees || !Array.isArray(data.attendees) || data.attendees.length !== data.quantity) {
+    if (
+      !data.attendees ||
+      !Array.isArray(data.attendees) ||
+      data.attendees.length !== data.quantity
+    ) {
       return NextResponse.json(
         { error: "Attendees data required for all tickets" },
         { status: 400 },
@@ -121,7 +128,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Utwórz bilety
+    // Utwórz bilety z grupowaniem
+    const purchaseId = randomBytes(8).toString("hex"); // Unikalny ID zakupu
     const tickets = [];
     for (let i = 0; i < data.quantity; i++) {
       const qrCode = randomBytes(16).toString("hex");
@@ -135,6 +143,7 @@ export async function POST(req: NextRequest) {
           status: "ACTIVE",
           attendeeFirstName: attendee.firstName.trim(),
           attendeeLastName: attendee.lastName.trim(),
+          purchaseId: purchaseId, // Grupuj bilety z tego samego zakupu
         },
         include: {
           event: {

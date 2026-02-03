@@ -140,13 +140,39 @@ model Ticket {
   qrCode    String   @unique
   attendeeFirstName String?
   attendeeLastName  String?
+  purchaseId String? // Links tickets bought together
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
+  editRequests TicketEditRequest[]
+
+  @@index([purchaseId])
   @@map("tickets")
+}
+
+model TicketEditRequest {
+  id                    String   @id @default(cuid())
+  ticketId              String
+  userId                String
+  oldFirstName          String?
+  oldLastName           String?
+  newFirstName          String
+  newLastName           String
+  reason                String?  @db.Text
+  status                EditRequestStatus @default(PENDING)
+  reviewedBy            String?
+  reviewedAt            DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([status])
+  @@map("ticket_edit_requests")
 }
 
 model Favorite {
@@ -185,4 +211,10 @@ enum TicketStatus {
 enum LogeType {
   GOLD
   DIAMOND
+}
+
+enum EditRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }

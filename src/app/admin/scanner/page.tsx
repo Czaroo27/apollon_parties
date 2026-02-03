@@ -1,7 +1,6 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 
@@ -40,7 +39,6 @@ interface VerificationResult {
 
 export default function ScannerPage() {
   const { data: session, status } = useSession();
-  const router = useRouter();
   const [verificationResult, setVerificationResult] =
     useState<VerificationResult | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -50,12 +48,6 @@ export default function ScannerPage() {
       result: VerificationResult;
     }>
   >([]);
-
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/login");
-    }
-  }, [status, router]);
 
   const handleScanSuccess = async (qrCode: string) => {
     if (isVerifying) return;
@@ -97,26 +89,30 @@ export default function ScannerPage() {
 
   if (status === "loading") {
     return (
-      <div className='flex items-center justify-center min-h-screen'>
-        <div className='text-lg'>Ładowanie...</div>
+      <div className='flex items-center justify-center min-h-[400px]'>
+        <div className='text-white/60'>Ładowanie...</div>
       </div>
     );
   }
 
   return (
-    <div className='container mx-auto px-4 py-8 max-w-4xl'>
+    <div>
       <div className='mb-8'>
-        <h1 className='text-3xl font-bold mb-2'>Skaner QR</h1>
-        <p className='text-gray-400'>
-          Zeskanuj kod QR z biletu, aby go zweryfikować i oznaczyć jako
-          wykorzystany
+        <h1
+          className='text-4xl md:text-5xl font-light text-white mb-2'
+          style={{ fontFamily: "Georgia, serif" }}
+        >
+          Skaner QR
+        </h1>
+        <p className='text-white/60 font-light'>
+          Zeskanuj kod QR z biletu, aby go zweryfikować
         </p>
       </div>
 
       <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
         {/* Skaner */}
-        <div className='bg-black/40 backdrop-blur-sm border border-purple-500/20 rounded-xl p-6'>
-          <h2 className='text-xl font-semibold mb-4'>Skanuj bilet</h2>
+        <div className='border border-white/10 p-6'>
+          <h2 className='text-xl font-light text-white mb-4'>Skanuj bilet</h2>
           <QRScanner
             onScanSuccess={handleScanSuccess}
             onScanError={(error) => {
@@ -125,8 +121,8 @@ export default function ScannerPage() {
           />
 
           {isVerifying && (
-            <div className='mt-4 p-4 bg-blue-500/20 border border-blue-500/30 rounded-lg text-blue-300 text-center'>
-              <div className='animate-spin inline-block w-6 h-6 border-2 border-blue-300 border-t-transparent rounded-full mb-2' />
+            <div className='mt-4 p-4 bg-white/10 border border-white/20 text-white text-center'>
+              <div className='animate-spin inline-block w-6 h-6 border-2 border-white border-t-transparent rounded-full mb-2' />
               <p>Weryfikacja biletu...</p>
             </div>
           )}
@@ -137,10 +133,10 @@ export default function ScannerPage() {
           {/* Aktualny wynik */}
           {verificationResult && (
             <div
-              className={`bg-black/40 backdrop-blur-sm border rounded-xl p-6 ${
+              className={`border p-6 ${
                 verificationResult.success
-                  ? "border-green-500/30"
-                  : "border-red-500/30"
+                  ? "border-green-500/30 bg-green-500/5"
+                  : "border-red-500/30 bg-red-500/5"
               }`}
             >
               <div className='flex items-start gap-4'>
@@ -183,7 +179,7 @@ export default function ScannerPage() {
                 </div>
                 <div className='flex-1'>
                   <h3
-                    className={`text-lg font-semibold mb-2 ${
+                    className={`text-lg font-light mb-2 ${
                       verificationResult.success
                         ? "text-green-400"
                         : "text-red-400"
@@ -193,20 +189,20 @@ export default function ScannerPage() {
                       ? "✓ Bilet zweryfikowany"
                       : "✗ Weryfikacja nieudana"}
                   </h3>
-                  <p className='text-gray-300 mb-4'>
+                  <p className='text-white/60 mb-4'>
                     {verificationResult.message || verificationResult.error}
                   </p>
 
                   {verificationResult.ticket && (
                     <div className='space-y-2 text-sm'>
                       <div className='flex justify-between py-2 border-t border-white/10'>
-                        <span className='text-gray-400'>Wydarzenie:</span>
-                        <span className='text-white font-medium'>
+                        <span className='text-white/40'>Wydarzenie:</span>
+                        <span className='text-white font-light'>
                           {verificationResult.ticket.event.title}
                         </span>
                       </div>
                       <div className='flex justify-between py-2 border-t border-white/10'>
-                        <span className='text-gray-400'>Data:</span>
+                        <span className='text-white/40'>Data:</span>
                         <span className='text-white'>
                           {new Date(
                             verificationResult.ticket.event.date,
@@ -218,25 +214,25 @@ export default function ScannerPage() {
                         </span>
                       </div>
                       <div className='flex justify-between py-2 border-t border-white/10'>
-                        <span className='text-gray-400'>Miejsce:</span>
+                        <span className='text-white/40'>Miejsce:</span>
                         <span className='text-white'>
                           {verificationResult.ticket.event.location}
                         </span>
                       </div>
                       <div className='flex justify-between py-2 border-t border-white/10'>
-                        <span className='text-gray-400'>Kupujący:</span>
+                        <span className='text-white/40'>Kupujący:</span>
                         <span className='text-white'>
                           {verificationResult.ticket.user.name ||
                             verificationResult.ticket.user.email}
                         </span>
                       </div>
                       <div className='flex justify-between py-2 border-t border-white/10'>
-                        <span className='text-gray-400'>Cena:</span>
-                        <span className='text-purple-400 font-semibold'>
+                        <span className='text-white/40'>Cena:</span>
+                        <span className='text-white font-light'>
                           {Number(
                             verificationResult.ticket.event.price,
                           ).toFixed(2)}{" "}
-                          zł
+                          PLN
                         </span>
                       </div>
                     </div>
@@ -247,27 +243,29 @@ export default function ScannerPage() {
           )}
 
           {/* Historia skanów */}
-          <div className='bg-black/40 backdrop-blur-sm border border-purple-500/20 rounded-xl p-6'>
-            <h2 className='text-xl font-semibold mb-4'>Historia skanów</h2>
+          <div className='border border-white/10 p-6'>
+            <h2 className='text-xl font-light text-white mb-4'>
+              Historia skanów
+            </h2>
             <div className='space-y-3'>
               {scanHistory.length === 0 ? (
-                <p className='text-gray-400 text-sm text-center py-4'>
+                <p className='text-white/40 text-sm text-center py-4'>
                   Brak historii skanów
                 </p>
               ) : (
                 scanHistory.map((scan, index) => (
                   <div
                     key={index}
-                    className={`p-3 rounded-lg border ${
+                    className={`p-3 border ${
                       scan.result.success
-                        ? "bg-green-500/10 border-green-500/20"
-                        : "bg-red-500/10 border-red-500/20"
+                        ? "bg-green-500/5 border-green-500/20"
+                        : "bg-red-500/5 border-red-500/20"
                     }`}
                   >
                     <div className='flex items-center justify-between'>
                       <div className='flex-1'>
                         <p
-                          className={`text-sm font-medium ${
+                          className={`text-sm font-light ${
                             scan.result.success
                               ? "text-green-400"
                               : "text-red-400"
@@ -276,7 +274,7 @@ export default function ScannerPage() {
                           {scan.result.ticket?.event.title ||
                             "Nieznane wydarzenie"}
                         </p>
-                        <p className='text-xs text-gray-400'>
+                        <p className='text-xs text-white/40'>
                           {scan.time.toLocaleTimeString("pl-PL")}
                         </p>
                       </div>

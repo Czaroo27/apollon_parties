@@ -32,7 +32,7 @@ export const EventCard = ({
           fill
           className='object-cover transition-all duration-700 group-hover:scale-105 group-hover:brightness-90'
         />
-        
+
         {/* Subtle gradient overlay */}
         <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent' />
 
@@ -56,19 +56,21 @@ export const EventCard = ({
 
         {/* Date Badge */}
         <div className='absolute bottom-4 left-4 bg-white px-4 py-2'>
-          <span className='text-black text-xs font-bold tracking-widest uppercase'>{date}</span>
+          <span className='text-black text-xs font-bold tracking-widest uppercase'>
+            {date}
+          </span>
         </div>
       </div>
 
       {/* Content */}
       <div className='py-6 space-y-3'>
-        <h3 
+        <h3
           className='text-3xl font-light text-white leading-tight group-hover:text-white/80 transition-colors'
           style={{ fontFamily: "Georgia, serif" }}
         >
           {title}
         </h3>
-        
+
         <p className='text-white/60 text-sm font-light leading-relaxed'>
           {description}
         </p>

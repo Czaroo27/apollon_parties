@@ -57,7 +57,9 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
   const [selectedAlcohol, setSelectedAlcohol] = useState<string>(
     alcoholOptions[0].name,
   );
-  const [attendees, setAttendees] = useState<Array<{ firstName: string; lastName: string }>>([]);
+  const [attendees, setAttendees] = useState<
+    Array<{ firstName: string; lastName: string }>
+  >([]);
   const [numberOfPeople, setNumberOfPeople] = useState<number>(0);
 
   // Ustawianie domyślnych danych właściciela
@@ -80,7 +82,7 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
       }
       setAttendees(newAttendees);
     } else if (numberOfPeople < attendees.length) {
-      setAttendees(prev => prev.slice(0, numberOfPeople));
+      setAttendees((prev) => prev.slice(0, numberOfPeople));
     }
   }, [numberOfPeople]);
 
@@ -116,7 +118,9 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
       return;
     }
 
-    const allFilled = attendees.slice(0, numberOfPeople).every(a => a.firstName.trim() && a.lastName.trim());
+    const allFilled = attendees
+      .slice(0, numberOfPeople)
+      .every((a) => a.firstName.trim() && a.lastName.trim());
     if (!allFilled) {
       showToast("Wypełnij imię i nazwisko dla wszystkich uczestników", "error");
       return;
@@ -336,12 +340,16 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
                   <h3 className='text-2xl font-light tracking-wide mb-2'>
                     Liczba osób
                   </h3>
-                  <p className='text-white/50 text-sm'>Maksymalnie {selectedLogeData.capacity} osób</p>
+                  <p className='text-white/50 text-sm'>
+                    Maksymalnie {selectedLogeData.capacity} osób
+                  </p>
                 </div>
-                
+
                 <div className='flex items-center justify-center gap-6'>
                   <button
-                    onClick={() => setNumberOfPeople(Math.max(1, numberOfPeople - 1))}
+                    onClick={() =>
+                      setNumberOfPeople(Math.max(1, numberOfPeople - 1))
+                    }
                     disabled={numberOfPeople <= 1}
                     className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-2xl font-light'
                   >
@@ -351,7 +359,11 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
                     {numberOfPeople}
                   </div>
                   <button
-                    onClick={() => setNumberOfPeople(Math.min(selectedLogeData.capacity, numberOfPeople + 1))}
+                    onClick={() =>
+                      setNumberOfPeople(
+                        Math.min(selectedLogeData.capacity, numberOfPeople + 1),
+                      )
+                    }
                     disabled={numberOfPeople >= selectedLogeData.capacity}
                     className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-2xl font-light'
                   >
@@ -367,41 +379,50 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
                     <h3 className='text-2xl font-light tracking-wide mb-2'>
                       Dane uczestników
                     </h3>
-                    <p className='text-white/50 text-sm'>Wymagane imię i nazwisko każdej osoby</p>
+                    <p className='text-white/50 text-sm'>
+                      Wymagane imię i nazwisko każdej osoby
+                    </p>
                   </div>
-                  
+
                   <div className='space-y-3 max-h-[400px] overflow-y-auto pr-2'>
-                    {attendees.slice(0, numberOfPeople).map((attendee, index) => (
-                      <div key={index} className='space-y-2 p-4 border border-white/10'>
-                        <div className='text-white/40 text-xs tracking-wider'>
-                          {index === 0 ? "TY (WŁAŚCICIEL REZERWACJI)" : `OSOBA ${index + 1}`}
+                    {attendees
+                      .slice(0, numberOfPeople)
+                      .map((attendee, index) => (
+                        <div
+                          key={index}
+                          className='space-y-2 p-4 border border-white/10'
+                        >
+                          <div className='text-white/40 text-xs tracking-wider'>
+                            {index === 0
+                              ? "TY (WŁAŚCICIEL REZERWACJI)"
+                              : `OSOBA ${index + 1}`}
+                          </div>
+                          <div className='grid grid-cols-2 gap-2'>
+                            <input
+                              type='text'
+                              placeholder='Imię'
+                              value={attendee.firstName}
+                              onChange={(e) => {
+                                const newAttendees = [...attendees];
+                                newAttendees[index].firstName = e.target.value;
+                                setAttendees(newAttendees);
+                              }}
+                              className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                            />
+                            <input
+                              type='text'
+                              placeholder='Nazwisko'
+                              value={attendee.lastName}
+                              onChange={(e) => {
+                                const newAttendees = [...attendees];
+                                newAttendees[index].lastName = e.target.value;
+                                setAttendees(newAttendees);
+                              }}
+                              className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                            />
+                          </div>
                         </div>
-                        <div className='grid grid-cols-2 gap-2'>
-                          <input
-                            type='text'
-                            placeholder='Imię'
-                            value={attendee.firstName}
-                            onChange={(e) => {
-                              const newAttendees = [...attendees];
-                              newAttendees[index].firstName = e.target.value;
-                              setAttendees(newAttendees);
-                            }}
-                            className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
-                          />
-                          <input
-                            type='text'
-                            placeholder='Nazwisko'
-                            value={attendee.lastName}
-                            onChange={(e) => {
-                              const newAttendees = [...attendees];
-                              newAttendees[index].lastName = e.target.value;
-                              setAttendees(newAttendees);
-                            }}
-                            className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
-                          />
-                        </div>
-                      </div>
-                    ))}
+                      ))}
                   </div>
                 </div>
               )}
