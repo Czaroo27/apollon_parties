@@ -3,7 +3,7 @@ import { AboutUsView } from "@/components/views";
 export const metadata = {
   title: "O Nas - Apollon Parties",
   description:
-    "Poznaj historię, misję i zespół Apollon Parties. Redefinicja nocnego życia w ekskluzywnym wydaniu.",
+    "Nowoczesny projekt eventowy. Dla młodych, przez młodych. Budujemy wydarzenia, które wypełniają kluby i zostają w pamięci.",
 };
 
 export default function AboutPage() {

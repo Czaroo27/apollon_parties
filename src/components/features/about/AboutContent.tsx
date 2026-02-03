@@ -8,22 +8,22 @@ export const AboutContent = () => {
           O nas
         </p>
         <h2 className='text-5xl md:text-6xl font-bold text-white leading-tight font-[family-name:var(--font-heading)]'>
-          Redefinicja
+          Młode pokolenie.
           <br />
-          nocnego życia
+          Nowa energia.
         </h2>
       </div>
 
       <div className='space-y-6 text-white/80 text-lg leading-relaxed max-w-xl'>
         <p>
-          Apollon Parties to nie tylko klub nocny. To przestrzeń, gdzie
-          spotykają się ludzie ceniący wyjątkowe doznania, perfekcyjny design i
-          niepowtarzalną atmosferę.
+          Apollon Parties to projekt stworzony z pasji, determinacji i energii
+          młodego pokolenia. Rozwijamy się dynamicznie, budując markę
+          rozpoznawalną w warszawskim nocnym życiu.
         </p>
         <p>
-          Każdy wieczór to starannie wyselekcjonowana mieszanka światowej
-          muzyki, wykwintnych trunków i towarzystwa, które docenia prawdziwy
-          luksus.
+          Działamy kompleksowo – odpowiadamy za sprzedaż, marketing, wizerunek
+          oraz pełną organizację eventów. Rozumiemy potrzeby naszej
+          publiczności, bo jesteśmy jej częścią.
         </p>
       </div>
 

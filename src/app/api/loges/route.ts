@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { eventId, logeType, alcoholType, alcoholPrice } = body;
+    const { eventId, logeType, alcoholType, alcoholPrice, attendees } = body;
 
     // Walidacja
     if (!eventId || !logeType || !alcoholType || !alcoholPrice) {
@@ -21,6 +21,24 @@ export async function POST(req: NextRequest) {
         { error: "Missing required fields" },
         { status: 400 },
       );
+    }
+
+    // Walidacja attendees
+    if (!attendees || !Array.isArray(attendees) || attendees.length === 0) {
+      return NextResponse.json(
+        { error: "Attendees data required" },
+        { status: 400 },
+      );
+    }
+
+    // Sprawdź czy wszystkie attendees mają imię i nazwisko
+    for (const attendee of attendees) {
+      if (!attendee.firstName?.trim() || !attendee.lastName?.trim()) {
+        return NextResponse.json(
+          { error: "First name and last name required for all attendees" },
+          { status: 400 },
+        );
+      }
     }
 
     // Znajdź użytkownika
@@ -80,6 +98,7 @@ export async function POST(req: NextRequest) {
         alcoholPrice: Number(alcoholPrice),
         totalPrice,
         qrCode,
+        attendees: JSON.stringify(attendees),
       },
       include: {
         event: {

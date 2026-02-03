@@ -5,6 +5,7 @@ import QRCode from "react-qr-code";
 import Logo from "@/components/ui/logo/Logo";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { useToast } from "@/contexts/ToastContext";
 
 type Ticket = {
   id: string;
@@ -27,6 +28,7 @@ export const MyTickets = () => {
   const [loading, setLoading] = useState(true);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const qrRef = useRef<HTMLDivElement>(null);
+  const { showToast } = useToast();
 
   useEffect(() => {
     fetchTickets();
@@ -160,7 +162,7 @@ export const MyTickets = () => {
       }
     } catch (error) {
       console.error("Error generating PDF:", error);
-      alert("Wystąpił błąd podczas generowania PDF");
+      showToast("Wystąpił błąd podczas generowania PDF", "error");
     }
   };
 

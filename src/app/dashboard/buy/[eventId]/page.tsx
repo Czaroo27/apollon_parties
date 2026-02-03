@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useToast } from "@/contexts/ToastContext";
 
 type Event = {
   id: string;
@@ -20,11 +21,41 @@ export default function BuyTicketPage() {
   const params = useParams();
   const router = useRouter();
   const { data: session, status } = useSession();
+  const { showToast } = useToast();
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
   const [purchasing, setPurchasing] = useState(false);
   const [soldTickets, setSoldTickets] = useState(0);
+  const [attendees, setAttendees] = useState<Array<{ firstName: string; lastName: string }>>([
+    { firstName: "", lastName: "" }
+  ]);
+
+  useEffect(() => {
+    if (session?.user?.name) {
+      const nameParts = session.user.name.split(" ");
+      const firstName = nameParts[0] || "";
+      const lastName = nameParts.slice(1).join(" ") || "";
+      setAttendees([{ firstName, lastName }]);
+    }
+  }, [session]);
+
+  useEffect(() => {
+    // Aktualizuj liczbę uczestników gdy zmienia się quantity
+    setAttendees(prev => {
+      const newAttendees = [...prev];
+      if (quantity > prev.length) {
+        // Dodaj nowe puste pola
+        for (let i = prev.length; i < quantity; i++) {
+          newAttendees.push({ firstName: "", lastName: "" });
+        }
+      } else if (quantity < prev.length) {
+        // Usuń nadmiarowe pola
+        newAttendees.splice(quantity);
+      }
+      return newAttendees;
+    });
+  }, [quantity]);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -49,14 +80,15 @@ export default function BuyTicketPage() {
           .json()
           .catch(() => ({ error: "Unknown error" }));
         console.error("Failed to fetch event:", res.status, errorData);
-        alert(
-          `❌ Nie można załadować wydarzenia: ${errorData.error || "Event not found"}`,
+        showToast(
+          `Nie można załadować wydarzenia: ${errorData.error || "Event not found"}`,
+          "error"
         );
         router.push("/dashboard");
       }
     } catch (error) {
       console.error("Error fetching event:", error);
-      alert("❌ Błąd podczas ładowania wydarzenia. Sprawdź połączenie.");
+      showToast("Błąd podczas ładowania wydarzenia. Sprawdź połączenie.", "error");
       router.push("/dashboard");
     } finally {
       setLoading(false);
@@ -66,6 +98,13 @@ export default function BuyTicketPage() {
   const handlePurchase = async () => {
     if (!event) return;
 
+    // Walidacja - sprawdź czy wszystkie pola są wypełnione
+    const allFilled = attendees.every(a => a.firstName.trim() && a.lastName.trim());
+    if (!allFilled) {
+      showToast("Wypełnij imię i nazwisko dla każdego biletu", "error");
+      return;
+    }
+
     setPurchasing(true);
     try {
       const res = await fetch("/api/tickets", {
@@ -74,22 +113,24 @@ export default function BuyTicketPage() {
         body: JSON.stringify({
           eventId: event.id,
           quantity: quantity,
+          attendees: attendees,
         }),
       });
 
       if (res.ok) {
         const data = await res.json();
-        alert(
-          `✅ Gratulacje! Zakupiono ${quantity} bilet(ów) na ${event.title}!`,
+        showToast(
+          `Gratulacje! Zakupiono ${quantity} bilet(ów) na ${event.title}!`,
+          "success"
         );
         router.push("/dashboard?tab=tickets");
       } else {
         const error = await res.json();
-        alert(`❌ Błąd: ${error.error}`);
+        showToast(`Błąd: ${error.error}`, "error");
       }
     } catch (error) {
       console.error("Error purchasing tickets:", error);
-      alert("❌ Wystąpił błąd podczas zakupu biletów");
+      showToast("Wystąpił błąd podczas zakupu biletów", "error");
     } finally {
       setPurchasing(false);
     }
@@ -228,6 +269,46 @@ export default function BuyTicketPage() {
                   >
                     +
                   </button>
+                </div>
+              </div>
+
+              {/* Attendees Names */}
+              <div className='space-y-4 pt-4 border-t border-white/10'>
+                <div className='text-white/30 text-xs tracking-[0.2em] text-center'>
+                  DANE UCZESTNIKÓW
+                </div>
+                <div className='space-y-3 max-h-[300px] overflow-y-auto pr-2'>
+                  {attendees.map((attendee, index) => (
+                    <div key={index} className='space-y-2'>
+                      <div className='text-white/40 text-xs tracking-wider'>
+                        {index === 0 ? "TY" : `OSOBA ${index + 1}`}
+                      </div>
+                      <div className='grid grid-cols-2 gap-2'>
+                        <input
+                          type='text'
+                          placeholder='Imię'
+                          value={attendee.firstName}
+                          onChange={(e) => {
+                            const newAttendees = [...attendees];
+                            newAttendees[index].firstName = e.target.value;
+                            setAttendees(newAttendees);
+                          }}
+                          className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                        />
+                        <input
+                          type='text'
+                          placeholder='Nazwisko'
+                          value={attendee.lastName}
+                          onChange={(e) => {
+                            const newAttendees = [...attendees];
+                            newAttendees[index].lastName = e.target.value;
+                            setAttendees(newAttendees);
+                          }}
+                          className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 

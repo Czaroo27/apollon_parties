@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useToast } from "@/contexts/ToastContext";
 
 type Event = {
   id: string;
@@ -18,6 +19,7 @@ type Event = {
 };
 
 export const EventsManager = () => {
+  const { showToast } = useToast();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -94,14 +96,14 @@ export const EventsManager = () => {
           goldLogesAvailable: 2,
           diamondLogesAvailable: 1,
         });
-        alert("✅ Wydarzenie utworzone!");
+        showToast("✅ Wydarzenie utworzone!", "success");
       } else {
         const error = await res.json();
-        alert(`❌ Błąd: ${error.error}`);
+        showToast(`❌ Błąd: ${error.error}`, "error");
       }
     } catch (error) {
       console.error("Error creating event:", error);
-      alert("❌ Wystąpił błąd podczas tworzenia wydarzenia");
+      showToast("❌ Wystąpił błąd podczas tworzenia wydarzenia", "error");
     } finally {
       setSubmitting(false);
     }
@@ -114,11 +116,11 @@ export const EventsManager = () => {
       const res = await fetch(`/api/events/${id}`, { method: "DELETE" });
       if (res.ok) {
         setEvents(events.filter((e) => e.id !== id));
-        alert("✅ Wydarzenie usunięte!");
+        showToast("✅ Wydarzenie usunięte!", "success");
       }
     } catch (error) {
       console.error("Error deleting event:", error);
-      alert("❌ Błąd podczas usuwania");
+      showToast("❌ Błąd podczas usuwania", "error");
     }
   };
 

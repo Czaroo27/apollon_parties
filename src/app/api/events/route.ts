@@ -7,6 +7,11 @@ import { prisma } from "@/lib/prisma";
 export async function GET(req: NextRequest) {
   try {
     const events = await prisma.event.findMany({
+      include: {
+        _count: {
+          select: { tickets: true },
+        },
+      },
       orderBy: { date: "asc" },
     });
 

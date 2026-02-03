@@ -33,44 +33,51 @@ const upcomingEvents = [
 
 export const EventsSection = () => {
   return (
-    <section className='py-20 bg-black'>
+    <section className='py-32 bg-black'>
       <div className='container mx-auto px-6'>
         {/* Header */}
-        <div className='flex items-end justify-between mb-12'>
-          <div>
-            <p className='text-sm uppercase tracking-[0.3em] text-white/60 mb-2'>
-              Nadchodzące
-            </p>
-            <h2 className='text-5xl md:text-6xl font-bold text-white font-[family-name:var(--font-heading)]'>
-              Wydarzenia
-            </h2>
-          </div>
-          <Link
-            href='/wydarzenia'
-            className='text-white hover:text-white/80 transition-colors flex items-center gap-2 group'
-          >
-            <span className='text-sm'>Zobacz wszystkie</span>
-            <svg
-              className='w-4 h-4 transition-transform group-hover:translate-x-1'
-              fill='none'
-              stroke='currentColor'
-              viewBox='0 0 24 24'
+        <div className='max-w-7xl mx-auto mb-20'>
+          <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-8'>
+            <div className='space-y-4'>
+              <p className='text-xs uppercase tracking-[0.4em] text-white/40'>
+                Nadchodzące wydarzenia
+              </p>
+              <h2 
+                className='text-5xl md:text-6xl lg:text-7xl font-light text-white leading-tight'
+                style={{ fontFamily: "Georgia, serif" }}
+              >
+                Najbliższe eventy
+              </h2>
+            </div>
+            <Link
+              href='/events'
+              className='text-white/50 hover:text-white transition-colors flex items-center gap-2 group text-sm font-light tracking-wide'
             >
-              <path
-                strokeLinecap='round'
-                strokeLinejoin='round'
-                strokeWidth={2}
-                d='M17 8l4 4m0 0l-4 4m4-4H3'
-              />
-            </svg>
-          </Link>
+              <span>Zobacz wszystkie</span>
+              <svg
+                className='w-4 h-4 transition-transform group-hover:translate-x-1'
+                fill='none'
+                stroke='currentColor'
+                viewBox='0 0 24 24'
+                strokeWidth={1.5}
+              >
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  d='M17 8l4 4m0 0l-4 4m4-4H3'
+                />
+              </svg>
+            </Link>
+          </div>
         </div>
 
         {/* Events grid */}
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8'>
-          {upcomingEvents.map((event, index) => (
-            <EventCard key={index} {...event} />
-          ))}
+        <div className='max-w-7xl mx-auto'>
+          <div className='grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-12'>
+            {upcomingEvents.map((event, index) => (
+              <EventCard key={index} {...event} />
+            ))}
+          </div>
         </div>
       </div>
     </section>

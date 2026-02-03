@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import { useToast } from "@/contexts/ToastContext";
 
 type LogeType = "GOLD" | "DIAMOND";
 
@@ -59,6 +60,7 @@ const loges = [
 
 export const VIPLoges = () => {
   const { data: session } = useSession();
+  const { showToast } = useToast();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
@@ -66,6 +68,32 @@ export const VIPLoges = () => {
   const [selectedAlcohol, setSelectedAlcohol] = useState<string>("");
   const [showEventModal, setShowEventModal] = useState(false);
   const [booking, setBooking] = useState(false);
+  const [attendees, setAttendees] = useState<Array<{ firstName: string; lastName: string }>>([]);
+  const [numberOfPeople, setNumberOfPeople] = useState<number>(0);
+
+  // Ustawianie domyślnych danych właściciela
+  useEffect(() => {
+    if (session?.user?.name) {
+      const nameParts = session.user.name.split(" ");
+      const firstName = nameParts[0] || "";
+      const lastName = nameParts.slice(1).join(" ") || "";
+      setAttendees([{ firstName, lastName }]);
+      setNumberOfPeople(1);
+    }
+  }, [session]);
+
+  // Aktualizowanie listy uczestników gdy zmienia się liczba osób
+  useEffect(() => {
+    if (numberOfPeople > attendees.length) {
+      const newAttendees = [...attendees];
+      for (let i = attendees.length; i < numberOfPeople; i++) {
+        newAttendees.push({ firstName: "", lastName: "" });
+      }
+      setAttendees(newAttendees);
+    } else if (numberOfPeople < attendees.length) {
+      setAttendees(prev => prev.slice(0, numberOfPeople));
+    }
+  }, [numberOfPeople]);
 
   useEffect(() => {
     let mounted = true;
@@ -102,6 +130,19 @@ export const VIPLoges = () => {
 
   const handleBooking = async () => {
     if (!selectedEvent || !selectedLoge || !selectedAlcohol) return;
+
+    // Walidacja - sprawdź czy wszystkie pola są wypełnione
+    if (numberOfPeople === 0) {
+      showToast("Podaj liczbę osób", "error");
+      return;
+    }
+
+    const allFilled = attendees.slice(0, numberOfPeople).every(a => a.firstName.trim() && a.lastName.trim());
+    if (!allFilled) {
+      showToast("Wypełnij imię i nazwisko dla wszystkich uczestników", "error");
+      return;
+    }
+
     setBooking(true);
     try {
       const selectedAlcoholObj = alcoholOptions.find(
@@ -115,6 +156,7 @@ export const VIPLoges = () => {
           logeType: selectedLoge,
           alcoholType: selectedAlcohol,
           alcoholPrice: selectedAlcoholObj?.price || 0,
+          attendees: attendees.slice(0, numberOfPeople),
         }),
       });
 
@@ -126,12 +168,14 @@ export const VIPLoges = () => {
       setSelectedEvent(null);
       setSelectedLoge(null);
       setSelectedAlcohol("");
+      setNumberOfPeople(0);
+      setAttendees([]);
       setShowEventModal(false);
       setTimeout(() => fetch("/api/events").catch(() => {}), 200);
-      alert("Rezerwacja loży potwierdzona — sprawdź e‑mail.");
+      showToast("Rezerwacja loży potwierdzona", "success");
     } catch (err) {
       console.error(err);
-      alert("Błąd podczas rezerwacji — spróbuj ponownie.");
+      showToast("Błąd podczas rezerwacji — spróbuj ponownie.", "error");
     } finally {
       setBooking(false);
     }
@@ -433,8 +477,81 @@ export const VIPLoges = () => {
                 </div>
               )}
 
+              {/* Number of People */}
+              {selectedEvent && (
+                <div>
+                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
+                    Liczba osób
+                  </label>
+                  <div className='flex items-center justify-center gap-6 p-6 border border-white/10'>
+                    <button
+                      onClick={() => setNumberOfPeople(Math.max(1, numberOfPeople - 1))}
+                      disabled={numberOfPeople <= 1}
+                      className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-2xl font-light'
+                    >
+                      −
+                    </button>
+                    <div className='text-4xl font-light w-20 text-center'>
+                      {numberOfPeople}
+                    </div>
+                    <button
+                      onClick={() => setNumberOfPeople(Math.min(selectedLogeData.capacity, numberOfPeople + 1))}
+                      disabled={numberOfPeople >= selectedLogeData.capacity}
+                      className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-2xl font-light'
+                    >
+                      +
+                    </button>
+                  </div>
+                  <p className='text-xs text-white/40 text-center mt-2'>
+                    Maksymalnie {selectedLogeData.capacity} osób
+                  </p>
+                </div>
+              )}
+
+              {/* Attendees Names */}
+              {selectedEvent && numberOfPeople > 0 && (
+                <div>
+                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
+                    Dane uczestników
+                  </label>
+                  <div className='space-y-3 max-h-[300px] overflow-y-auto pr-2'>
+                    {attendees.slice(0, numberOfPeople).map((attendee, index) => (
+                      <div key={index} className='space-y-2 p-4 border border-white/10'>
+                        <div className='text-white/40 text-xs tracking-wider'>
+                          {index === 0 ? "TY (WŁAŚCICIEL REZERWACJI)" : `OSOBA ${index + 1}`}
+                        </div>
+                        <div className='grid grid-cols-2 gap-2'>
+                          <input
+                            type='text'
+                            placeholder='Imię'
+                            value={attendee.firstName}
+                            onChange={(e) => {
+                              const newAttendees = [...attendees];
+                              newAttendees[index].firstName = e.target.value;
+                              setAttendees(newAttendees);
+                            }}
+                            className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                          />
+                          <input
+                            type='text'
+                            placeholder='Nazwisko'
+                            value={attendee.lastName}
+                            onChange={(e) => {
+                              const newAttendees = [...attendees];
+                              newAttendees[index].lastName = e.target.value;
+                              setAttendees(newAttendees);
+                            }}
+                            className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Price Summary */}
-              {selectedEvent && selectedAlcohol && (
+              {selectedEvent && selectedAlcohol && numberOfPeople > 0 && (
                 <div className='pt-6 border-t border-white/10 space-y-4'>
                   <div className='flex justify-between text-white/50'>
                     <span>Cena loży</span>

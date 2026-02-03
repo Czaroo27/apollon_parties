@@ -82,6 +82,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Walidacja attendees
+    if (!data.attendees || !Array.isArray(data.attendees) || data.attendees.length !== data.quantity) {
+      return NextResponse.json(
+        { error: "Attendees data required for all tickets" },
+        { status: 400 },
+      );
+    }
+
+    // Sprawdź czy wszystkie attendees mają imię i nazwisko
+    for (const attendee of data.attendees) {
+      if (!attendee.firstName?.trim() || !attendee.lastName?.trim()) {
+        return NextResponse.json(
+          { error: "First name and last name required for all attendees" },
+          { status: 400 },
+        );
+      }
+    }
+
     // Sprawdź czy event istnieje
     const event = await prisma.event.findUnique({
       where: { id: data.eventId },
@@ -107,6 +125,7 @@ export async function POST(req: NextRequest) {
     const tickets = [];
     for (let i = 0; i < data.quantity; i++) {
       const qrCode = randomBytes(16).toString("hex");
+      const attendee = data.attendees[i];
 
       const ticket = await prisma.ticket.create({
         data: {
@@ -114,6 +133,8 @@ export async function POST(req: NextRequest) {
           eventId: data.eventId,
           qrCode: qrCode,
           status: "ACTIVE",
+          attendeeFirstName: attendee.firstName.trim(),
+          attendeeLastName: attendee.lastName.trim(),
         },
         include: {
           event: {

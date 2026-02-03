@@ -8,13 +8,13 @@ export const CTASection = () => {
           {/* Title */}
           <div className='space-y-6'>
             <h2 className='text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-tight font-[family-name:var(--font-heading)]'>
-              Zarezerwuj swoją
+              Dołącz do
               <br />
-              niezapomnianą noc
+              społeczności Apollon
             </h2>
             <p className='text-white/70 text-lg max-w-2xl mx-auto'>
-              Miejsca ograniczone. Każdy wieczór to unikalne wydarzenie, które
-              szybko się wyprzedaje.
+              Wydarzenia, które wypełniają kluby i zostają w pamięci. Miejsca
+              ograniczone.
             </p>
           </div>
 

@@ -31,8 +31,13 @@ export async function GET(req: NextRequest) {
 
     console.log("✅ Użytkownik jest ADMIN, pobieram bilety");
 
+    // Sprawdź, czy filtrować po eventId
+    const { searchParams } = new URL(req.url);
+    const eventId = searchParams.get("eventId");
+
     // Pobierz wszystkie bilety z danymi użytkownika i eventu
     const tickets = await prisma.ticket.findMany({
+      where: eventId ? { eventId } : undefined,
       include: {
         user: {
           select: {

@@ -121,6 +121,7 @@ model LogeBooking {
   totalPrice  Decimal  @db.Decimal(10, 2)
   status      TicketStatus @default(ACTIVE)
   qrCode      String   @unique
+  attendees   String   @db.Text // JSON array of {firstName, lastName}
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -137,6 +138,8 @@ model Ticket {
   logeType  LogeType?
   status    TicketStatus @default(ACTIVE)
   qrCode    String   @unique
+  attendeeFirstName String?
+  attendeeLastName  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

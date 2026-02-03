@@ -5,8 +5,10 @@ import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Logo from "@/components/ui/logo/Logo";
+import { useToast } from "@/contexts/ToastContext";
 
 export const LoginForm = () => {
+  const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -241,7 +243,7 @@ export const LoginForm = () => {
       }
 
       // Hasło zresetowane - wróć do logowania
-      alert("Hasło zostało zmienione. Możesz się teraz zalogować.");
+      showToast("Hasło zostało zmienione. Możesz się teraz zalogować.", "success");
       setShowResetPassword(false);
       setResetCode("");
       setNewPassword("");

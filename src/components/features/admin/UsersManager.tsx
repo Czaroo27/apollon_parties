@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useToast } from "@/contexts/ToastContext";
 
 interface User {
   id: string;
@@ -24,6 +25,7 @@ interface Event {
 }
 
 export const UsersManager = () => {
+  const { showToast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,14 +81,14 @@ export const UsersManager = () => {
         fetchUsers();
         setShowModal(false);
         setSelectedUser(null);
-        alert("Akcja wykonana pomyślnie");
+        showToast("Akcja wykonana pomyślnie", "success");
       } else {
         const error = await response.json();
-        alert(error.error || "Wystąpił błąd");
+        showToast(error.error || "Wystąpił błąd", "error");
       }
     } catch (error) {
       console.error("Error performing action:", error);
-      alert("Wystąpił błąd");
+      showToast("Wystąpił błąd", "error");
     }
   };
 
