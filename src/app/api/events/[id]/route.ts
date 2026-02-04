@@ -23,6 +23,7 @@ export async function GET(
         capacity: true,
         price: true,
         status: true,
+        salesEnabled: true,
         goldLogesAvailable: true,
         diamondLogesAvailable: true,
         createdAt: true,
@@ -84,6 +85,63 @@ export async function PATCH(
         ...(data.capacity && { capacity: parseInt(data.capacity) }),
         ...(data.price && { price: parseFloat(data.price) }),
         ...(data.status && { status: data.status }),
+        ...(data.salesEnabled !== undefined && {
+          salesEnabled: data.salesEnabled,
+        }),
+        ...(data.goldLogesAvailable !== undefined && {
+          goldLogesAvailable: data.goldLogesAvailable,
+        }),
+        ...(data.diamondLogesAvailable !== undefined && {
+          diamondLogesAvailable: data.diamondLogesAvailable,
+        }),
+      },
+    });
+
+    return NextResponse.json(event);
+  } catch (error) {
+    console.error("Error updating event:", error);
+    return NextResponse.json(
+      { error: "Failed to update event" },
+      { status: 500 },
+    );
+  }
+}
+
+// PUT - Pełna aktualizacja eventu
+export async function PUT(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const { id } = await params;
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email! },
+      select: { role: true },
+    });
+
+    if (user?.role !== "ADMIN") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const data = await req.json();
+
+    const event = await prisma.event.update({
+      where: { id },
+      data: {
+        title: data.title,
+        description: data.description,
+        date: new Date(data.date),
+        location: data.location,
+        capacity: parseInt(data.capacity),
+        price: parseFloat(data.price),
+        goldLogesAvailable: parseInt(data.goldLogesAvailable) || 0,
+        diamondLogesAvailable: parseInt(data.diamondLogesAvailable) || 0,
       },
     });
 

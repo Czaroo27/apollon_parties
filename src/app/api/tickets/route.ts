@@ -116,6 +116,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
+    // Sprawdź czy sprzedaż jest włączona
+    if (!event.salesEnabled) {
+      return NextResponse.json(
+        { error: "Ticket sales are currently disabled for this event" },
+        { status: 403 },
+      );
+    }
+
     // Sprawdź dostępność miejsc
     const soldTickets = await prisma.ticket.count({
       where: { eventId: data.eventId },

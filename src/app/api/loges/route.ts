@@ -13,7 +13,8 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { eventId, logeType, alcoholType, alcoholPrice, attendees } = body;
+    const { eventId, logeType, alcoholType, alcoholPrice, attendees, comment } =
+      body;
 
     // Walidacja
     if (!eventId || !logeType || !alcoholType || !alcoholPrice) {
@@ -59,11 +60,20 @@ export async function POST(req: NextRequest) {
         title: true,
         goldLogesAvailable: true,
         diamondLogesAvailable: true,
+        salesEnabled: true,
       },
     });
 
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    }
+
+    // Sprawdź czy sprzedaż jest włączona
+    if (!event.salesEnabled) {
+      return NextResponse.json(
+        { error: "Loge sales are currently disabled for this event" },
+        { status: 403 },
+      );
     }
 
     // Sprawdź dostępność
@@ -99,6 +109,7 @@ export async function POST(req: NextRequest) {
         totalPrice,
         qrCode,
         attendees: JSON.stringify(attendees),
+        comment: comment?.trim() || null,
       },
       include: {
         event: {

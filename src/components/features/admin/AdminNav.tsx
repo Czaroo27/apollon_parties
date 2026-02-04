@@ -21,6 +21,11 @@ const navItems = [
     href: "/admin/tickets",
   },
   {
+    id: "loge-bookings",
+    label: "REZERWACJE LÓŻ",
+    href: "/admin/loge-bookings",
+  },
+  {
     id: "edit-requests",
     label: "ŻĄDANIA EDYCJI",
     href: "/admin/edit-requests",

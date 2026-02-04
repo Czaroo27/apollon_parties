@@ -15,6 +15,7 @@ type Event = {
   capacity: number;
   price: number;
   status: string;
+  salesEnabled: boolean;
 };
 
 export default function BuyTicketPage() {
@@ -333,15 +334,25 @@ export default function BuyTicketPage() {
               {/* Purchase Button */}
               <button
                 onClick={handlePurchase}
-                disabled={purchasing || availableTickets === 0}
+                disabled={
+                  purchasing || availableTickets === 0 || !event.salesEnabled
+                }
                 className='w-full py-5 bg-white text-black hover:bg-white/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm tracking-[0.2em] font-light'
               >
                 {purchasing
                   ? "PRZETWARZANIE..."
-                  : availableTickets === 0
-                    ? "WYPRZEDANE"
-                    : "POTWIERDŹ ZAKUP"}
+                  : !event.salesEnabled
+                    ? "SPRZEDAŻ WYŁĄCZONA"
+                    : availableTickets === 0
+                      ? "WYPRZEDANE"
+                      : "POTWIERDŹ ZAKUP"}
               </button>
+
+              {!event.salesEnabled && (
+                <div className='text-center text-xs text-red-400 tracking-wider bg-red-500/10 py-3 border border-red-500/20'>
+                  ⚠️ Sprzedaż biletów na to wydarzenie jest tymczasowo wyłączona
+                </div>
+              )}
 
               {availableTickets > 0 && availableTickets <= 10 && (
                 <div className='text-center text-xs text-white/40 tracking-wider'>

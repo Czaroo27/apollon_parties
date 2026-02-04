@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 // PUT - Zaakceptuj lub odrzuć żądanie edycji
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -27,7 +27,7 @@ export async function PUT(
       );
     }
 
-    const requestId = params.id;
+    const { id: requestId } = await params;
     const data = await req.json();
 
     const { action } = data; // "approve" lub "reject"

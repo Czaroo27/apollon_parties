@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 // POST - Utwórz żądanie edycji biletu
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -24,7 +24,7 @@ export async function POST(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const ticketId = params.id;
+    const { id: ticketId } = await params;
     const data = await req.json();
 
     // Sprawdź czy bilet istnieje i należy do użytkownika

@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     if (!ticket) {
       return NextResponse.json(
         {
-          error: "Bilet nie został znaleziony",
+          error: "Bilet nie został znaleziony w systemie",
           success: false,
         },
         { status: 404 },
@@ -67,7 +67,8 @@ export async function POST(req: NextRequest) {
     if (ticket.status === "USED") {
       return NextResponse.json(
         {
-          error: "Bilet został już wykorzystany",
+          error:
+            "Ten bilet został już wcześniej wykorzystany i nie może być użyty ponownie",
           success: false,
           ticket,
           alreadyUsed: true,
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
     if (ticket.status === "CANCELLED") {
       return NextResponse.json(
         {
-          error: "Bilet został anulowany",
+          error: "Ten bilet został anulowany i nie jest ważny",
           success: false,
           ticket,
         },
@@ -87,34 +88,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Oznacz bilet jako wykorzystany
-    const updatedTicket = await prisma.ticket.update({
-      where: { id: ticket.id },
-      data: { status: "USED" },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        event: {
-          select: {
-            id: true,
-            title: true,
-            date: true,
-            location: true,
-            price: true,
-          },
-        },
-      },
-    });
+    // Tylko zweryfikuj bilet, NIE oznaczaj jako wykorzystany
+    // Administrator musi potwierdzić wpuszczenie osoby
+    let message = "Bilet jest ważny. Potwierdź czy wpuścić osobę.";
+    if (ticket.attendeeFirstName && ticket.attendeeLastName) {
+      message = `Bilet należy do: ${ticket.attendeeFirstName} ${ticket.attendeeLastName}`;
+    }
 
     return NextResponse.json({
       success: true,
-      message: "Bilet zweryfikowany pomyślnie",
-      ticket: updatedTicket,
+      message,
+      ticket,
     });
   } catch (error) {
     console.error("Error verifying ticket:", error);

@@ -6,11 +6,13 @@ import { Html5Qrcode } from "html5-qrcode";
 interface QRScannerProps {
   onScanSuccess: (decodedText: string) => void;
   onScanError?: (error: string) => void;
+  shouldStop?: boolean;
 }
 
 export default function QRScanner({
   onScanSuccess,
   onScanError,
+  shouldStop = false,
 }: QRScannerProps) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const [isScanning, setIsScanning] = useState(false);
@@ -24,7 +26,7 @@ export default function QRScanner({
       .then((devices) => {
         if (devices && devices.length) {
           setCameras(devices);
-          // Wybierz tylną kamerę jeśli dostępna
+          // Wybierz tylną kamerę jeśli dostępna (dla mobile)
           const backCamera = devices.find((device) =>
             device.label.toLowerCase().includes("back"),
           );
@@ -41,6 +43,13 @@ export default function QRScanner({
     };
   }, []);
 
+  // Automatycznie zatrzymaj skaner gdy shouldStop = true
+  useEffect(() => {
+    if (shouldStop && isScanning) {
+      stopScanning();
+    }
+  }, [shouldStop, isScanning]);
+
   const startScanning = async () => {
     if (!selectedCamera) {
       setError("Nie wybrano kamery");
@@ -54,10 +63,13 @@ export default function QRScanner({
       await scanner.start(
         selectedCamera,
         {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
+          fps: 30,
+          qrbox: { width: 300, height: 300 },
+          aspectRatio: 1.0,
         },
-        (decodedText) => {
+        async (decodedText) => {
+          // Zatrzymaj skaner natychmiast po zeskanowaniu
+          await stopScanning();
           onScanSuccess(decodedText);
         },
         (errorMessage) => {
@@ -98,17 +110,17 @@ export default function QRScanner({
   };
 
   return (
-    <div className='space-y-4'>
-      {/* Wybór kamery */}
+    <div className='space-y-6'>
+      {/* Wybór kamery - mobile-friendly */}
       {cameras.length > 1 && !isScanning && (
-        <div>
-          <label className='block text-sm font-medium text-gray-300 mb-2'>
-            Wybierz kamerę
+        <div className='space-y-2'>
+          <label className='text-white/40 text-xs tracking-[0.2em]'>
+            WYBIERZ KAMERĘ
           </label>
           <select
             value={selectedCamera}
             onChange={(e) => setSelectedCamera(e.target.value)}
-            className='w-full px-4 py-2 bg-black/40 border border-purple-500/30 rounded-lg text-white focus:outline-none focus:border-purple-500'
+            className='w-full bg-black border border-white/20 px-4 py-3 text-white text-sm tracking-wide focus:outline-none focus:border-white/40 cursor-pointer'
           >
             {cameras.map((camera) => (
               <option key={camera.id} value={camera.id}>
@@ -119,56 +131,72 @@ export default function QRScanner({
         </div>
       )}
 
-      {/* Scanner container */}
+      {/* Scanner container - mobile optimized */}
       <div className='relative'>
         <div
           id='qr-reader'
-          className='w-full max-w-md mx-auto rounded-xl overflow-hidden bg-black border-2 border-purple-500/30'
+          className='w-full mx-auto overflow-hidden bg-black border border-white/20'
+          style={{ minHeight: "300px" }}
         />
         {!isScanning && (
-          <div className='absolute inset-0 flex items-center justify-center bg-black/80 rounded-xl'>
-            <div className='text-center'>
-              <svg
-                className='w-16 h-16 mx-auto mb-4 text-purple-400'
-                fill='none'
-                stroke='currentColor'
-                viewBox='0 0 24 24'
-              >
-                <path
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  strokeWidth={2}
-                  d='M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z'
-                />
-              </svg>
-              <p className='text-gray-400'>
-                Kliknij przycisk aby rozpocząć skanowanie
+          <div className='absolute inset-0 flex items-center justify-center bg-black/90 border border-white/20'>
+            <div className='text-center p-6'>
+              <div className='w-20 h-20 mx-auto mb-6 border-2 border-white/20 flex items-center justify-center'>
+                <svg
+                  className='w-12 h-12 text-white/40'
+                  fill='none'
+                  stroke='currentColor'
+                  viewBox='0 0 24 24'
+                >
+                  <path
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    strokeWidth={1.5}
+                    d='M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z'
+                  />
+                </svg>
+              </div>
+              <p className='text-white/60 text-sm tracking-wider'>
+                Gotowy do skanowania
               </p>
             </div>
           </div>
         )}
       </div>
 
-      {/* Błędy */}
+      {/* Błędy - mobile-friendly */}
       {error && (
-        <div className='p-4 bg-red-500/20 border border-red-500/30 rounded-lg text-red-300'>
-          {error}
+        <div className='p-4 bg-red-500/10 border border-red-500/30 text-red-300 text-sm'>
+          <div className='flex items-start gap-3'>
+            <svg
+              className='w-5 h-5 flex-shrink-0 mt-0.5'
+              fill='none'
+              stroke='currentColor'
+              viewBox='0 0 24 24'
+            >
+              <path
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                strokeWidth={2}
+                d='M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+              />
+            </svg>
+            <span>{error}</span>
+          </div>
         </div>
       )}
 
-      {/* Przyciski kontrolne */}
-      <div className='flex gap-3'>
-        <button
-          onClick={toggleScanning}
-          className={`flex-1 px-6 py-3 rounded-lg font-semibold transition-all ${
-            isScanning
-              ? "bg-red-600 hover:bg-red-700 text-white"
-              : "bg-purple-600 hover:bg-purple-700 text-white"
-          }`}
-        >
-          {isScanning ? "Zatrzymaj skanowanie" : "Rozpocznij skanowanie"}
-        </button>
-      </div>
+      {/* Przycisk kontrolny - mobile-optimized */}
+      <button
+        onClick={toggleScanning}
+        className={`w-full py-4 transition-all text-sm tracking-[0.2em] font-light ${
+          isScanning
+            ? "bg-red-600/20 border border-red-600/40 text-red-400 hover:bg-red-600/30"
+            : "bg-white text-black hover:bg-white/90"
+        }`}
+      >
+        {isScanning ? "ZATRZYMAJ SKANOWANIE" : "ROZPOCZNIJ SKANOWANIE"}
+      </button>
     </div>
   );
 }

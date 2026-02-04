@@ -135,7 +135,7 @@ export const DashboardOverview = () => {
           >
             <div className='relative h-64'>
               <img
-                src='https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&h=400&fit=crop'
+                src='https://images.unsplash.com/photo-1569924995012-c4c706bfcd51?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
                 alt='Kup bilet'
                 className='w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700'
               />
@@ -169,7 +169,7 @@ export const DashboardOverview = () => {
           >
             <div className='relative h-64'>
               <img
-                src='https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&h=400&fit=crop'
+                src='https://images.unsplash.com/photo-1610133541510-c2a517187ed8?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
                 alt='Loże VIP'
                 className='w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700'
               />
@@ -185,28 +185,28 @@ export const DashboardOverview = () => {
 
       {/* Benefits */}
       <div className='border-t border-white/10 pt-12 space-y-12'>
-        <h2 className='text-xs tracking-[0.3em] text-white/30'>
+        <h2 className='text-xs tracking-[0.3em] text-white/30 text-center'>
           TWOJE KORZYŚCI
         </h2>
         <div className='grid md:grid-cols-3 gap-12'>
-          <div className='space-y-4'>
+          <div className='space-y-4 text-center flex flex-col items-center'>
             <div className='w-px h-12 bg-gradient-to-b from-white/50 to-transparent' />
             <h3 className='text-base tracking-wide'>Priorytet na evencie</h3>
-            <p className='text-white/40 text-sm font-light leading-relaxed'>
+            <p className='text-white/40 text-sm font-light leading-relaxed max-w-xs'>
               Szybszy dostęp i dedykowana obsługa dla posiadaczy konta
             </p>
           </div>
-          <div className='space-y-4'>
+          <div className='space-y-4 text-center flex flex-col items-center'>
             <div className='w-px h-12 bg-gradient-to-b from-white/50 to-transparent' />
             <h3 className='text-base tracking-wide'>Punkty lojalnościowe</h3>
-            <p className='text-white/40 text-sm font-light leading-relaxed'>
+            <p className='text-white/40 text-sm font-light leading-relaxed max-w-xs'>
               Zbieraj punkty za każdy zakup i wymieniaj na nagrody
             </p>
           </div>
-          <div className='space-y-4'>
+          <div className='space-y-4 text-center flex flex-col items-center'>
             <div className='w-px h-12 bg-gradient-to-b from-white/50 to-transparent' />
             <h3 className='text-base tracking-wide'>Wczesny dostęp</h3>
-            <p className='text-white/40 text-sm font-light leading-relaxed'>
+            <p className='text-white/40 text-sm font-light leading-relaxed max-w-xs'>
               Pierwsze informacje o nowych wydarzeniach
             </p>
           </div>

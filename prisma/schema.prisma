@@ -99,6 +99,7 @@ model Event {
   capacity    Int
   price       Decimal  @db.Decimal(10, 2)
   status      EventStatus @default(UPCOMING)
+  salesEnabled Boolean @default(true)
   goldLogesAvailable Int @default(0)
   diamondLogesAvailable Int @default(0)
   createdAt   DateTime @default(now())
@@ -122,6 +123,7 @@ model LogeBooking {
   status      TicketStatus @default(ACTIVE)
   qrCode      String   @unique
   attendees   String   @db.Text // JSON array of {firstName, lastName}
+  comment     String?  @db.Text // Optional comment from user
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

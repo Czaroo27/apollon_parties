@@ -13,6 +13,7 @@ type Event = {
   capacity: number;
   price: number;
   status: string;
+  salesEnabled: boolean;
 };
 
 export const UpcomingEvents = () => {
@@ -90,7 +91,7 @@ export const UpcomingEvents = () => {
             minute: "2-digit",
           });
 
-          return (
+          return event.salesEnabled ? (
             <Link
               key={event.id}
               href={`/dashboard/buy/${event.id}`}
@@ -159,6 +160,88 @@ export const UpcomingEvents = () => {
                 </div>
               </div>
             </Link>
+          ) : (
+            <div
+              key={event.id}
+              className='block border border-red-500/20 bg-black/50 cursor-not-allowed'
+            >
+              <div className='relative overflow-hidden'>
+                {/* Background Image with Gradient Fade */}
+                {event.image && (
+                  <div className='absolute inset-0 z-0'>
+                    <div
+                      className='absolute inset-0 bg-cover bg-center opacity-20'
+                      style={{ backgroundImage: `url(${event.image})` }}
+                    />
+                    <div className='absolute inset-0 bg-gradient-to-r from-black/50 via-black/90 to-black' />
+                  </div>
+                )}
+
+                {/* Content */}
+                <div className='relative z-10 p-6 md:p-8'>
+                  <div className='flex flex-col md:flex-row md:items-center justify-between gap-6'>
+                    {/* Left: Event Info */}
+                    <div className='space-y-3 flex-1'>
+                      <div className='flex items-center gap-3'>
+                        <div className='text-white/30 text-xs tracking-[0.2em]'>
+                          {new Date(event.date).toLocaleDateString("pl-PL", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })}{" "}
+                          •{" "}
+                          {new Date(event.date).toLocaleTimeString("pl-PL", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </div>
+                        <div className='px-3 py-1 bg-red-500/20 border border-red-500/30 text-red-400 text-xs tracking-wider'>
+                          SPRZEDAŻ WYŁĄCZONA
+                        </div>
+                      </div>
+                      <h2 className='text-2xl md:text-3xl font-light text-white/50'>
+                        {event.title}
+                      </h2>
+                      <div className='flex flex-wrap items-center gap-4 text-white/30 text-sm'>
+                        <span className='flex items-center gap-1.5'>
+                          <svg
+                            className='w-3.5 h-3.5'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                          >
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={2}
+                              d='M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z'
+                            />
+                          </svg>
+                          {event.location}
+                        </span>
+                        <span className='text-white/20'>•</span>
+                        <span>Pojemność: {event.capacity} osób</span>
+                      </div>
+                    </div>
+
+                    {/* Right: Price & Status */}
+                    <div className='flex items-center gap-8 md:gap-12'>
+                      <div className='text-right'>
+                        <div className='text-4xl md:text-5xl font-light tabular-nums text-white/50'>
+                          {event.price}
+                          <span className='text-lg text-white/30 ml-2'>
+                            PLN
+                          </span>
+                        </div>
+                      </div>
+                      <div className='text-xs tracking-[0.2em] text-red-400'>
+                        NIEDOSTĘPNE
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           );
         })}
       </div>

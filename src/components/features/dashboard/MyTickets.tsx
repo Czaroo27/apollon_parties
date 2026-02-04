@@ -38,6 +38,11 @@ export const MyTickets = () => {
     reason: "",
   });
   const [submitting, setSubmitting] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<
+    "ACTIVE" | "USED" | "CANCELLED" | "ALL"
+  >("ACTIVE");
+  const [sortBy, setSortBy] = useState<"date" | "status">("date");
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const qrRef = useRef<HTMLDivElement>(null);
   const { showToast } = useToast();
 
@@ -153,13 +158,7 @@ export const MyTickets = () => {
 
       ticketContainer.innerHTML = `
         <div style="text-align: center;">
-          <div style="margin: 0 auto 40px; width: 150px; height: 150px;">
-            <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="150" height="150">
-              <path fill="white" d="M 694.00 700.15 C694.00,700.62 666.27,701.00 632.38,701.00 L 570.76 701.00 L 572.41 698.75 C573.32,697.51 575.24,694.08 576.67,691.12 C579.01,686.28 579.21,684.93 578.73,677.62 C578.08,667.64 576.61,663.54 559.81,624.61 C552.66,608.05 544.16,588.32 540.92,580.77 C537.68,573.21 534.14,565.11 533.06,562.77 C531.28,558.90 525.49,545.48 513.53,517.50 C499.70,485.13 484.86,450.73 456.82,386.00 C442.43,352.78 438.00,342.17 438.00,340.96 C438.00,339.79 449.02,315.28 462.03,287.50 C464.35,282.55 469.27,271.98 472.97,264.00 C486.75,234.28 489.30,229.00 489.89,229.01 C490.53,229.01 491.59,231.35 516.85,288.50 C525.60,308.30 535.45,330.58 538.74,338.00 C544.47,350.92 555.11,375.09 570.21,409.50 C574.08,418.30 581.23,434.50 586.12,445.51 C591.00,456.51 595.00,465.98 595.00,466.54 C595.00,467.84 582.76,472.63 573.22,475.07 C552.58,480.35 523.89,480.10 501.00,474.45 L 498.50 473.83 L 501.00 475.99 C505.19,479.60 515.13,483.89 525.58,486.61 C538.97,490.08 562.74,490.98 577.46,488.57 C596.48,485.44 613.32,478.32 627.76,467.31 C640.79,457.37 650.16,445.07 657.29,428.56 C675.01,387.50 673.76,322.00 654.51,284.03 C647.79,270.77 636.28,257.15 625.92,250.21 C613.39,241.81 596.17,234.98 579.83,231.93 C570.31,230.15 569.90,229.71 577.00,228.93 C617.29,224.46 669.28,229.04 701.00,239.83 C754.09,257.90 785.99,300.94 785.99,354.50 C785.99,388.69 773.92,417.29 749.57,440.82 C719.30,470.06 676.50,485.02 612.75,488.63 C606.29,489.00 601.00,489.45 601.00,489.63 C601.00,489.81 606.01,501.11 612.12,514.73 C623.23,539.47 638.16,572.96 649.01,597.50 C652.18,604.65 658.69,619.28 663.49,630.00 C680.51,668.03 694.00,699.04 694.00,700.15 ZM 368.33 696.65 L 376.50 700.94 L 318.70 700.97 L 260.89 701.00 L 266.35 690.75 C272.51,679.17 288.50,648.60 306.23,614.50 C319.37,589.22 335.28,559.94 335.66,560.33 C335.80,560.47 334.83,566.96 333.51,574.76 C323.41,634.35 330.58,669.80 356.79,689.79 C358.64,691.20 363.84,694.29 368.33,696.65 Z"/>
-            </svg>
-          </div>
-          
-          <div style="font-size: 32px; font-weight: 300; letter-spacing: 8px; margin-bottom: 20px;">
+          <div style="font-size: 32px; font-weight: 300; letter-spacing: 8px; margin-bottom: 20px; margin-top: 40px;">
             BILET WSTĘPU
           </div>
           
@@ -177,13 +176,8 @@ export const MyTickets = () => {
               : ""
           }
           
-          <div style="background: white; padding: 30px; display: inline-block; margin: 20px auto; position: relative;">
+          <div style="background: white; padding: 30px; display: inline-block; margin: 20px auto;">
             <div id="qr-code-target"></div>
-            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 50px; height: 50px; background: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 30px rgba(0,0,0,0.4); padding: 5px;">
-              <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="40" height="40">
-                <path fill="black" d="M 694.00 700.15 C694.00,700.62 666.27,701.00 632.38,701.00 L 570.76 701.00 L 572.41 698.75 C573.32,697.51 575.24,694.08 576.67,691.12 C579.01,686.28 579.21,684.93 578.73,677.62 C578.08,667.64 576.61,663.54 559.81,624.61 C552.66,608.05 544.16,588.32 540.92,580.77 C537.68,573.21 534.14,565.11 533.06,562.77 C531.28,558.90 525.49,545.48 513.53,517.50 C499.70,485.13 484.86,450.73 456.82,386.00 C442.43,352.78 438.00,342.17 438.00,340.96 C438.00,339.79 449.02,315.28 462.03,287.50 C464.35,282.55 469.27,271.98 472.97,264.00 C486.75,234.28 489.30,229.00 489.89,229.01 C490.53,229.01 491.59,231.35 516.85,288.50 C525.60,308.30 535.45,330.58 538.74,338.00 C544.47,350.92 555.11,375.09 570.21,409.50 C574.08,418.30 581.23,434.50 586.12,445.51 C591.00,456.51 595.00,465.98 595.00,466.54 C595.00,467.84 582.76,472.63 573.22,475.07 C552.58,480.35 523.89,480.10 501.00,474.45 L 498.50 473.83 L 501.00 475.99 C505.19,479.60 515.13,483.89 525.58,486.61 C538.97,490.08 562.74,490.98 577.46,488.57 C596.48,485.44 613.32,478.32 627.76,467.31 C640.79,457.37 650.16,445.07 657.29,428.56 C675.01,387.50 673.76,322.00 654.51,284.03 C647.79,270.77 636.28,257.15 625.92,250.21 C613.39,241.81 596.17,234.98 579.83,231.93 C570.31,230.15 569.90,229.71 577.00,228.93 C617.29,224.46 669.28,229.04 701.00,239.83 C754.09,257.90 785.99,300.94 785.99,354.50 C785.99,388.69 773.92,417.29 749.57,440.82 C719.30,470.06 676.50,485.02 612.75,488.63 C606.29,489.00 601.00,489.45 601.00,489.63 C601.00,489.81 606.01,501.11 612.12,514.73 C623.23,539.47 638.16,572.96 649.01,597.50 C652.18,604.65 658.69,619.28 663.49,630.00 C680.51,668.03 694.00,699.04 694.00,700.15 ZM 368.33 696.65 L 376.50 700.94 L 318.70 700.97 L 260.89 701.00 L 266.35 690.75 C272.51,679.17 288.50,648.60 306.23,614.50 C319.37,589.22 335.28,559.94 335.66,560.33 C335.80,560.47 334.83,566.96 333.51,574.76 C323.41,634.35 330.58,669.80 356.79,689.79 C358.64,691.20 363.84,694.29 368.33,696.65 Z"/>
-              </svg>
-            </div>
           </div>
           
           <div style="text-align: left; margin-top: 50px; font-size: 16px; line-height: 2;">
@@ -255,9 +249,27 @@ export const MyTickets = () => {
   const usedTickets = tickets.filter((t) => t.status === "USED");
   const totalSpent = tickets.reduce((sum, t) => sum + Number(t.event.price), 0);
 
+  // Filtruj bilety według statusu
+  let filteredTickets = tickets;
+  if (statusFilter !== "ALL") {
+    filteredTickets = tickets.filter((t) => t.status === statusFilter);
+  }
+
+  // Sortuj bilety
+  const sortedTickets = [...filteredTickets].sort((a, b) => {
+    if (sortBy === "date") {
+      return (
+        new Date(b.event.date).getTime() - new Date(a.event.date).getTime()
+      );
+    } else {
+      const statusOrder = { ACTIVE: 0, USED: 1, CANCELLED: 2 };
+      return statusOrder[a.status] - statusOrder[b.status];
+    }
+  });
+
   // Grupuj bilety według purchaseId
   const groupedTickets: { [key: string]: Ticket[] } = {};
-  tickets.forEach((ticket) => {
+  sortedTickets.forEach((ticket) => {
     const key = ticket.purchaseId || ticket.id;
     if (!groupedTickets[key]) {
       groupedTickets[key] = [];
@@ -309,13 +321,52 @@ export const MyTickets = () => {
         </div>
       </div>
 
+      {/* Filtry i sortowanie */}
+      <div className='border-y border-white/10 py-6 flex flex-col md:flex-row gap-6 md:items-end md:justify-between'>
+        {/* Filtry statusu - SELECT */}
+        <div className='flex-1 max-w-xs space-y-3'>
+          <label className='text-white/40 text-xs tracking-[0.2em]'>
+            FILTRUJ PO STATUSIE
+          </label>
+          <select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(
+                e.target.value as "ACTIVE" | "USED" | "CANCELLED" | "ALL",
+              )
+            }
+            className='w-full bg-black border border-white/20 px-4 py-3 text-white text-sm tracking-wide focus:outline-none focus:border-white/40 cursor-pointer'
+          >
+            <option value='ALL'>Wszystkie bilety</option>
+            <option value='ACTIVE'>Aktywne bilety</option>
+            <option value='USED'>Wykorzystane bilety</option>
+            <option value='CANCELLED'>Anulowane bilety</option>
+          </select>
+        </div>
+
+        {/* Sortowanie - SELECT */}
+        <div className='flex-1 max-w-xs space-y-3'>
+          <label className='text-white/40 text-xs tracking-[0.2em]'>
+            SORTUJ WEDŁUG
+          </label>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as "date" | "status")}
+            className='w-full bg-black border border-white/20 px-4 py-3 text-white text-sm tracking-wide focus:outline-none focus:border-white/40 cursor-pointer'
+          >
+            <option value='date'>Według daty wydarzenia</option>
+            <option value='status'>Według statusu biletu</option>
+          </select>
+        </div>
+      </div>
+
       {/* Tickets List */}
-      <div className='border-t border-white/10 pt-12 space-y-8'>
-        {tickets.length === 0 && (
+      <div className='space-y-8'>
+        {filteredTickets.length === 0 && (
           <div className='py-24 text-center'>
             <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-8' />
             <p className='text-white/30 font-light tracking-wide'>
-              Nie masz jeszcze żadnych biletów
+              Brak biletów o wybranym statusie
             </p>
           </div>
         )}
@@ -416,14 +467,79 @@ export const MyTickets = () => {
                       <div
                         className={`p-6 md:p-8 ${isMultiTicket && index > 0 ? "border-t border-white/10" : ""}`}
                       >
-                        {/* Numer biletu w grupie */}
-                        {isMultiTicket && isExpanded && (
-                          <div className='mb-4 pb-3 border-b border-white/5'>
-                            <div className='text-white/60 text-xs tracking-[0.2em]'>
-                              BILET {index + 1} Z {ticketGroup.length}
+                        {/* Header z menu */}
+                        <div className='mb-4'>
+                          <div className='flex items-start justify-between'>
+                            {/* Numer biletu w grupie */}
+                            <div>
+                              {isMultiTicket && isExpanded && (
+                                <div className='pb-3 border-b border-white/5'>
+                                  <div className='text-white/60 text-xs tracking-[0.2em]'>
+                                    BILET {index + 1} Z {ticketGroup.length}
+                                  </div>
+                                </div>
+                              )}
                             </div>
+
+                            {/* Menu 3 kropki - prawy górny róg */}
+                            {ticket.status === "ACTIVE" && (
+                              <div className='relative ml-auto'>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenMenuId(
+                                      openMenuId === ticket.id
+                                        ? null
+                                        : ticket.id,
+                                    );
+                                  }}
+                                  className='text-white hover:text-white/80 transition-colors'
+                                >
+                                  <svg
+                                    className='w-5 h-5'
+                                    fill='currentColor'
+                                    viewBox='0 0 24 24'
+                                  >
+                                    <path d='M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z' />
+                                  </svg>
+                                </button>
+
+                                {openMenuId === ticket.id && (
+                                  <>
+                                    <div
+                                      className='fixed inset-0 z-10'
+                                      onClick={() => setOpenMenuId(null)}
+                                    />
+                                    <div className='absolute right-0 top-full mt-2 bg-black border border-white/20 z-20 min-w-[220px] shadow-xl'>
+                                      <button
+                                        onClick={() => {
+                                          openEditModal(ticket);
+                                          setOpenMenuId(null);
+                                        }}
+                                        className='w-full px-4 py-3 text-left text-xs tracking-wider text-white/80 hover:bg-white/10 transition-colors flex items-center gap-3'
+                                      >
+                                        <svg
+                                          className='w-4 h-4'
+                                          fill='none'
+                                          stroke='currentColor'
+                                          viewBox='0 0 24 24'
+                                        >
+                                          <path
+                                            strokeLinecap='round'
+                                            strokeLinejoin='round'
+                                            strokeWidth={2}
+                                            d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'
+                                          />
+                                        </svg>
+                                        PROŚBA O ZMIANĘ DANYCH
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            )}
                           </div>
-                        )}
+                        </div>
 
                         <div className='grid md:grid-cols-[1fr,auto] gap-6 md:gap-8'>
                           {/* Info */}
@@ -511,15 +627,6 @@ export const MyTickets = () => {
                                 >
                                   POBIERZ PDF
                                 </button>
-                                {ticket.attendeeFirstName &&
-                                  ticket.attendeeLastName && (
-                                    <button
-                                      onClick={() => openEditModal(ticket)}
-                                      className='text-xs tracking-[0.2em] text-white/60 hover:text-white transition-colors border-b border-white/20 hover:border-white pb-1'
-                                    >
-                                      EDYTUJ DANE
-                                    </button>
-                                  )}
                               </div>
                             )}
                           </div>

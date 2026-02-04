@@ -15,6 +15,7 @@ interface Event {
   image: string | null;
   goldLogesAvailable: number;
   diamondLogesAvailable: number;
+  salesEnabled: boolean;
 }
 
 const alcoholOptions = [
@@ -57,6 +58,7 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
   const [selectedAlcohol, setSelectedAlcohol] = useState<string>(
     alcoholOptions[0].name,
   );
+  const [comment, setComment] = useState<string>("");
   const [attendees, setAttendees] = useState<
     Array<{ firstName: string; lastName: string }>
   >([]);
@@ -132,6 +134,7 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
       const selectedAlcoholData = alcoholOptions.find(
         (a) => a.name === selectedAlcohol,
       );
+      const totalAlcoholPrice = selectedAlcoholData?.price || 0;
 
       const res = await fetch("/api/loges", {
         method: "POST",
@@ -140,8 +143,9 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
           eventId,
           logeType: selectedLoge,
           alcoholType: selectedAlcohol,
-          alcoholPrice: selectedAlcoholData?.price,
+          alcoholPrice: totalAlcoholPrice,
           attendees: attendees.slice(0, numberOfPeople),
+          comment: comment.trim() || null,
         }),
       });
 
@@ -164,6 +168,7 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
   const selectedAlcoholData = alcoholOptions.find(
     (a) => a.name === selectedAlcohol,
   );
+  const totalAlcoholPrice = selectedAlcoholData?.price || 0;
 
   if (loading) {
     return (
@@ -308,30 +313,45 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
                 <h3 className='text-3xl font-light tracking-wide mb-2'>
                   Wybierz alkohol
                 </h3>
-                <p className='text-white/50'>Obowiązkowy element rezerwacji</p>
+                <p className='text-white/50'>Minimum 1 alkohol</p>
               </div>
 
               <div className='space-y-3'>
-                {alcoholOptions.map((alcohol) => (
-                  <button
-                    key={alcohol.name}
-                    onClick={() => setSelectedAlcohol(alcohol.name)}
-                    className={`w-full p-6 border transition-all text-left ${
-                      selectedAlcohol === alcohol.name
-                        ? "bg-white text-black border-white"
-                        : "bg-transparent text-white border-white/10 hover:border-white/30"
-                    }`}
-                  >
-                    <div className='flex items-center justify-between'>
-                      <span className='text-lg font-light tracking-wide'>
-                        {alcohol.name}
-                      </span>
-                      <span className='text-2xl font-light'>
-                        {alcohol.price} PLN
-                      </span>
-                    </div>
-                  </button>
-                ))}
+                {alcoholOptions.map((alcohol) => {
+                  const isSelected = selectedAlcohol === alcohol.name;
+
+                  return (
+                    <button
+                      key={alcohol.name}
+                      onClick={() => setSelectedAlcohol(alcohol.name)}
+                      className={`w-full p-6 border transition-all text-left ${
+                        isSelected
+                          ? "bg-white/10 border-white/40"
+                          : "bg-transparent border-white/10 hover:border-white/30"
+                      }`}
+                    >
+                      <div className='flex items-center justify-between'>
+                        <div className='flex items-center gap-4'>
+                          <div
+                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                              isSelected ? "border-white" : "border-white/30"
+                            }`}
+                          >
+                            {isSelected && (
+                              <div className='w-2.5 h-2.5 rounded-full bg-white'></div>
+                            )}
+                          </div>
+                          <span className='text-lg font-light tracking-wide'>
+                            {alcohol.name}
+                          </span>
+                        </div>
+                        <span className='text-2xl font-light'>
+                          {alcohol.price} PLN
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Number of People */}
@@ -427,6 +447,29 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
                 </div>
               )}
 
+              {/* Comment */}
+              <div className='space-y-4 pb-8 border-b border-white/10'>
+                <div className='text-center'>
+                  <h3 className='text-2xl font-light tracking-wide mb-2'>
+                    Komentarz (opcjonalnie)
+                  </h3>
+                  <p className='text-white/50 text-sm'>
+                    Możesz dodać dodatkowe informacje lub prośby
+                  </p>
+                </div>
+                <textarea
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder='Np. preferencje dotyczące lokalizacji loży, szczególne życzenia...'
+                  rows={4}
+                  maxLength={500}
+                  className='w-full bg-black border border-white/20 px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-white/40 resize-none'
+                />
+                <div className='text-right text-xs text-white/30'>
+                  {comment.length}/500
+                </div>
+              </div>
+
               {/* Summary */}
               <div className='pt-8 border-t border-white/10 space-y-6'>
                 <div className='space-y-3 text-lg'>
@@ -434,27 +477,37 @@ export default function LogeBookingView({ eventId }: { eventId: string }) {
                     <span>Loga {selectedLogeData.name}</span>
                     <span>{selectedLogeData.price} PLN</span>
                   </div>
-                  <div className='flex justify-between text-white/50'>
-                    <span>{selectedAlcohol}</span>
-                    <span>{selectedAlcoholData?.price} PLN</span>
-                  </div>
+                  {selectedAlcoholData && (
+                    <div className='flex justify-between text-white/50'>
+                      <span>{selectedAlcoholData.name}</span>
+                      <span>{selectedAlcoholData.price} PLN</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className='flex justify-between text-3xl font-light pt-6 border-t border-white/10'>
                   <span>RAZEM</span>
-                  <span>
-                    {selectedLogeData.price + (selectedAlcoholData?.price || 0)}{" "}
-                    PLN
-                  </span>
+                  <span>{selectedLogeData.price + totalAlcoholPrice} PLN</span>
                 </div>
 
                 <button
                   onClick={handleBookLoge}
-                  disabled={booking}
+                  disabled={booking || !event?.salesEnabled}
                   className='w-full py-6 bg-white text-black hover:bg-white/90 transition-all tracking-[0.2em] text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed'
                 >
-                  {booking ? "REZERWOWANIE..." : "POTWIERDŹ REZERWACJĘ"}
+                  {booking
+                    ? "REZERWOWANIE..."
+                    : !event?.salesEnabled
+                      ? "SPRZEDAŻ WYŁĄCZONA"
+                      : "POTWIERDŹ REZERWACJĘ"}
                 </button>
+
+                {!event?.salesEnabled && (
+                  <div className='text-center text-xs text-red-400 tracking-wider bg-red-500/10 py-3 border border-red-500/20'>
+                    ⚠️ Rezerwacja lóż dla tego wydarzenia jest tymczasowo
+                    wyłączona
+                  </div>
+                )}
               </div>
             </div>
           )}
