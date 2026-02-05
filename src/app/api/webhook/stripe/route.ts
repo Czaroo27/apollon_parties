@@ -13,7 +13,10 @@ export async function POST(req: NextRequest) {
   const signature = (await headers()).get("stripe-signature");
 
   console.log("📝 Signature present:", !!signature);
-  console.log("📝 Webhook secret configured:", !!process.env.STRIPE_WEBHOOK_SECRET);
+  console.log(
+    "📝 Webhook secret configured:",
+    !!process.env.STRIPE_WEBHOOK_SECRET,
+  );
 
   if (!signature) {
     console.error("❌ Missing stripe-signature header");
@@ -26,10 +29,13 @@ export async function POST(req: NextRequest) {
   let event: Stripe.Event;
 
   // ONLY FOR LOCAL DEVELOPMENT - Skip verification if using placeholder
-  const isDevelopment = process.env.STRIPE_WEBHOOK_SECRET === 'whsec_local_development';
-  
+  const isDevelopment =
+    process.env.STRIPE_WEBHOOK_SECRET === "whsec_local_development";
+
   if (isDevelopment) {
-    console.log("⚠️ DEVELOPMENT MODE - Skipping webhook verification (INSECURE!)");
+    console.log(
+      "⚠️ DEVELOPMENT MODE - Skipping webhook verification (INSECURE!)",
+    );
     try {
       event = JSON.parse(body);
       console.log("✅ Parsed event directly, type:", event.type);

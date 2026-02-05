@@ -166,7 +166,8 @@ export default function BuyTicketPage() {
   const availableTickets = event.capacity - soldTickets;
   const totalPrice = event.price * quantity;
   const isEventStarted = new Date() >= eventDate;
-  const canPurchase = !isEventStarted && event.salesEnabled && availableTickets > 0;
+  const canPurchase =
+    !isEventStarted && event.salesEnabled && availableTickets > 0;
 
   return (
     <div className='min-h-screen bg-black text-white flex flex-col'>

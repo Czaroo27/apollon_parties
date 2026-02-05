@@ -23,10 +23,7 @@ export async function POST(req: NextRequest) {
 
     if (!sessionId) {
       console.error("❌ Missing sessionId");
-      return NextResponse.json(
-        { error: "Missing sessionId" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Missing sessionId" }, { status: 400 });
     }
 
     console.log("🔍 Checking Stripe session:", sessionId);
@@ -244,9 +241,7 @@ export async function POST(req: NextRequest) {
         tickets.push(ticket);
       }
 
-      console.log(
-        `✅ Created ${tickets.length} tickets for event ${eventId}`,
-      );
+      console.log(`✅ Created ${tickets.length} tickets for event ${eventId}`);
 
       // Dodaj punkty VIP
       await prisma.user.update({

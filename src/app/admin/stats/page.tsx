@@ -164,8 +164,8 @@ export default function AdminStatsPage() {
                       }}
                       labelStyle={{ color: "#fff" }}
                       itemStyle={{ color: "#fff" }}
-                      formatter={(value: number) => [
-                        `${value.toLocaleString("pl-PL")} PLN`,
+                      formatter={(value: number | undefined) => [
+                        `${(value || 0).toLocaleString("pl-PL")} PLN`,
                         "Przychód",
                       ]}
                       labelFormatter={(label) => {

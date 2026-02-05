@@ -28,9 +28,14 @@ export default function TicketsPage() {
     const success = searchParams?.get("success");
     const sessionId = searchParams?.get("session_id");
     const type = searchParams?.get("type");
-    
-    console.log("🔍 Tickets page params:", { success, sessionId, type, fulfilling });
-    
+
+    console.log("🔍 Tickets page params:", {
+      success,
+      sessionId,
+      type,
+      fulfilling,
+    });
+
     if (success === "true") {
       console.log("✅ Payment successful, tickets already created in checkout");
       setShowSuccess(true);

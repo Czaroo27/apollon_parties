@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await req.json();
-    
+
     console.log("🎫 Creating tickets for:", user.email);
     console.log("📝 Attendees:", data.attendees);
 

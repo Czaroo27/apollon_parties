@@ -31,8 +31,8 @@ export const CookieBanner = () => {
           <div className='flex-1'>
             <p className='text-white/80 font-light text-sm leading-relaxed'>
               Używamy plików cookies w celu poprawy działania strony i analizy
-              ruchu. Korzystając z serwisu, zgadzasz się na ich użycie zgodnie
-              z naszą{" "}
+              ruchu. Korzystając z serwisu, zgadzasz się na ich użycie zgodnie z
+              naszą{" "}
               <a
                 href='/privacy'
                 className='text-white underline hover:text-white/70 transition-colors'
