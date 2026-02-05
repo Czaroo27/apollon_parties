@@ -32,7 +32,12 @@ const navItems = [
   },
 ];
 
-export const DashboardNav = () => {
+interface DashboardNavProps {
+  activeTab?: any;
+  onTabChange?: (tab: any) => void;
+}
+
+export const DashboardNav = ({ activeTab, onTabChange }: DashboardNavProps) => {
   const pathname = usePathname();
 
   const isActive = (href: string) => {

@@ -8,6 +8,8 @@ export default function NotFound() {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    
     const handleMouseMove = (e: MouseEvent) => {
       setMousePosition({
         x: (e.clientX / window.innerWidth) * 100,
@@ -120,7 +122,7 @@ export default function NotFound() {
 
           {/* Floating particles */}
           <div className='absolute inset-0 overflow-hidden pointer-events-none'>
-            {[...Array(20)].map((_, i) => (
+            {typeof window !== 'undefined' && [...Array(20)].map((_, i) => (
               <motion.div
                 key={i}
                 className='absolute w-1 h-1 bg-white/20 rounded-full'
