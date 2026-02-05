@@ -10,17 +10,36 @@ export default function TicketsPage() {
   const [activeTab, setActiveTab] = useState<"tickets" | "loges">("tickets");
   const [showSuccess, setShowSuccess] = useState(false);
   const [purchaseType, setPurchaseType] = useState<"ticket" | "loge">("ticket");
+  const [fulfilling, setFulfilling] = useState(false);
+
+  // Debug: log all URL params
+  useEffect(() => {
+    if (searchParams) {
+      const allParams: Record<string, string> = {};
+      searchParams.forEach((value, key) => {
+        allParams[key] = value;
+      });
+      console.log("📍 All URL params:", allParams);
+      console.log("📍 Full URL:", window.location.href);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const success = searchParams?.get("success");
+    const sessionId = searchParams?.get("session_id");
     const type = searchParams?.get("type");
+    
+    console.log("🔍 Tickets page params:", { success, sessionId, type, fulfilling });
+    
     if (success === "true") {
+      console.log("✅ Payment successful, tickets already created in checkout");
       setShowSuccess(true);
       setPurchaseType(type === "loge" ? "loge" : "ticket");
-      // Ukryj po 8 sekundach
+
+      // Ukryj komunikat po 8 sekundach
       setTimeout(() => setShowSuccess(false), 8000);
     }
-  }, [searchParams]);
+  }, [searchParams, fulfilling]);
 
   return (
     <div className='space-y-12'>

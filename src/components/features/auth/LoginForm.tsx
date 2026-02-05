@@ -12,6 +12,7 @@ export const LoginForm = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showVerification, setShowVerification] = useState(false);
@@ -70,11 +71,18 @@ export const LoginForm = () => {
         email,
         password,
         redirect: false,
+        callbackUrl: "/dashboard",
       });
 
       if (result?.error) {
         setError("Nieprawidłowy email lub hasło");
       } else {
+        // Zapisz "remember me" w localStorage
+        if (rememberMe) {
+          localStorage.setItem("rememberMe", "true");
+        } else {
+          localStorage.removeItem("rememberMe");
+        }
         router.push("/dashboard");
       }
     } catch (error) {
@@ -578,6 +586,23 @@ export const LoginForm = () => {
               Zapomniałeś hasła?
             </button>
           </div>
+        </div>
+
+        {/* Remember Me */}
+        <div className='flex items-center gap-3'>
+          <input
+            type='checkbox'
+            id='rememberMe'
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className='w-4 h-4 bg-transparent border border-white/20 checked:bg-white checked:border-white focus:ring-0 focus:ring-offset-0 cursor-pointer'
+          />
+          <label
+            htmlFor='rememberMe'
+            className='text-sm text-white/60 cursor-pointer select-none'
+          >
+            Zapamiętaj mnie
+          </label>
         </div>
 
         {/* Submit Button */}

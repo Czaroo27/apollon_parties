@@ -1,6 +1,25 @@
 import { ContactForm } from "@/components/features/contact/ContactForm";
 import { Header } from "@/components/layout/header/Header";
 import { Footer } from "@/components/layout/footer/Footer";
+import { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Kontakt - Skontaktuj się z nami",
+  description:
+    "Masz pytania? Skontaktuj się z zespołem Apollon Parties. Email, telefon, lokalizacja. Odpowiadamy na wszystkie zapytania dotyczące wydarzeń i rezerwacji.",
+  keywords: [
+    "kontakt apollon parties",
+    "rezerwacja warszawa",
+    "klub warszawa kontakt",
+    "vip reservations",
+  ],
+  openGraph: {
+    title: "Kontakt - Apollon Parties",
+    description:
+      "Skontaktuj się z zespołem Apollon Parties. Odpowiadamy na wszystkie zapytania dotyczące wydarzeń i rezerwacji.",
+    images: ["/og-contact.jpg"],
+  },
+};
 
 export default function ContactPage() {
   return (

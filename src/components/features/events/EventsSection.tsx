@@ -1,37 +1,64 @@
+"use client";
+
 import Link from "next/link";
 import { EventCard } from "./EventCard";
+import { useEffect, useState } from "react";
 
-const upcomingEvents = [
-  {
-    image:
-      "https://images.unsplash.com/photo-1571266028243-d220c6e2ca3b?w=800&q=80",
-    date: "15 MAR",
-    title: "Midnight Elegance",
-    description: "Ekskluzywna noc z międzynarodowym DJ",
-    time: "22:00 - 05:00",
-    price: "Od 150 PLN",
-  },
-  {
-    image:
-      "https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=800&q=80",
-    date: "22 MAR",
-    title: "Black Gold Night",
-    description: "Wieczór premium z degustacją szampana",
-    time: "21:00 - 04:00",
-    price: "Od 200 PLN",
-  },
-  {
-    image:
-      "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=80",
-    date: "29 MAR",
-    title: "Velvet Sessions",
-    description: "Wieczór z muzyką live i koktajlami",
-    time: "20:00 - 03:00",
-    price: "Od 120 PLN",
-  },
-];
+interface Event {
+  id: string;
+  title: string;
+  description: string;
+  date: string;
+  location: string;
+  image: string | null;
+  price: number;
+  status: string;
+}
 
 export const EventsSection = () => {
+  const [events, setEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const response = await fetch("/api/events");
+        if (response.ok) {
+          const data = await response.json();
+          const now = new Date();
+          // Filtruj tylko nadchodzące wydarzenia (data w przyszłości) i weź 3 najnowsze
+          const upcomingEvents = data
+            .filter((event: Event) => new Date(event.date) > now)
+            .sort(
+              (a: Event, b: Event) =>
+                new Date(a.date).getTime() - new Date(b.date).getTime(),
+            )
+            .slice(0, 3);
+          setEvents(upcomingEvents);
+        }
+      } catch (error) {
+        console.error("Error fetching events:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, []);
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date
+      .toLocaleDateString("pl-PL", { day: "2-digit", month: "short" })
+      .toUpperCase();
+  };
+
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString);
+    const hours = date.getHours().toString().padStart(2, "0");
+    const minutes = date.getMinutes().toString().padStart(2, "0");
+    return `${hours}:${minutes}`;
+  };
   return (
     <section className='py-32 bg-black'>
       <div className='container mx-auto px-6'>
@@ -73,11 +100,40 @@ export const EventsSection = () => {
 
         {/* Events grid */}
         <div className='max-w-7xl mx-auto'>
-          <div className='grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-12'>
-            {upcomingEvents.map((event, index) => (
-              <EventCard key={index} {...event} />
-            ))}
-          </div>
+          {loading ? (
+            <div className='text-center py-20 text-white/40'>
+              Ładowanie wydarzeń...
+            </div>
+          ) : events.length === 0 ? (
+            <div className='text-center py-20 text-white/40'>
+              Brak nadchodzących wydarzeń
+            </div>
+          ) : (
+            <div
+              className={`grid gap-12 ${
+                events.length === 1
+                  ? "grid-cols-1 max-w-md mx-auto"
+                  : events.length === 2
+                    ? "grid-cols-1 lg:grid-cols-2 max-w-4xl mx-auto"
+                    : "grid-cols-1 lg:grid-cols-2 xl:grid-cols-3"
+              }`}
+            >
+              {events.map((event) => (
+                <EventCard
+                  key={event.id}
+                  image={
+                    event.image ||
+                    "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=80"
+                  }
+                  date={formatDate(event.date)}
+                  title={event.title}
+                  description={event.description}
+                  time={formatTime(event.date)}
+                  price={`Od ${event.price} PLN`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

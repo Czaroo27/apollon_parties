@@ -165,6 +165,8 @@ export default function BuyTicketPage() {
 
   const availableTickets = event.capacity - soldTickets;
   const totalPrice = event.price * quantity;
+  const isEventStarted = new Date() >= eventDate;
+  const canPurchase = !isEventStarted && event.salesEnabled && availableTickets > 0;
 
   return (
     <div className='min-h-screen bg-black text-white flex flex-col'>
@@ -332,18 +334,18 @@ export default function BuyTicketPage() {
               {/* Purchase Button */}
               <button
                 onClick={handlePurchase}
-                disabled={
-                  purchasing || availableTickets === 0 || !event.salesEnabled
-                }
+                disabled={!canPurchase || purchasing}
                 className='w-full py-5 bg-white text-black hover:bg-white/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm tracking-[0.2em] font-light'
               >
                 {purchasing
                   ? "PRZETWARZANIE..."
-                  : !event.salesEnabled
-                    ? "SPRZEDAŻ WYŁĄCZONA"
-                    : availableTickets === 0
-                      ? "WYPRZEDANE"
-                      : "POTWIERDŹ ZAKUP"}
+                  : isEventStarted
+                    ? "WYDARZENIE SIĘ ROZPOCZĘŁO"
+                    : !event.salesEnabled
+                      ? "SPRZEDAŻ WYŁĄCZONA"
+                      : availableTickets === 0
+                        ? "WYPRZEDANE"
+                        : "POTWIERDŹ ZAKUP"}
               </button>
 
               {!event.salesEnabled && (

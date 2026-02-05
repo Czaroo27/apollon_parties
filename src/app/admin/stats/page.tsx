@@ -1,6 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  LineChart,
+  Line,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from "recharts";
 
 interface Stats {
   totalEvents: number;
@@ -12,14 +23,13 @@ interface Stats {
   cancelledTickets: number;
   totalUsers: number;
   totalRevenue: number;
-  averageTicketPrice: number;
   topEvents: Array<{
     id: string;
     title: string;
     ticketsSold: number;
     revenue: number;
   }>;
-  recentActivity: Array<{
+  salesOverTime: Array<{
     date: string;
     ticketsSold: number;
     revenue: number;
@@ -75,25 +85,35 @@ export default function AdminStatsPage() {
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8'>
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-xs tracking-wider mb-2'>
-            WYDARZENIA
+            PRZYCHÓD CAŁKOWITY
           </div>
-          <div className='text-3xl text-white font-light mb-2'>
-            {stats?.totalEvents || 0}
+          <div className='text-3xl text-white font-light mb-1'>
+            {stats?.totalRevenue?.toLocaleString("pl-PL") || 0}
           </div>
-          <div className='text-white/40 text-xs'>
-            {stats?.activeEvents || 0} aktywnych
-          </div>
+          <div className='text-white/40 text-xs'>PLN</div>
         </div>
 
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-xs tracking-wider mb-2'>
             SPRZEDANE BILETY
           </div>
-          <div className='text-3xl text-white font-light mb-2'>
+          <div className='text-3xl text-white font-light mb-1'>
             {stats?.totalTickets || 0}
           </div>
           <div className='text-white/40 text-xs'>
             {stats?.usedTickets || 0} wykorzystanych
+          </div>
+        </div>
+
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
+          <div className='text-white/40 text-xs tracking-wider mb-2'>
+            WYDARZENIA
+          </div>
+          <div className='text-3xl text-white font-light mb-1'>
+            {stats?.totalEvents || 0}
+          </div>
+          <div className='text-white/40 text-xs'>
+            {stats?.activeEvents || 0} aktywnych
           </div>
         </div>
 
@@ -105,15 +125,110 @@ export default function AdminStatsPage() {
             {stats?.totalUsers || 0}
           </div>
         </div>
+      </div>
 
-        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
-          <div className='text-white/40 text-xs tracking-wider mb-2'>
-            PRZYCHÓD
-          </div>
-          <div className='text-3xl text-white font-light'>
-            {stats?.totalRevenue?.toLocaleString("pl-PL") || 0}
-          </div>
-          <div className='text-white/40 text-xs'>PLN</div>
+      {/* Sales Chart */}
+      <div className='mb-8'>
+        <h2 className='text-2xl font-light text-white mb-4'>
+          Sprzedaż w czasie (ostatnie 30 dni)
+        </h2>
+        <div className='border border-white/10 p-6 bg-black/20'>
+          {stats?.salesOverTime && stats.salesOverTime.length > 0 ? (
+            <div className='grid grid-cols-1 lg:grid-cols-2 gap-8'>
+              {/* Revenue Chart */}
+              <div>
+                <h3 className='text-sm text-white/60 mb-4 tracking-wider'>
+                  PRZYCHÓD (PLN)
+                </h3>
+                <ResponsiveContainer width='100%' height={250}>
+                  <LineChart data={stats.salesOverTime}>
+                    <CartesianGrid strokeDasharray='3 3' stroke='#ffffff10' />
+                    <XAxis
+                      dataKey='date'
+                      stroke='#ffffff40'
+                      tick={{ fill: "#ffffff60", fontSize: 11 }}
+                      tickFormatter={(value) => {
+                        const date = new Date(value);
+                        return `${date.getDate()}/${date.getMonth() + 1}`;
+                      }}
+                    />
+                    <YAxis
+                      stroke='#ffffff40'
+                      tick={{ fill: "#ffffff60", fontSize: 11 }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#000",
+                        border: "1px solid #ffffff20",
+                        borderRadius: 0,
+                      }}
+                      labelStyle={{ color: "#fff" }}
+                      itemStyle={{ color: "#fff" }}
+                      formatter={(value: number) => [
+                        `${value.toLocaleString("pl-PL")} PLN`,
+                        "Przychód",
+                      ]}
+                      labelFormatter={(label) => {
+                        const date = new Date(label);
+                        return date.toLocaleDateString("pl-PL");
+                      }}
+                    />
+                    <Line
+                      type='monotone'
+                      dataKey='revenue'
+                      stroke='#ffffff'
+                      strokeWidth={2}
+                      dot={{ fill: "#fff", r: 3 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Tickets Sold Chart */}
+              <div>
+                <h3 className='text-sm text-white/60 mb-4 tracking-wider'>
+                  SPRZEDANE BILETY
+                </h3>
+                <ResponsiveContainer width='100%' height={250}>
+                  <BarChart data={stats.salesOverTime}>
+                    <CartesianGrid strokeDasharray='3 3' stroke='#ffffff10' />
+                    <XAxis
+                      dataKey='date'
+                      stroke='#ffffff40'
+                      tick={{ fill: "#ffffff60", fontSize: 11 }}
+                      tickFormatter={(value) => {
+                        const date = new Date(value);
+                        return `${date.getDate()}/${date.getMonth() + 1}`;
+                      }}
+                    />
+                    <YAxis
+                      stroke='#ffffff40'
+                      tick={{ fill: "#ffffff60", fontSize: 11 }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#000",
+                        border: "1px solid #ffffff20",
+                        borderRadius: 0,
+                      }}
+                      labelStyle={{ color: "#fff" }}
+                      itemStyle={{ color: "#fff" }}
+                      formatter={(value: number) => [`${value}`, "Bilety"]}
+                      labelFormatter={(label) => {
+                        const date = new Date(label);
+                        return date.toLocaleDateString("pl-PL");
+                      }}
+                    />
+                    <Bar dataKey='ticketsSold' fill='#ffffff' />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          ) : (
+            <div className='text-center py-12 text-white/40'>
+              Brak danych o sprzedaży w ostatnich 30 dniach
+            </div>
+          )}
         </div>
       </div>
 

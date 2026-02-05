@@ -34,7 +34,10 @@ export default function AdminEventsPage() {
     price: "",
     goldLogesAvailable: "",
     diamondLogesAvailable: "",
+    imageUrl: "",
   });
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -66,7 +69,9 @@ export default function AdminEventsPage() {
       price: "",
       goldLogesAvailable: "",
       diamondLogesAvailable: "",
+      imageUrl: "",
     });
+    setImageFile(null);
     setShowForm(true);
   };
 
@@ -81,7 +86,9 @@ export default function AdminEventsPage() {
       price: event.price.toString(),
       goldLogesAvailable: event.goldLogesAvailable.toString(),
       diamondLogesAvailable: event.diamondLogesAvailable.toString(),
+      imageUrl: (event as any).image || "",
     });
+    setImageFile(null);
     setShowForm(true);
   };
 
@@ -105,11 +112,45 @@ export default function AdminEventsPage() {
     }
   };
 
+  const handleImageUpload = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch("/api/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error("Upload failed");
+    }
+
+    const data = await response.json();
+    return data.url;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
 
     try {
+      let imageUrl = formData.imageUrl;
+
+      // Upload image file if selected
+      if (imageFile) {
+        setUploadingImage(true);
+        try {
+          imageUrl = await handleImageUpload(imageFile);
+        } catch (error) {
+          console.error("Image upload failed:", error);
+          alert("Nie udało się załadować zdjęcia");
+          setSubmitting(false);
+          setUploadingImage(false);
+          return;
+        }
+        setUploadingImage(false);
+      }
+
       const url = editingEvent
         ? `/api/events/${editingEvent.id}`
         : "/api/events";
@@ -129,6 +170,7 @@ export default function AdminEventsPage() {
           price: parseFloat(formData.price),
           goldLogesAvailable: parseInt(formData.goldLogesAvailable) || 0,
           diamondLogesAvailable: parseInt(formData.diamondLogesAvailable) || 0,
+          image: imageUrl || null,
         }),
       });
 
@@ -144,7 +186,9 @@ export default function AdminEventsPage() {
           price: "",
           goldLogesAvailable: "",
           diamondLogesAvailable: "",
+          imageUrl: "",
         });
+        setImageFile(null);
         await fetchEvents();
       } else {
         console.error("Failed to save event");
@@ -255,6 +299,94 @@ export default function AdminEventsPage() {
                   />
                 </div>
 
+                {/* Image Upload/URL */}
+                <div>
+                  <label className='block text-white/60 text-sm font-light mb-2'>
+                    Zdjęcie wydarzenia
+                  </label>
+                  <div className='space-y-3'>
+                    {/* URL Input */}
+                    <div>
+                      <input
+                        type='text'
+                        placeholder='https://przykład.com/zdjecie.jpg'
+                        value={formData.imageUrl}
+                        onChange={(e) =>
+                          setFormData({ ...formData, imageUrl: e.target.value })
+                        }
+                        disabled={!!imageFile}
+                        className='w-full bg-black border border-white/20 text-white px-4 py-3 font-light focus:outline-none focus:border-white/40 disabled:opacity-50'
+                      />
+                      <p className='text-white/40 text-xs mt-1'>
+                        Wklej link do zdjęcia
+                      </p>
+                    </div>
+
+                    <div className='flex items-center gap-4'>
+                      <div className='h-px flex-1 bg-white/10' />
+                      <span className='text-white/40 text-xs'>LUB</span>
+                      <div className='h-px flex-1 bg-white/10' />
+                    </div>
+
+                    {/* File Upload */}
+                    <div>
+                      <input
+                        type='file'
+                        accept='image/*'
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setImageFile(file);
+                            setFormData({ ...formData, imageUrl: "" });
+                          }
+                        }}
+                        disabled={!!formData.imageUrl}
+                        className='w-full bg-black border border-white/20 text-white px-4 py-3 font-light focus:outline-none focus:border-white/40 disabled:opacity-50 file:mr-4 file:py-2 file:px-4 file:border-0 file:bg-white file:text-black file:font-light file:cursor-pointer'
+                      />
+                      <p className='text-white/40 text-xs mt-1'>
+                        Lub wybierz plik z komputera (JPG, PNG, WebP)
+                      </p>
+                    </div>
+
+                    {/* Preview */}
+                    {(formData.imageUrl || imageFile) && (
+                      <div className='mt-4'>
+                        <p className='text-white/60 text-xs mb-2'>Podgląd:</p>
+                        <div className='relative aspect-video w-full max-w-md border border-white/20 overflow-hidden'>
+                          {imageFile ? (
+                            <img
+                              src={URL.createObjectURL(imageFile)}
+                              alt='Preview'
+                              className='w-full h-full object-cover'
+                            />
+                          ) : formData.imageUrl ? (
+                            <img
+                              src={formData.imageUrl}
+                              alt='Preview'
+                              className='w-full h-full object-cover'
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = "";
+                                (e.target as HTMLImageElement).alt =
+                                  "Nie można załadować zdjęcia";
+                              }}
+                            />
+                          ) : null}
+                        </div>
+                        <button
+                          type='button'
+                          onClick={() => {
+                            setFormData({ ...formData, imageUrl: "" });
+                            setImageFile(null);
+                          }}
+                          className='text-white/60 hover:text-white text-xs mt-2 transition-colors'
+                        >
+                          Usuń zdjęcie
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <div className='grid grid-cols-2 gap-4'>
                   <div>
                     <label className='block text-white/60 text-sm font-light mb-2'>
@@ -359,16 +491,18 @@ export default function AdminEventsPage() {
                 <div className='flex gap-4 pt-4'>
                   <button
                     type='submit'
-                    disabled={submitting}
+                    disabled={submitting || uploadingImage}
                     className='flex-1 bg-white text-black py-3 font-light hover:bg-white/90 transition-colors disabled:opacity-50'
                   >
-                    {submitting
-                      ? editingEvent
-                        ? "Zapisywanie..."
-                        : "Tworzenie..."
-                      : editingEvent
-                        ? "Zapisz zmiany"
-                        : "Utwórz wydarzenie"}
+                    {uploadingImage
+                      ? "Wczytuję zdjęcie..."
+                      : submitting
+                        ? editingEvent
+                          ? "Zapisywanie..."
+                          : "Tworzenie..."
+                        : editingEvent
+                          ? "Zapisz zmiany"
+                          : "Utwórz wydarzenie"}
                   </button>
                   <button
                     type='button'

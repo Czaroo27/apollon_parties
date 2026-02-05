@@ -56,6 +56,28 @@ export const EventsManager = () => {
     }
   };
 
+  const handleDelete = async (eventId: string) => {
+    if (!confirm("Czy na pewno chcesz usunąć to wydarzenie?")) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/events/${eventId}`, {
+        method: "DELETE",
+      });
+
+      if (res.ok) {
+        setEvents(events.filter((e) => e.id !== eventId));
+        showToast("✅ Wydarzenie usunięte!", "success");
+      } else {
+        showToast("❌ Nie udało się usunąć wydarzenia", "error");
+      }
+    } catch (error) {
+      console.error("Error deleting event:", error);
+      showToast("❌ Błąd podczas usuwania", "error");
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -273,7 +295,7 @@ export const EventsManager = () => {
 
             <div className='flex gap-3'>
               <button
-                onClick={() => deleteEvent(event.id)}
+                onClick={() => handleDelete(event.id)}
                 className='px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-medium rounded-lg transition-colors text-sm border border-red-500/30'
               >
                 Usuń

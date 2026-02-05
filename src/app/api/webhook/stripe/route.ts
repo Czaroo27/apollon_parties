@@ -8,10 +8,15 @@ import { generateTicketPDF, getTicketFileName } from "@/lib/pdf-generator";
 import { sendEmail, getTicketPurchaseEmailTemplate } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
+  console.log("🔔 Webhook received!");
   const body = await req.text();
   const signature = (await headers()).get("stripe-signature");
 
+  console.log("📝 Signature present:", !!signature);
+  console.log("📝 Webhook secret configured:", !!process.env.STRIPE_WEBHOOK_SECRET);
+
   if (!signature) {
+    console.error("❌ Missing stripe-signature header");
     return NextResponse.json(
       { error: "Missing stripe-signature header" },
       { status: 400 },
@@ -20,19 +25,35 @@ export async function POST(req: NextRequest) {
 
   let event: Stripe.Event;
 
-  try {
-    event = stripe.webhooks.constructEvent(
-      body,
-      signature,
-      process.env.STRIPE_WEBHOOK_SECRET!,
-    );
-  } catch (err) {
-    console.error("Webhook signature verification failed:", err);
-    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+  // ONLY FOR LOCAL DEVELOPMENT - Skip verification if using placeholder
+  const isDevelopment = process.env.STRIPE_WEBHOOK_SECRET === 'whsec_local_development';
+  
+  if (isDevelopment) {
+    console.log("⚠️ DEVELOPMENT MODE - Skipping webhook verification (INSECURE!)");
+    try {
+      event = JSON.parse(body);
+      console.log("✅ Parsed event directly, type:", event.type);
+    } catch (err) {
+      console.error("❌ Failed to parse webhook body:", err);
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    }
+  } else {
+    try {
+      event = stripe.webhooks.constructEvent(
+        body,
+        signature,
+        process.env.STRIPE_WEBHOOK_SECRET!,
+      );
+      console.log("✅ Webhook verified successfully, event type:", event.type);
+    } catch (err) {
+      console.error("❌ Webhook signature verification failed:", err);
+      return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
+    }
   }
 
   // Obsługa płatności zakończonej sukcesem
   if (event.type === "checkout.session.completed") {
+    console.log("💳 Processing checkout.session.completed");
     const session = event.data.object as Stripe.Checkout.Session;
 
     try {
@@ -78,6 +99,12 @@ export async function POST(req: NextRequest) {
           } as any,
         });
 
+        // Dodaj 15 punktów VIP za loże
+        await prisma.user.update({
+          where: { id: metadata.userId },
+          data: { vipPoints: { increment: 15 } },
+        });
+
         // Utwórz bilet VIP
         const ticketQrCode = randomBytes(16).toString("hex");
         const vipTicket = await prisma.ticket.create({
@@ -116,7 +143,7 @@ export async function POST(req: NextRequest) {
           eventTitle: event.title,
           eventDate: event.date,
           eventLocation: event.location,
-          eventPrice: metadata.totalPrice,
+          eventPrice: metadata.totalPrice.toString(),
           attendeeFirstName: attendees[0].firstName,
           attendeeLastName: attendees[0].lastName,
           logeType: metadata.logeType as "GOLD" | "DIAMOND",
@@ -203,6 +230,12 @@ export async function POST(req: NextRequest) {
           `✅ Created ${tickets.length} tickets for event ${eventId} (Payment ID: ${session.payment_intent})`,
         );
 
+        // Dodaj 5 punktów VIP za każdy bilet
+        await prisma.user.update({
+          where: { id: userId },
+          data: { vipPoints: { increment: 5 * tickets.length } },
+        });
+
         // Generuj PDFy dla każdego biletu
         const pdfAttachments = [];
         for (const ticket of tickets) {
@@ -212,7 +245,7 @@ export async function POST(req: NextRequest) {
             eventTitle: event.title,
             eventDate: event.date,
             eventLocation: event.location,
-            eventPrice: event.price,
+            eventPrice: event.price.toString(),
             attendeeFirstName: ticket.attendeeFirstName || undefined,
             attendeeLastName: ticket.attendeeLastName || undefined,
             logeType: ticket.logeType || null,

@@ -13,6 +13,10 @@ export async function GET(req: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { email: session.user.email },
+      select: {
+        id: true,
+        vipPoints: true,
+      },
     });
 
     if (!user) {
@@ -73,7 +77,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       activeTickets,
       upcomingEvents,
-      vipPoints: 1250, // TODO: Implement points system
+      vipPoints: user.vipPoints,
       monthlySpending,
     });
   } catch (error) {

@@ -3,6 +3,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
+import { randomBytes } from "crypto";
+import { generateTicketPDF, getTicketFileName } from "@/lib/pdf-generator";
+import { sendEmail, getTicketPurchaseEmailTemplate } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
@@ -111,7 +114,7 @@ export async function POST(req: NextRequest) {
           quantity: 1,
         },
       ],
-      success_url: `${process.env.NEXTAUTH_URL}/dashboard/tickets?success=true&type=loge`,
+      success_url: `${process.env.NEXTAUTH_URL}/dashboard/tickets?success=true&type=loge&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXTAUTH_URL}/dashboard/vip?canceled=true`,
       customer_email: user.email,
       metadata: {

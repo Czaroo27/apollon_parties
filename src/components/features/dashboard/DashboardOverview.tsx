@@ -66,7 +66,7 @@ export const DashboardOverview = () => {
               </h1>
               <p className='text-white/60 text-lg font-light max-w-lg leading-relaxed'>
                 Twoja przestrzeń do zarządzania biletami, wydarzeniami i
-                ekskluzywnym dostępem do świata NOIR
+                ekskluzywnym dostępem do świata Apollon Parties
               </p>
             </div>
           </div>

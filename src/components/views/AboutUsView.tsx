@@ -35,7 +35,7 @@ export const AboutUsView = () => {
               >
                 <div className='absolute inset-0 bg-gradient-to-t from-black/40 to-transparent z-10' />
                 <img
-                  src='https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=80'
+                  src='/images/IMG_2041.jpg'
                   alt='Luxury event'
                   className='w-full h-full object-cover'
                 />

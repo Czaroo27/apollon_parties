@@ -138,6 +138,7 @@ export async function PUT(
         description: data.description,
         date: new Date(data.date),
         location: data.location,
+        image: data.image || null,
         capacity: parseInt(data.capacity),
         price: parseFloat(data.price),
         goldLogesAvailable: parseInt(data.goldLogesAvailable) || 0,

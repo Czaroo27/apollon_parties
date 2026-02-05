@@ -52,15 +52,34 @@ export async function GET() {
       .filter((t) => t.status !== "CANCELLED")
       .reduce((sum, ticket) => sum + Number(ticket.event.price), 0);
 
-    const averageTicketPrice =
-      tickets.length > 0 ? totalRevenue / tickets.length : 0;
-
-    // Get recent tickets (last 30 days)
+    // Sales over time (last 30 days)
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const recentTickets = tickets.filter(
-      (t) => new Date(t.createdAt) > thirtyDaysAgo,
-    ).length;
+
+    const salesByDate = tickets
+      .filter(
+        (t) =>
+          new Date(t.createdAt) > thirtyDaysAgo && t.status !== "CANCELLED",
+      )
+      .reduce(
+        (acc, ticket) => {
+          const date = new Date(ticket.createdAt).toISOString().split("T")[0];
+          if (!acc[date]) {
+            acc[date] = { date, ticketsSold: 0, revenue: 0 };
+          }
+          acc[date].ticketsSold++;
+          acc[date].revenue += Number(ticket.event.price);
+          return acc;
+        },
+        {} as Record<
+          string,
+          { date: string; ticketsSold: number; revenue: number }
+        >,
+      );
+
+    const salesOverTime = Object.values(salesByDate).sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+    );
 
     // Top events by tickets sold
     const eventTicketCounts = tickets.reduce(
@@ -100,8 +119,7 @@ export async function GET() {
       cancelledTickets,
       totalUsers,
       totalRevenue,
-      averageTicketPrice,
-      recentTickets,
+      salesOverTime,
       topEvents,
     });
   } catch (error) {

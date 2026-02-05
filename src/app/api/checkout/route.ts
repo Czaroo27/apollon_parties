@@ -4,6 +4,9 @@ import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import Stripe from "stripe";
+import { randomBytes } from "crypto";
+import { generateTicketPDF, getTicketFileName } from "@/lib/pdf-generator";
+import { sendEmail, getTicketPurchaseEmailTemplate } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,6 +26,9 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await req.json();
+    
+    console.log("🎫 Creating tickets for:", user.email);
+    console.log("📝 Attendees:", data.attendees);
 
     // Walidacja
     if (!data.eventId || !data.quantity || data.quantity < 1) {
@@ -111,7 +117,7 @@ export async function POST(req: NextRequest) {
           quantity: data.quantity,
         },
       ],
-      success_url: `${process.env.NEXTAUTH_URL}/dashboard/tickets?success=true`,
+      success_url: `${process.env.NEXTAUTH_URL}/dashboard/tickets?success=true&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${process.env.NEXTAUTH_URL}/events?canceled=true`,
       customer_email: user.email,
       metadata: {

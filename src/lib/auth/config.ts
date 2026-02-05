@@ -83,6 +83,7 @@ export const authOptions: NextAuthOptions = {
   ],
   session: {
     strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 days if remember me is checked
   },
   pages: {
     signIn: "/login",
@@ -122,7 +123,7 @@ export const authOptions: NextAuthOptions = {
         sameSite: "lax",
         path: "/",
         secure: false,
-        maxAge: 900, // 15 minutes
+        maxAge: 900,
       },
     },
     state: {
@@ -132,7 +133,7 @@ export const authOptions: NextAuthOptions = {
         sameSite: "lax",
         path: "/",
         secure: false,
-        maxAge: 900, // 15 minutes
+        maxAge: 900,
       },
     },
     nonce: {
