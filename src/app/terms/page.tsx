@@ -665,7 +665,7 @@ export default function TermsPage() {
                   </p>
                   <p>
                     <strong className='text-white/90'>E-mail:</strong>{" "}
-                    contact@apollonparties.pl
+                    info@apollonparties.pl
                   </p>
                   <p>
                     <strong className='text-white/90'>Kontakt:</strong> dostępny

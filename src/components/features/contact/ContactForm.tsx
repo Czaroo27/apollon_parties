@@ -177,7 +177,7 @@ export const ContactForm = () => {
           <button
             type='submit'
             disabled={submitting}
-            className='group relative w-full md:w-auto px-12 py-4 border border-white/30 hover:border-white/80 transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed'
+            className='group relative w-full md:w-auto px-12 py-4 border border-white/30 hover:border-white/80 transition-all duration-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
           >
             <span className='text-sm tracking-[0.2em] text-white'>
               {submitting ? "WYSYŁANIE..." : "WYŚLIJ WIADOMOŚĆ"}

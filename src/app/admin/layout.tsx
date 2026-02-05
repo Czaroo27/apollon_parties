@@ -76,10 +76,10 @@ export default function AdminLayout({
           {/* Sidebar Navigation - Desktop & Mobile Overlay */}
           <aside
             className={`
-            fixed lg:sticky top-0 left-0 h-full lg:h-auto w-64 z-40 lg:z-0
+            fixed lg:sticky lg:top-4 left-0 h-full lg:h-[calc(100vh-2rem)] w-64 z-40 lg:z-0
             transform transition-transform duration-300 ease-in-out
             ${isMobileMenuOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-            lg:flex-shrink-0 bg-black lg:bg-transparent p-4 lg:p-0 pt-16 lg:pt-0
+            lg:flex-shrink-0 bg-black lg:bg-transparent p-4 lg:p-0 pt-16 lg:pt-0 lg:overflow-y-auto
           `}
           >
             <AdminNav />

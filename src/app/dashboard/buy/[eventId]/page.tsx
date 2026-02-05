@@ -113,7 +113,8 @@ export default function BuyTicketPage() {
 
     setPurchasing(true);
     try {
-      const res = await fetch("/api/tickets", {
+      // Utwórz sesję checkout Stripe
+      const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -125,19 +126,16 @@ export default function BuyTicketPage() {
 
       if (res.ok) {
         const data = await res.json();
-        showToast(
-          `Gratulacje! Zakupiono ${quantity} bilet(ów) na ${event.title}!`,
-          "success",
-        );
-        router.push("/dashboard?tab=tickets");
+        // Przekieruj do Stripe Checkout
+        window.location.href = data.url;
       } else {
         const error = await res.json();
         showToast(`Błąd: ${error.error}`, "error");
+        setPurchasing(false);
       }
     } catch (error) {
-      console.error("Error purchasing tickets:", error);
-      showToast("Wystąpił błąd podczas zakupu biletów", "error");
-    } finally {
+      console.error("Error creating checkout session:", error);
+      showToast("Wystąpił błąd podczas tworzenia sesji płatności", "error");
       setPurchasing(false);
     }
   };

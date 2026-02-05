@@ -53,16 +53,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Znajdź event i sprawdź dostępność lóż
-    const event = await prisma.event.findUnique({
+    const event = (await prisma.event.findUnique({
       where: { id: eventId },
-      select: {
-        id: true,
-        title: true,
-        goldLogesAvailable: true,
-        diamondLogesAvailable: true,
-        salesEnabled: true,
-      },
-    });
+    })) as any;
 
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
@@ -109,8 +102,8 @@ export async function POST(req: NextRequest) {
         totalPrice,
         qrCode,
         attendees: JSON.stringify(attendees),
-        comment: comment?.trim() || null,
-      },
+        comment: comment?.trim() || undefined,
+      } as any,
       include: {
         event: {
           select: {

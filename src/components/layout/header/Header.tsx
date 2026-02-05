@@ -47,7 +47,7 @@ export const Header = () => {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className='lg:hidden relative z-50 w-10 h-10 flex flex-col items-center justify-center gap-1.5 group'
+              className='lg:hidden relative z-50 w-10 h-10 flex flex-col items-center justify-center gap-1.5 group cursor-pointer'
               aria-label='Toggle menu'
             >
               <span

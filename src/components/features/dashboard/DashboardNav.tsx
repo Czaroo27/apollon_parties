@@ -65,7 +65,7 @@ export const DashboardNav = () => {
       <div className='pt-6 mt-6 border-t border-white/10'>
         <button
           onClick={() => signOut({ callbackUrl: "/" })}
-          className='w-full text-left py-3 px-4 text-sm tracking-[0.15em] font-light text-white/40 hover:text-white transition-all duration-300 border-l-2 border-transparent hover:border-white/30'
+          className='w-full text-left py-3 px-4 text-sm tracking-[0.15em] font-light text-white/40 hover:text-white transition-all duration-300 border-l-2 border-transparent hover:border-white/30 cursor-pointer'
         >
           WYLOGUJ
         </button>

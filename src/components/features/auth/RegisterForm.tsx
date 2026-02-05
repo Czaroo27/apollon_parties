@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Logo from "@/components/ui/logo/Logo";
 
 export const RegisterForm = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -24,7 +25,6 @@ export const RegisterForm = () => {
   });
   const router = useRouter();
 
-  // Timer dla ponownego wysłania kodu
   useEffect(() => {
     if (resendTimer > 0) {
       const interval = setInterval(() => {
@@ -290,7 +290,7 @@ export const RegisterForm = () => {
         href='/'
         className='inline-block text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]'
       >
-        Apollon Parties
+        <Logo fill='white' size={150} />
       </Link>
 
       {/* Header */}
@@ -460,17 +460,40 @@ export const RegisterForm = () => {
 
         {/* Terms Checkbox */}
         <div className='flex items-start gap-3'>
-          <input
-            type='checkbox'
-            id='terms'
-            checked={formData.acceptTerms}
-            onChange={(e) =>
-              setFormData({ ...formData, acceptTerms: e.target.checked })
-            }
-            disabled={isLoading}
-            className='mt-1 w-4 h-4 accent-white disabled:opacity-50'
-          />
-          <label htmlFor='terms' className='text-sm text-white/60'>
+          <div className='relative flex items-center justify-center mt-1'>
+            <input
+              type='checkbox'
+              id='terms'
+              checked={formData.acceptTerms}
+              onChange={(e) =>
+                setFormData({ ...formData, acceptTerms: e.target.checked })
+              }
+              disabled={isLoading}
+              className='peer sr-only'
+            />
+            <label
+              htmlFor='terms'
+              className='w-5 h-5 border-2 border-white/40 bg-transparent cursor-pointer flex items-center justify-center transition-all duration-200 hover:border-white peer-checked:bg-white peer-checked:border-white peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'
+            >
+              <svg
+                className='w-3.5 h-3.5 text-black opacity-0 peer-checked:opacity-100 transition-opacity duration-200'
+                viewBox='0 0 12 10'
+                fill='none'
+              >
+                <path
+                  d='M1 5L4.5 8.5L11 1.5'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                />
+              </svg>
+            </label>
+          </div>
+          <label
+            htmlFor='terms'
+            className='text-sm text-white/60 cursor-pointer'
+          >
             Akceptuję{" "}
             <Link
               href='/regulamin'
@@ -490,17 +513,40 @@ export const RegisterForm = () => {
 
         {/* Marketing Checkbox */}
         <div className='flex items-start gap-3'>
-          <input
-            type='checkbox'
-            id='marketing'
-            checked={formData.acceptMarketing}
-            onChange={(e) =>
-              setFormData({ ...formData, acceptMarketing: e.target.checked })
-            }
-            disabled={isLoading}
-            className='mt-1 w-4 h-4 accent-white disabled:opacity-50'
-          />
-          <label htmlFor='marketing' className='text-sm text-white/60'>
+          <div className='relative flex items-center justify-center mt-1'>
+            <input
+              type='checkbox'
+              id='marketing'
+              checked={formData.acceptMarketing}
+              onChange={(e) =>
+                setFormData({ ...formData, acceptMarketing: e.target.checked })
+              }
+              disabled={isLoading}
+              className='peer sr-only'
+            />
+            <label
+              htmlFor='marketing'
+              className='w-5 h-5 border-2 border-white/40 bg-transparent cursor-pointer flex items-center justify-center transition-all duration-200 hover:border-white peer-checked:bg-white peer-checked:border-white peer-disabled:opacity-50 peer-disabled:cursor-not-allowed'
+            >
+              <svg
+                className='w-3.5 h-3.5 text-black opacity-0 peer-checked:opacity-100 transition-opacity duration-200'
+                viewBox='0 0 12 10'
+                fill='none'
+              >
+                <path
+                  d='M1 5L4.5 8.5L11 1.5'
+                  stroke='currentColor'
+                  strokeWidth='2'
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                />
+              </svg>
+            </label>
+          </div>
+          <label
+            htmlFor='marketing'
+            className='text-sm text-white/60 cursor-pointer'
+          >
             Chcę otrzymywać informacje o ekskluzywnych wydarzeniach i ofertach
             specjalnych
           </label>
@@ -510,7 +556,7 @@ export const RegisterForm = () => {
         <button
           type='submit'
           disabled={isLoading}
-          className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          className='w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
         >
           {isLoading ? "Tworzenie konta..." : "Utwórz konto"}
         </button>
@@ -548,15 +594,6 @@ export const RegisterForm = () => {
               />
             </svg>
             Kontynuuj z Google
-          </button>
-          <button
-            type='button'
-            className='w-full py-3 border border-white/20 text-white text-sm hover:bg-white/5 transition-colors flex items-center justify-center gap-3'
-          >
-            <svg className='w-5 h-5' fill='currentColor' viewBox='0 0 24 24'>
-              <path d='M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z' />
-            </svg>
-            Kontynuuj z Apple
           </button>
         </div>
       </form>

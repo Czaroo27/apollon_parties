@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
+import { Event } from "@prisma/client";
 
 // GET - Pobierz bilety użytkownika
 export async function GET(req: NextRequest) {
@@ -108,7 +109,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Sprawdź czy event istnieje
-    const event = await prisma.event.findUnique({
+    const event: Event | null = await prisma.event.findUnique({
       where: { id: data.eventId },
     });
 

@@ -75,9 +75,7 @@ export default function PrivacyPage() {
                 <div className='space-y-2 font-light'>
                   <p>Administratorem danych osobowych jest:</p>
                   <p className='text-white/90'>
-                    Apollon Parties Sp. z o.o.
-                    <br />
-                    ul. Przykładowa 123, 00-000 Warszawa
+                    Apollon Parties
                     <br />
                     Email: info@apollonparties.pl
                   </p>
@@ -304,9 +302,7 @@ export default function PrivacyPage() {
                   kontakt:
                 </p>
                 <p className='text-white/90 font-light'>
-                  Email: privacy@apollonparties.pl
-                  <br />
-                  Telefon: +48 123 456 789
+                  Email: info@apollonparties.pl
                 </p>
               </motion.div>
             </div>

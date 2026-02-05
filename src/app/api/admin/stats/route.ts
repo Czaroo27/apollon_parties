@@ -21,7 +21,7 @@ export async function GET() {
       users,
     ] = await Promise.all([
       prisma.event.count(),
-      prisma.event.count({ where: { status: "ACTIVE" } }),
+      prisma.event.count({ where: { status: "UPCOMING" } }),
       prisma.event.count({ where: { status: "COMPLETED" } }),
       prisma.ticket.count(),
       prisma.ticket.findMany({
@@ -50,7 +50,7 @@ export async function GET() {
 
     const totalRevenue = tickets
       .filter((t) => t.status !== "CANCELLED")
-      .reduce((sum, ticket) => sum + ticket.event.price, 0);
+      .reduce((sum, ticket) => sum + Number(ticket.event.price), 0);
 
     const averageTicketPrice =
       tickets.length > 0 ? totalRevenue / tickets.length : 0;
@@ -76,7 +76,7 @@ export async function GET() {
         }
         if (ticket.status !== "CANCELLED") {
           acc[eventId].ticketsSold++;
-          acc[eventId].revenue += ticket.event.price;
+          acc[eventId].revenue += Number(ticket.event.price);
         }
         return acc;
       },

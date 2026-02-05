@@ -1,14 +1,95 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { MyTickets } from "@/components/features/dashboard/MyTickets";
 import { MyLogeBookings } from "@/components/features/dashboard/MyLogeBookings";
 
 export default function TicketsPage() {
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<"tickets" | "loges">("tickets");
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [purchaseType, setPurchaseType] = useState<"ticket" | "loge">(
+    "ticket",
+  );
+
+  useEffect(() => {
+    const success = searchParams?.get("success");
+    const type = searchParams?.get("type");
+    if (success === "true") {
+      setShowSuccess(true);
+      setPurchaseType(type === "loge" ? "loge" : "ticket");
+      // Ukryj po 8 sekundach
+      setTimeout(() => setShowSuccess(false), 8000);
+    }
+  }, [searchParams]);
 
   return (
     <div className='space-y-12'>
+      {/* Success Message */}
+      {showSuccess && (
+        <div className='bg-zinc-950 border border-green-500/20 rounded-xl overflow-hidden'>
+          <div className='bg-gradient-to-r from-green-500/10 to-transparent p-8 md:p-12'>
+            <div className='max-w-3xl mx-auto text-center space-y-6'>
+              {/* Icon */}
+              <div className='inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-500/20 border border-green-500/30 mb-4'>
+                <svg
+                  className='w-10 h-10 text-green-500'
+                  fill='none'
+                  stroke='currentColor'
+                  viewBox='0 0 24 24'
+                >
+                  <path
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    strokeWidth={2}
+                    d='M5 13l4 4L19 7'
+                  />
+                </svg>
+              </div>
+
+              {/* Title */}
+              <div>
+                <h2 className='text-3xl md:text-4xl font-light tracking-wide mb-3'>
+                  {purchaseType === "loge"
+                    ? "Loża zarezerwowana pomyślnie!"
+                    : "Płatność zakończona sukcesem!"}
+                </h2>
+                <p className='text-white/60 leading-relaxed'>
+                  {purchaseType === "loge"
+                    ? "Twoja ekskluzywna loża VIP została zarezerwowana. Szczegóły rezerwacji znajdziesz poniżej."
+                    : "Twoje bilety zostały pomyślnie zakupione. Znajdziesz je poniżej z unikalnym kodem QR."}
+                </p>
+              </div>
+
+              {/* Features */}
+              <div className='grid md:grid-cols-3 gap-6 pt-6'>
+                <div className='space-y-2'>
+                  <div className='text-white/40 text-xs tracking-wider uppercase'>
+                    Potwierdzenie email
+                  </div>
+                  <div className='text-white font-light'>
+                    Wysłane na Twój adres
+                  </div>
+                </div>
+                <div className='space-y-2'>
+                  <div className='text-white/40 text-xs tracking-wider uppercase'>
+                    Bilety PDF
+                  </div>
+                  <div className='text-white font-light'>Dostępne poniżej</div>
+                </div>
+                <div className='space-y-2'>
+                  <div className='text-white/40 text-xs tracking-wider uppercase'>
+                    Kod QR
+                  </div>
+                  <div className='text-white font-light'>Gotowy do użycia</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Tabs */}
       <div className='flex gap-4 border-b border-white/10'>
         <button

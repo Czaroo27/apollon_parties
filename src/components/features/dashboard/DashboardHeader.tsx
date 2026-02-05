@@ -13,7 +13,7 @@ export const DashboardHeader = ({ onMenuClick }: DashboardHeaderProps) => {
             {/* Hamburger Menu - Mobile Only */}
             <button
               onClick={onMenuClick}
-              className='lg:hidden text-white hover:text-white/80 transition-colors'
+              className='lg:hidden text-white hover:text-white/80 transition-colors cursor-pointer'
               aria-label='Toggle menu'
             >
               <svg

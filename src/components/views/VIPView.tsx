@@ -56,9 +56,7 @@ export default function VIPView() {
   const [showBookingModal, setShowBookingModal] = useState(false);
 
   const handleBookLoge = (logeType: string) => {
-    setSelectedLoge(logeType);
-    setSelectedAlcohol(alcoholOptions[0].name);
-    setShowBookingModal(true);
+    router.push("/dashboard/vip");
   };
 
   const selectedAlcoholData = alcoholOptions.find(
@@ -221,7 +219,7 @@ export default function VIPView() {
                       </div>
                       <button
                         onClick={() => handleBookLoge(loge.id)}
-                        className='w-full text-center py-5 bg-white text-black hover:bg-white/90 transition-all duration-300 tracking-[0.2em] text-sm font-medium'
+                        className='w-full text-center py-5 bg-white text-black hover:bg-white/90 transition-all duration-300 tracking-[0.2em] text-sm font-medium cursor-pointer'
                       >
                         ZAREZERWUJ TERAZ
                       </button>

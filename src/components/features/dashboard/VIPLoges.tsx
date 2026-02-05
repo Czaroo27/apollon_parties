@@ -152,7 +152,7 @@ export const VIPLoges = () => {
       const selectedAlcoholObj = alcoholOptions.find(
         (a) => a.name === selectedAlcohol,
       );
-      const res = await fetch("/api/loges", {
+      const res = await fetch("/api/checkout/loge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -169,18 +169,12 @@ export const VIPLoges = () => {
         throw new Error(err?.error || "booking failed");
       }
 
-      setSelectedEvent(null);
-      setSelectedLoge(null);
-      setSelectedAlcohol("");
-      setNumberOfPeople(0);
-      setAttendees([]);
-      setShowEventModal(false);
-      setTimeout(() => fetch("/api/events").catch(() => {}), 200);
-      showToast("Rezerwacja loży potwierdzona", "success");
+      const data = await res.json();
+      // Przekieruj do Stripe Checkout
+      window.location.href = data.url;
     } catch (err) {
       console.error(err);
       showToast("Błąd podczas rezerwacji — spróbuj ponownie.", "error");
-    } finally {
       setBooking(false);
     }
   };
@@ -290,7 +284,7 @@ export const VIPLoges = () => {
                     </div>
                     <button
                       onClick={() => handleBookLoge(loge.id)}
-                      className='w-full text-center py-4 bg-white text-black hover:bg-white/90 transition-all duration-300 tracking-[0.2em] text-sm font-medium'
+                      className='w-full text-center py-4 bg-white text-black hover:bg-white/90 transition-all duration-300 tracking-[0.2em] text-sm font-medium cursor-pointer'
                     >
                       ZAREZERWUJ TERAZ
                     </button>
@@ -594,7 +588,7 @@ export const VIPLoges = () => {
                   <button
                     onClick={handleBooking}
                     disabled={booking}
-                    className='w-full text-center py-4 bg-white text-black hover:bg-white/90 transition-all tracking-[0.2em] text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed'
+                    className='w-full text-center py-4 bg-white text-black hover:bg-white/90 transition-all tracking-[0.2em] text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
                   >
                     {booking ? "PRZETWARZANIE..." : "POTWIERDŹ REZERWACJĘ"}
                   </button>

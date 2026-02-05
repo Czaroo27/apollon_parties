@@ -202,21 +202,17 @@ export default function EventsView() {
                           </div>
                           {event.salesEnabled ? (
                             <Link
-                              href={
-                                session?.user
-                                  ? `/dashboard/buy/${event.id}`
-                                  : `/login?callbackUrl=/dashboard/buy/${event.id}`
-                              }
-                              className='px-6 py-2 bg-white/10 backdrop-blur-sm border border-white/20 group-hover:bg-white group-hover:text-black transition-all duration-300'
+                              href={`/loges/${event.id}`}
+                              className='px-6 py-2 bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all duration-300'
                             >
                               <span className='text-xs tracking-[0.2em]'>
-                                KUP BILET
+                                LOŻA VIP
                               </span>
                             </Link>
                           ) : (
                             <div className='px-6 py-2 bg-red-500/20 border border-red-500/30 text-red-400'>
                               <span className='text-xs tracking-[0.2em]'>
-                                SPRZEDAŻ WYŁĄCZONA
+                                LOŻA NIEDOSTĘPNA
                               </span>
                             </div>
                           )}
@@ -224,17 +220,21 @@ export default function EventsView() {
 
                         {event.salesEnabled ? (
                           <Link
-                            href={`/loges/${event.id}`}
+                            href={
+                              session?.user
+                                ? `/dashboard/buy/${event.id}`
+                                : `/login?callbackUrl=/dashboard/buy/${event.id}`
+                            }
                             className='block w-full py-3 text-center bg-black/80 backdrop-blur-sm border border-white/30 hover:bg-white hover:text-black transition-all duration-300'
                           >
                             <span className='text-xs tracking-[0.2em]'>
-                              LOŻA VIP
+                              KUP BILET
                             </span>
                           </Link>
                         ) : (
                           <div className='block w-full py-3 text-center bg-black/80 backdrop-blur-sm border border-red-500/30 text-red-400 cursor-not-allowed'>
                             <span className='text-xs tracking-[0.2em]'>
-                              LOŻA NIEDOSTĘPNA
+                              SPRZEDAŻ WYŁĄCZONA
                             </span>
                           </div>
                         )}

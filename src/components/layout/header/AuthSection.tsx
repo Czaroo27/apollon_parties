@@ -17,7 +17,7 @@ export const AuthSection = () => {
         <>
           <button
             onClick={handleLogout}
-            className='text-sm text-white/60 hover:text-white transition-colors'
+            className='text-sm text-white/60 hover:text-white transition-colors cursor-pointer'
           >
             Wyloguj
           </button>
