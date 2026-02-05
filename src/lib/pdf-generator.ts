@@ -160,7 +160,9 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
         .font("Helvetica-Light")
         .fontSize(12)
         .fillColor("#666666")
-        .text("Pokaż ten bilet przy wejściu na wydarzenie", { align: "center" });
+        .text("Pokaż ten bilet przy wejściu na wydarzenie", {
+          align: "center",
+        });
 
       doc.end();
     } catch (error) {

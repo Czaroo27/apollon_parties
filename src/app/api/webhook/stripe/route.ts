@@ -28,10 +28,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (err) {
     console.error("Webhook signature verification failed:", err);
-    return NextResponse.json(
-      { error: "Invalid signature" },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
   // Obsługa płatności zakończonej sukcesem
@@ -153,9 +150,7 @@ export async function POST(req: NextRequest) {
           ],
         });
 
-        console.log(
-          `📧 Sent VIP loge confirmation email to ${user.email}`,
-        );
+        console.log(`📧 Sent VIP loge confirmation email to ${user.email}`);
       } else {
         // Zakup biletów standardowych
         const { userId, eventId, quantity, attendees } = metadata;

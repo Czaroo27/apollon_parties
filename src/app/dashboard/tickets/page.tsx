@@ -9,9 +9,7 @@ export default function TicketsPage() {
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<"tickets" | "loges">("tickets");
   const [showSuccess, setShowSuccess] = useState(false);
-  const [purchaseType, setPurchaseType] = useState<"ticket" | "loge">(
-    "ticket",
-  );
+  const [purchaseType, setPurchaseType] = useState<"ticket" | "loge">("ticket");
 
   useEffect(() => {
     const success = searchParams?.get("success");
