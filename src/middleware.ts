@@ -6,6 +6,11 @@ export default withAuth(
     const token = req.nextauth.token;
     const pathname = req.nextUrl.pathname;
 
+    // Pozwól na dostęp do /register dla niezalogowanych
+    if (pathname === "/register" && !token) {
+      return NextResponse.next();
+    }
+
     // Jeśli użytkownik jest zalogowany i próbuje wejść na /login lub /register
     if (token && (pathname === "/login" || pathname === "/register")) {
       return NextResponse.redirect(new URL("/dashboard", req.url));
@@ -26,6 +31,17 @@ export default withAuth(
   {
     pages: {
       signIn: "/login",
+    },
+    callbacks: {
+      authorized: ({ req, token }) => {
+        const pathname = req.nextUrl.pathname;
+        // Pozwól niezalogowanym na /login i /register
+        if (pathname === "/login" || pathname === "/register") {
+          return true;
+        }
+        // Reszta wymaga tokenu
+        return !!token;
+      },
     },
   },
 );
