@@ -23,6 +23,7 @@ interface Stats {
   cancelledTickets: number;
   totalUsers: number;
   totalRevenue: number;
+  averageTicketPrice?: number;
   topEvents: Array<{
     id: string;
     title: string;
