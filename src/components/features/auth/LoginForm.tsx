@@ -622,7 +622,7 @@ export const LoginForm = () => {
         </div>
 
         {/* Social Login */}
-        <div className='space-y-3'>
+        {/* <div className='space-y-3'>
           <button
             type='button'
             onClick={handleGoogleSignIn}
@@ -648,7 +648,7 @@ export const LoginForm = () => {
             </svg>
             Kontynuuj z Google
           </button>
-        </div>
+        </div> */}
       </form>
 
       {/* Sign Up Link */}
