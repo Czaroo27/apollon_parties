@@ -52,8 +52,7 @@ export const authOptions: NextAuthOptions = {
           // Sprawdź czy email jest zweryfikowany
           if (!user.isVerified) {
             console.log("❌ Email nie jest zweryfikowany");
-            // Zwróć null i obsłuż to po stronie klienta
-            throw new Error("CredentialsSignin");
+            throw new Error("EMAIL_NOT_VERIFIED");
           }
 
           return {
@@ -65,7 +64,10 @@ export const authOptions: NextAuthOptions = {
         } catch (error) {
           console.error("🔥 Błąd w authorize:", error);
           // Sprawdź czy to błąd weryfikacji
-          if (error instanceof Error && error.message === "CredentialsSignin") {
+          if (
+            error instanceof Error &&
+            error.message === "EMAIL_NOT_VERIFIED"
+          ) {
             throw error;
           }
           return null;
@@ -81,72 +83,15 @@ export const authOptions: NextAuthOptions = {
         ]
       : []),
   ],
+  // ZMIANA: Używamy JWT dla credentials provider
   session: {
-    strategy: "database",
-    maxAge: 30 * 24 * 60 * 60, // 30 days if remember me is checked
+    strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 days
   },
   pages: {
     signIn: "/login",
     error: "/login",
   },
-  cookies: {
-    sessionToken: {
-      name: `next-auth.session-token`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    callbackUrl: {
-      name: `next-auth.callback-url`,
-      options: {
-        sameSite: "lax",
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    csrfToken: {
-      name: `next-auth.csrf-token`,
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-    pkceCodeVerifier: {
-      name: "next-auth.pkce.code_verifier",
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-        maxAge: 900,
-      },
-    },
-    state: {
-      name: "next-auth.state",
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-        maxAge: 900,
-      },
-    },
-    nonce: {
-      name: "next-auth.nonce",
-      options: {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-      },
-    },
-  },
-  useSecureCookies: process.env.NODE_ENV === "production",
   callbacks: {
     async signIn({ user, account, profile }) {
       console.log("🔐 signIn callback:", {
@@ -157,41 +102,98 @@ export const authOptions: NextAuthOptions = {
 
       if (account?.provider === "google") {
         console.log("✅ Zezwalam na logowanie przez Google dla:", user.email);
+        // Sprawdź czy użytkownik istnieje, jeśli nie - utwórz
+        const existingUser = await prisma.user.findUnique({
+          where: { email: user.email! },
+        });
+
+        if (!existingUser) {
+          await prisma.user.create({
+            data: {
+              email: user.email!,
+              name: user.name,
+              isVerified: true, // Google users są zweryfikowani
+              role: "USER",
+            },
+          });
+        }
       }
       return true;
     },
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger }) {
+      console.log("🎫 JWT callback:", {
+        trigger,
+        hasUser: !!user,
+        email: token.email,
+      });
+
+      // Przy pierwszym logowaniu
       if (user) {
         token.id = user.id;
         token.role = user.role;
-      } else if (token.email) {
-        // Zawsze odświeżaj rolę z bazy dla każdego requestu
+        console.log("✅ Token utworzony z user:", {
+          id: user.id,
+          role: user.role,
+        });
+      }
+      // Przy każdym kolejnym request - odśwież dane
+      else if (token.email) {
         const dbUser = await prisma.user.findUnique({
           where: { email: token.email },
-          select: { id: true, role: true },
+          select: { id: true, role: true, isVerified: true },
         });
+
         if (dbUser) {
           token.id = dbUser.id;
           token.role = dbUser.role;
+          console.log("✅ Token odświeżony z bazy:", {
+            id: dbUser.id,
+            role: dbUser.role,
+          });
         }
       }
+
       return token;
     },
     async session({ session, token }) {
-      if (session.user) {
+      console.log("📦 Session callback:", {
+        email: session.user?.email,
+        tokenId: token.id,
+        tokenRole: token.role,
+      });
+
+      if (session.user && token) {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
+        console.log("✅ Session utworzona:", session.user);
       }
+
       return session;
     },
     async redirect({ url, baseUrl }) {
+      console.log("🔄 Redirect callback:", { url, baseUrl });
+
       // Pozwól na redirecty tylko w obrębie naszej domeny
-      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      if (url.startsWith("/")) {
+        const redirectUrl = `${baseUrl}${url}`;
+        console.log("✅ Redirect na:", redirectUrl);
+        return redirectUrl;
+      }
+
       // Jeśli zewnętrzny URL, sprawdź czy jest bezpieczny
-      if (new URL(url).origin === baseUrl) return url;
+      try {
+        if (new URL(url).origin === baseUrl) {
+          console.log("✅ Redirect na:", url);
+          return url;
+        }
+      } catch (e) {
+        console.log("❌ Błędny URL:", url);
+      }
+
+      console.log("✅ Domyślny redirect na:", baseUrl);
       return baseUrl;
     },
   },
-  debug: process.env.NODE_ENV === "development",
+  debug: true, // WŁĄCZAMY DEBUG dla lepszego logowania
   secret: process.env.NEXTAUTH_SECRET,
 };
