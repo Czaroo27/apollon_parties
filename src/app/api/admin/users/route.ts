@@ -161,6 +161,34 @@ export async function POST(request: Request) {
           message: `Przyznano ${validatedTicket.quantity} darmowych biletów`,
         });
 
+      case "edit":
+        const editSchema = z.object({
+          name: z.string().min(1).max(100).optional(),
+          email: z.string().email().optional(),
+          phone: z.string().optional(),
+        });
+        const validatedEdit = editSchema.parse(data);
+
+        // Sprawdź czy email nie jest już zajęty (jeśli zmieniany)
+        if (validatedEdit.email) {
+          const existingUser = await prisma.user.findUnique({
+            where: { email: validatedEdit.email },
+          });
+          if (existingUser && existingUser.id !== userId) {
+            return NextResponse.json(
+              { error: "Ten adres email jest już zajęty" },
+              { status: 400 },
+            );
+          }
+        }
+
+        await prisma.user.update({
+          where: { id: userId },
+          data: validatedEdit,
+        });
+
+        return NextResponse.json({ message: "Dane użytkownika zaktualizowane" });
+
       default:
         return NextResponse.json({ error: "Nieznana akcja" }, { status: 400 });
     }

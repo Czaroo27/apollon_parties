@@ -36,6 +36,11 @@ export const UsersManager = () => {
   const [showModal, setShowModal] = useState(false);
   const [modalAction, setModalAction] = useState<string>("");
   const [ticketData, setTicketData] = useState({ eventId: "", quantity: 1 });
+  const [editData, setEditData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+  });
 
   useEffect(() => {
     fetchUsers();
@@ -96,6 +101,14 @@ export const UsersManager = () => {
     setSelectedUser(user);
     setModalAction(action);
     setShowModal(true);
+
+    if (action === "edit") {
+      setEditData({
+        name: user.name || "",
+        email: user.email,
+        phone: user.phone || "",
+      });
+    }
   };
 
   if (loading) {
@@ -254,6 +267,27 @@ export const UsersManager = () => {
                 </td>
                 <td className='py-4 px-4'>
                   <div className='flex items-center justify-end gap-2'>
+                    {/* Edit User */}
+                    <button
+                      onClick={() => openModal(user, "edit")}
+                      className='p-2 hover:bg-purple-500/20 text-purple-400 rounded transition-colors'
+                      title='Edytuj dane użytkownika'
+                    >
+                      <svg
+                        className='w-5 h-5'
+                        fill='none'
+                        viewBox='0 0 24 24'
+                        stroke='currentColor'
+                      >
+                        <path
+                          strokeLinecap='round'
+                          strokeLinejoin='round'
+                          strokeWidth={2}
+                          d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'
+                        />
+                      </svg>
+                    </button>
+
                     {/* Give Free Ticket */}
                     <button
                       onClick={() => openModal(user, "giveFreeTicket")}
@@ -380,6 +414,7 @@ export const UsersManager = () => {
             <h3 className='text-xl font-bold text-white'>
               {modalAction === "giveFreeTicket" && "Przyznaj darmowy bilet"}
               {modalAction === "changeRole" && "Zmień rolę użytkownika"}
+              {modalAction === "edit" && "Edytuj dane użytkownika"}
               {modalAction === "block" && "Zablokuj użytkownika"}
               {modalAction === "delete" && "Usuń użytkownika"}
             </h3>
@@ -461,6 +496,47 @@ export const UsersManager = () => {
               </div>
             )}
 
+            {modalAction === "edit" && (
+              <div className='space-y-4'>
+                <div>
+                  <label className='block text-white/80 mb-2'>Imię i nazwisko</label>
+                  <input
+                    type='text'
+                    value={editData.name}
+                    onChange={(e) =>
+                      setEditData({ ...editData, name: e.target.value })
+                    }
+                    className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/30 focus:outline-none focus:border-white/30'
+                    placeholder='Wpisz imię i nazwisko'
+                  />
+                </div>
+                <div>
+                  <label className='block text-white/80 mb-2'>Adres email</label>
+                  <input
+                    type='email'
+                    value={editData.email}
+                    onChange={(e) =>
+                      setEditData({ ...editData, email: e.target.value })
+                    }
+                    className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/30 focus:outline-none focus:border-white/30'
+                    placeholder='Wpisz adres email'
+                  />
+                </div>
+                <div>
+                  <label className='block text-white/80 mb-2'>Numer telefonu</label>
+                  <input
+                    type='tel'
+                    value={editData.phone}
+                    onChange={(e) =>
+                      setEditData({ ...editData, phone: e.target.value })
+                    }
+                    className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/30 focus:outline-none focus:border-white/30'
+                    placeholder='Wpisz numer telefonu'
+                  />
+                </div>
+              </div>
+            )}
+
             {modalAction === "block" && (
               <div className='text-red-400'>
                 Czy na pewno chcesz zablokować tego użytkownika? Nie będzie mógł
@@ -481,6 +557,7 @@ export const UsersManager = () => {
                 onClick={() => {
                   setShowModal(false);
                   setSelectedUser(null);
+                  setEditData({ name: "", email: "", phone: "" });
                 }}
                 className='flex-1 px-4 py-2 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-colors'
               >
@@ -495,6 +572,14 @@ export const UsersManager = () => {
                   className='flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                 >
                   Przyznaj
+                </button>
+              )}
+              {modalAction === "edit" && (
+                <button
+                  onClick={() => performAction("edit", selectedUser.id, editData)}
+                  className='flex-1 px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors'
+                >
+                  Zapisz zmiany
                 </button>
               )}
               {modalAction === "block" && (
