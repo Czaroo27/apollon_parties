@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     // Utwórz sesję płatności Stripe
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: "payment",
-      payment_method_types: ["card", "blik", "p24"],
+      payment_method_types: ["card", "blik"],
       line_items: [
         {
           price_data: {
