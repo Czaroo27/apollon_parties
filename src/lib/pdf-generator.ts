@@ -18,17 +18,19 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
     try {
       console.log("📄 Generating PDF for ticket:", ticket.id);
       
-      // Generate QR code as data URL
+      // Generate QR code as buffer (nie data URL!)
       console.log("📄 Generating QR code...");
-      const qrCodeDataUrl = await QRCode.toDataURL(ticket.qrCode, {
-        width: 250,
-        margin: 1,
+      const qrCodeBuffer = await QRCode.toBuffer(ticket.qrCode, {
+        type: 'png',
+        width: 300,
+        margin: 2,
         color: {
           dark: "#000000",
           light: "#FFFFFF",
         },
+        errorCorrectionLevel: 'H',
       });
-      console.log("✅ QR code generated");
+      console.log("✅ QR code generated, size:", qrCodeBuffer.length, "bytes");
 
       // Create PDF document
       console.log("📄 Creating PDF document...");
@@ -82,13 +84,19 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
       doc.moveDown(2);
 
       // QR Code
-      const qrX = (doc.page.width - 250) / 2;
-      doc.image(qrCodeDataUrl, qrX, doc.y, {
-        width: 250,
-        height: 250,
+      const qrSize = 280;
+      const qrX = (doc.page.width - qrSize) / 2;
+      const qrY = doc.y;
+      
+      console.log("📄 Adding QR code to PDF at position:", qrX, qrY);
+      doc.image(qrCodeBuffer, qrX, qrY, {
+        width: qrSize,
+        height: qrSize,
+        align: 'center',
       });
 
-      doc.moveDown(18);
+      // Przesuń kursor poniżej QR kodu
+      doc.y = qrY + qrSize + 30;
 
       // Event details
       const eventDate = new Date(ticket.eventDate);

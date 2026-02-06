@@ -279,9 +279,10 @@ export function getTicketPurchaseEmailTemplate(
   eventLocation: string,
 ): string {
   const formattedDate = eventDate.toLocaleDateString("pl-PL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
   });
   const formattedTime = eventDate.toLocaleTimeString("pl-PL", {
     hour: "2-digit",
@@ -294,103 +295,125 @@ export function getTicketPurchaseEmailTemplate(
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Potwierdzenie zakupu - Apollon Parties</title>
+        <title>Zamówienie potwierdzone - Apollon Parties</title>
       </head>
       <body style="margin: 0; padding: 0; background-color: #000000; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;">
         <table role="presentation" style="width: 100%; border-collapse: collapse; background-color: #000000;" cellpadding="0" cellspacing="0">
           <tr>
             <td align="center" style="padding: 40px 20px;">
               
-              <table role="presentation" style="max-width: 600px; width: 100%; border-collapse: collapse; background: linear-gradient(135deg, #0a0a0a 0%, #000000 100%); border: 1px solid #1a1a1a; border-radius: 16px; overflow: hidden;" cellpadding="0" cellspacing="0">
+              <table role="presentation" style="max-width: 600px; width: 100%; border-collapse: collapse; background: #000000; border: 1px solid #333333;" cellpadding="0" cellspacing="0">
                 
                 <!-- Header -->
                 <tr>
-                  <td style="padding: 48px 40px 32px; text-align: center; background: linear-gradient(180deg, #1a1a1a 0%, transparent 100%);">
-                    <img src="${process.env.NEXTAUTH_URL}/A_digital_vector_graphic_features_a_monogram_logo_.png" alt="Apollon Parties" style="width: 120px; height: auto; display: block; margin: 0 auto;" />
-                  </td>
-                </tr>
-
-                <!-- Decorative Line -->
-                <tr>
-                  <td style="padding: 0 40px;">
-                    <div style="height: 1px; background: linear-gradient(90deg, transparent 0%, #ffffff 50%, transparent 100%); opacity: 0.15;"></div>
-                  </td>
-                </tr>
-
-                <!-- Content -->
-                <tr>
-                  <td style="padding: 48px 40px;">
-                    <h1 style="margin: 0 0 24px; font-size: 28px; font-weight: 300; color: #ffffff; text-align: center; letter-spacing: 2px;">
-                      DZIĘKUJEMY ZA ZAKUP!
+                  <td style="padding: 40px 40px 20px; text-align: center; border-bottom: 1px solid #222222;">
+                    <h1 style="margin: 0; font-size: 28px; font-weight: 300; color: #ffffff; letter-spacing: 2px;">
+                      ZAMÓWIENIE POTWIERDZONE
                     </h1>
-                    
-                    <p style="margin: 0 0 32px; font-size: 15px; line-height: 1.6; color: #999999; text-align: center;">
-                      Twoje bilety są gotowe. Znajdziesz je w załącznikach tego emaila.
-                    </p>
-
-                    <!-- Event Details Box -->
-                    <div style="background: #0a0a0a; border: 1px solid #1a1a1a; border-radius: 12px; padding: 32px; margin-bottom: 32px;">
-                      <h2 style="margin: 0 0 24px; font-size: 20px; font-weight: 400; color: #ffffff; text-align: center;">
-                        ${eventTitle}
-                      </h2>
-                      
-                      <table role="presentation" style="width: 100%; border-collapse: collapse;" cellpadding="0" cellspacing="0">
-                        <tr>
-                          <td style="padding: 12px 0; border-bottom: 1px solid #1a1a1a;">
-                            <span style="font-size: 14px; color: #666666;">Data:</span>
-                          </td>
-                          <td style="padding: 12px 0; border-bottom: 1px solid #1a1a1a; text-align: right;">
-                            <span style="font-size: 14px; color: #ffffff;">${formattedDate} ${formattedTime}</span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="padding: 12px 0; border-bottom: 1px solid #1a1a1a;">
-                            <span style="font-size: 14px; color: #666666;">Miejsce:</span>
-                          </td>
-                          <td style="padding: 12px 0; border-bottom: 1px solid #1a1a1a; text-align: right;">
-                            <span style="font-size: 14px; color: #ffffff;">${eventLocation}</span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="padding: 12px 0; border-bottom: 1px solid #1a1a1a;">
-                            <span style="font-size: 14px; color: #666666;">Liczba biletów:</span>
-                          </td>
-                          <td style="padding: 12px 0; border-bottom: 1px solid #1a1a1a; text-align: right;">
-                            <span style="font-size: 14px; color: #ffffff;">${ticketCount}</span>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td style="padding: 12px 0;">
-                            <span style="font-size: 16px; font-weight: 500; color: #ffffff;">Łączna kwota:</span>
-                          </td>
-                          <td style="padding: 12px 0; text-align: right;">
-                            <span style="font-size: 16px; font-weight: 500; color: #ffffff;">${totalPrice} PLN</span>
-                          </td>
-                        </tr>
-                      </table>
-                    </div>
-
-                    <!-- Important Info -->
-                    <div style="background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%); border: 1px solid #2a2a2a; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
-                      <p style="margin: 0 0 16px; font-size: 14px; color: #ffffff; font-weight: 500;">
-                        ℹ️ Ważne informacje:
-                      </p>
-                      <ul style="margin: 0; padding: 0 0 0 20px; color: #999999; font-size: 13px; line-height: 1.8;">
-                        <li>Bilety znajdują się w załącznikach PDF</li>
-                        <li>Każdy bilet zawiera unikalny kod QR</li>
-                        <li>Pokaż bilety przy wejściu na wydarzenie</li>
-                        <li>Możesz wydrukować bilety lub pokazać je na telefonie</li>
-                      </ul>
-                    </div>
-
-                    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #666666; text-align: center;">
-                      Widzimy się na evencie!<br>
-                      Zespół Apollon Parties
-                    </p>
                   </td>
                 </tr>
 
-                <!-- Footer -->
+                <!-- Main Content -->
+                <tr>
+                  <td style="padding: 40px;">
+                    
+                    <!-- Success Message -->
+                    <table role="presentation" style="width: 100%; border-collapse: collapse; margin-bottom: 30px;" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="text-align: center; padding: 20px; background: #0a0a0a; border: 1px solid #1a1a1a;">
+                          <div style="font-size: 48px; margin-bottom: 10px;">✓</div>
+                          <p style="margin: 0; font-size: 18px; color: #4ade80; font-weight: 500;">
+                            Płatność zakończona pomyślnie
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <p style="margin: 0 0 30px; font-size: 16px; line-height: 1.6; color: #cccccc; text-align: center;">
+                      Dziękujemy za zakup! Twoje bilety znajdują się w załącznikach tego emaila.
+                    </p>
+
+                    <!-- Event Details -->
+                    <table role="presentation" style="width: 100%; border-collapse: collapse; background: #0a0a0a; border: 1px solid #222222; margin-bottom: 30px;" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="padding: 30px;">
+                          <h2 style="margin: 0 0 20px; font-size: 22px; font-weight: 400; color: #ffffff;">
+                            ${eventTitle}
+                          </h2>
+                      
+                          <table role="presentation" style="width: 100%; border-collapse: collapse;" cellpadding="0" cellspacing="0">
+                            <tr>
+                              <td style="padding: 8px 0; color: #888888; font-size: 14px;">
+                                📅 Data:
+                              </td>
+                              <td style="padding: 8px 0; color: #ffffff; font-size: 14px; text-align: right;">
+                                ${formattedDate}, ${formattedTime}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding: 8px 0; color: #888888; font-size: 14px;">
+                                📍 Miejsce:
+                              </td>
+                              <td style="padding: 8px 0; color: #ffffff; font-size: 14px; text-align: right;">
+                                ${eventLocation}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td style="padding: 8px 0; color: #888888; font-size: 14px;">
+                                🎫 Liczba biletów:
+                              </td>
+                              <td style="padding: 8px 0; color: #ffffff; font-size: 14px; text-align: right;">
+                                ${ticketCount}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td colspan="2" style="padding: 15px 0 10px; border-top: 1px solid #222222;">
+                                <table role="presentation" style="width: 100%;" cellpadding="0" cellspacing="0">
+                                  <tr>
+                                    <td style="color: #ffffff; font-size: 18px; font-weight: 500;">
+                                      Łączna kwota:
+                                    </td>
+                                    <td style="color: #ffffff; font-size: 24px; font-weight: 600; text-align: right;">
+                                      ${totalPrice} PLN
+                                    </td>
+                                  </tr>
+                                </table>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Info Box -->
+                    <table role="presentation" style="width: 100%; border-collapse: collapse; background: #0a0a0a; border: 1px solid #222222; margin-bottom: 30px;" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="padding: 25px;">
+                          <p style="margin: 0 0 15px; font-size: 15px; color: #ffffff; font-weight: 500;">
+                            ℹ️ Ważne informacje:
+                          </p>
+                          <ul style="margin: 0; padding: 0 0 0 20px; color: #aaaaaa; font-size: 14px; line-height: 1.8;">
+                            <li>Bilety w załącznikach PDF</li>
+                            <li>Pokaż kod QR przy wejściu</li>
+                            <li>Bilety dostępne też w panelu na stronie</li>
+                          </ul>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Footer -->
+                    <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #888888; text-align: center;">
+                      Do zobaczenia na wydarzeniu! 🎉<br>
+                      <strong style="color: #ffffff;">Apollon Parties</strong>
+                    </p>
+
+                  </td>
+                </tr>
+
+              </table>
+
+            </td>
+          </tr>
         </table>
       </body>
     </html>
