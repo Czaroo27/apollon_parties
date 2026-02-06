@@ -35,7 +35,7 @@ export const RegisterForm = () => {
   }, [resendTimer]);
 
   const handleGoogleSignIn = () => {
-    signIn("google", { callbackUrl: "/dashboard" });
+    signIn("google");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

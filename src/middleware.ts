@@ -6,26 +6,33 @@ export default withAuth(
     const token = req.nextauth.token;
     const pathname = req.nextUrl.pathname;
 
+    console.log("🔍 Middleware:", { pathname, hasToken: !!token, role: token?.role });
+
     // Pozwól na dostęp do /register dla niezalogowanych
     if (pathname === "/register" && !token) {
+      console.log("✅ Pozwalam na /register");
       return NextResponse.next();
     }
 
     // Jeśli użytkownik jest zalogowany i próbuje wejść na /login lub /register
     if (token && (pathname === "/login" || pathname === "/register")) {
+      console.log("🔄 Redirect z /login na /dashboard");
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
 
     // Jeśli ktoś próbuje wejść na /admin i nie jest adminem
     if (pathname.startsWith("/admin")) {
       if (!token) {
+        console.log("❌ Brak tokenu, redirect na /login");
         return NextResponse.redirect(new URL("/login", req.url));
       }
       if (token.role !== "ADMIN") {
+        console.log("❌ Nie admin, redirect na /dashboard");
         return NextResponse.redirect(new URL("/dashboard", req.url));
       }
     }
 
+    console.log("✅ Pozwalam na:", pathname);
     return NextResponse.next();
   },
   {

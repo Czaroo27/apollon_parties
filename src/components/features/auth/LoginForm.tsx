@@ -268,7 +268,7 @@ export const LoginForm = () => {
   };
 
   const handleGoogleSignIn = () => {
-    signIn("google", { callbackUrl: "/dashboard" });
+    signIn("google");
   };
 
   // Jeśli pokazujemy formularz resetowania hasła

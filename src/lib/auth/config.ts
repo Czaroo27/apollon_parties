@@ -82,7 +82,7 @@ export const authOptions: NextAuthOptions = {
       : []),
   ],
   session: {
-    strategy: "jwt",
+    strategy: "database",
     maxAge: 30 * 24 * 60 * 60, // 30 days if remember me is checked
   },
   pages: {
