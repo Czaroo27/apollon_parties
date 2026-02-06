@@ -9,6 +9,7 @@ interface Event {
   description: string;
   date: string;
   location: string;
+  image?: string;
   capacity: number;
   price: number;
   status: string;
@@ -25,6 +26,8 @@ export default function AdminEventsPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -37,12 +40,23 @@ export default function AdminEventsPage() {
     imageUrl: "",
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetchEvents();
   }, []);
+
+  // Cleanup image preview URL on unmount
+  useEffect(() => {
+    return () => {
+      if (imagePreview && imagePreview.startsWith("blob:")) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   const fetchEvents = async () => {
     try {
@@ -72,11 +86,14 @@ export default function AdminEventsPage() {
       imageUrl: "",
     });
     setImageFile(null);
+    setImagePreview(null);
+    setUploadError(null);
     setShowForm(true);
   };
 
   const openEditForm = (event: Event) => {
     setEditingEvent(event);
+    const imgUrl = event.image || "";
     setFormData({
       title: event.title,
       description: event.description,
@@ -86,9 +103,11 @@ export default function AdminEventsPage() {
       price: event.price.toString(),
       goldLogesAvailable: event.goldLogesAvailable.toString(),
       diamondLogesAvailable: event.diamondLogesAvailable.toString(),
-      imageUrl: (event as any).image || "",
+      imageUrl: imgUrl,
     });
     setImageFile(null);
+    setImagePreview(imgUrl || null);
+    setUploadError(null);
     setShowForm(true);
   };
 
@@ -96,14 +115,9 @@ export default function AdminEventsPage() {
     try {
       const response = await fetch(`/api/events/${eventId}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          salesEnabled: !currentStatus,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ salesEnabled: !currentStatus }),
       });
-
       if (response.ok) {
         await fetchEvents();
       }
@@ -112,21 +126,73 @@ export default function AdminEventsPage() {
     }
   };
 
+  const deleteEvent = async (eventId: string) => {
+    setDeleting(true);
+    try {
+      const response = await fetch(`/api/events/${eventId}`, {
+        method: "DELETE",
+      });
+      if (response.ok) {
+        setDeleteConfirm(null);
+        await fetchEvents();
+      } else {
+        const data = await response.json();
+        alert(data.error || "Nie udało się usunąć wydarzenia");
+      }
+    } catch (error) {
+      console.error("Error deleting event:", error);
+      alert("Błąd podczas usuwania wydarzenia");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleImageFileChange = (file: File) => {
+    // Validate size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError("Plik jest za duży (max 10MB)");
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Plik musi być obrazem (JPG, PNG, WebP)");
+      return;
+    }
+    setUploadError(null);
+    setImageFile(file);
+    setFormData((prev) => ({ ...prev, imageUrl: "" }));
+    // Create preview
+    if (imagePreview && imagePreview.startsWith("blob:")) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setImagePreview(URL.createObjectURL(file));
+  };
+
   const handleImageUpload = async (file: File): Promise<string> => {
-    const formData = new FormData();
-    formData.append("file", file);
+    const fd = new FormData();
+    fd.append("file", file);
 
     const response = await fetch("/api/upload", {
       method: "POST",
-      body: formData,
+      body: fd,
     });
 
     if (!response.ok) {
-      throw new Error("Upload failed");
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `Upload failed (${response.status})`);
     }
 
     const data = await response.json();
     return data.url;
+  };
+
+  const clearImage = () => {
+    if (imagePreview && imagePreview.startsWith("blob:")) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setFormData((prev) => ({ ...prev, imageUrl: "" }));
+    setImageFile(null);
+    setImagePreview(null);
+    setUploadError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -136,14 +202,13 @@ export default function AdminEventsPage() {
     try {
       let imageUrl = formData.imageUrl;
 
-      // Upload image file if selected
       if (imageFile) {
         setUploadingImage(true);
         try {
           imageUrl = await handleImageUpload(imageFile);
-        } catch (error) {
+        } catch (error: any) {
           console.error("Image upload failed:", error);
-          alert("Nie udało się załadować zdjęcia");
+          setUploadError(error.message || "Nie udało się załadować zdjęcia");
           setSubmitting(false);
           setUploadingImage(false);
           return;
@@ -158,9 +223,7 @@ export default function AdminEventsPage() {
 
       const response = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: formData.title,
           description: formData.description,
@@ -177,6 +240,7 @@ export default function AdminEventsPage() {
       if (response.ok) {
         setShowForm(false);
         setEditingEvent(null);
+        clearImage();
         setFormData({
           title: "",
           description: "",
@@ -188,10 +252,10 @@ export default function AdminEventsPage() {
           diamondLogesAvailable: "",
           imageUrl: "",
         });
-        setImageFile(null);
         await fetchEvents();
       } else {
-        console.error("Failed to save event");
+        const data = await response.json().catch(() => ({}));
+        alert(data.error || "Nie udało się zapisać wydarzenia");
       }
     } catch (error) {
       console.error("Error saving event:", error);
@@ -231,6 +295,43 @@ export default function AdminEventsPage() {
         </div>
       </div>
 
+      {/* Delete Confirmation Modal */}
+      {deleteConfirm && (
+        <div className='fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-6'>
+          <div className='bg-black border border-red-500/30 max-w-md w-full p-8'>
+            <h3
+              className='text-2xl font-light text-white mb-4'
+              style={{ fontFamily: "Georgia, serif" }}
+            >
+              Usuń wydarzenie
+            </h3>
+            <p className='text-white/60 font-light mb-2'>
+              Czy na pewno chcesz usunąć to wydarzenie?
+            </p>
+            <p className='text-red-400 text-sm mb-6'>
+              UWAGA: Zostaną usunięte również wszystkie bilety, rezerwacje lóż i
+              powiązane dane. Tej operacji nie można cofnąć.
+            </p>
+            <div className='flex gap-3'>
+              <button
+                onClick={() => deleteEvent(deleteConfirm)}
+                disabled={deleting}
+                className='flex-1 bg-red-600 text-white py-3 font-light hover:bg-red-700 transition-colors disabled:opacity-50'
+              >
+                {deleting ? "Usuwanie..." : "Tak, usuń wydarzenie"}
+              </button>
+              <button
+                onClick={() => setDeleteConfirm(null)}
+                disabled={deleting}
+                className='px-6 py-3 border border-white/20 text-white/60 hover:text-white hover:border-white/40 font-light transition-colors'
+              >
+                Anuluj
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Add/Edit Event Form */}
       {showForm && (
         <div className='fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-6'>
@@ -247,6 +348,7 @@ export default function AdminEventsPage() {
                   onClick={() => {
                     setShowForm(false);
                     setEditingEvent(null);
+                    clearImage();
                   }}
                   className='text-white/60 hover:text-white transition-colors'
                 >
@@ -305,80 +407,82 @@ export default function AdminEventsPage() {
                     Zdjęcie wydarzenia
                   </label>
                   <div className='space-y-3'>
-                    {/* URL Input */}
+                    {/* File Upload - Primary */}
                     <div>
-                      <input
-                        type='text'
-                        placeholder='https://przykład.com/zdjecie.jpg'
-                        value={formData.imageUrl}
-                        onChange={(e) =>
-                          setFormData({ ...formData, imageUrl: e.target.value })
-                        }
-                        disabled={!!imageFile}
-                        className='w-full bg-black border border-white/20 text-white px-4 py-3 font-light focus:outline-none focus:border-white/40 disabled:opacity-50'
-                      />
-                      <p className='text-white/40 text-xs mt-1'>
-                        Wklej link do zdjęcia
-                      </p>
+                      <label className='block w-full cursor-pointer'>
+                        <div className='w-full bg-black border border-dashed border-white/30 hover:border-white/50 text-white/60 hover:text-white px-4 py-6 font-light text-center transition-colors'>
+                          <svg
+                            className='w-8 h-8 mx-auto mb-2 opacity-60'
+                            fill='none'
+                            stroke='currentColor'
+                            viewBox='0 0 24 24'
+                          >
+                            <path
+                              strokeLinecap='round'
+                              strokeLinejoin='round'
+                              strokeWidth={1.5}
+                              d='M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'
+                            />
+                          </svg>
+                          {imageFile
+                            ? imageFile.name
+                            : "Kliknij aby wybrać zdjęcie (JPG, PNG, WebP, max 10MB)"}
+                        </div>
+                        <input
+                          type='file'
+                          accept='image/jpeg,image/png,image/webp,image/gif'
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleImageFileChange(file);
+                          }}
+                          className='hidden'
+                        />
+                      </label>
                     </div>
 
                     <div className='flex items-center gap-4'>
                       <div className='h-px flex-1 bg-white/10' />
-                      <span className='text-white/40 text-xs'>LUB</span>
+                      <span className='text-white/40 text-xs'>LUB WKLEJ URL</span>
                       <div className='h-px flex-1 bg-white/10' />
                     </div>
 
-                    {/* File Upload */}
-                    <div>
-                      <input
-                        type='file'
-                        accept='image/*'
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            setImageFile(file);
-                            setFormData({ ...formData, imageUrl: "" });
-                          }
-                        }}
-                        disabled={!!formData.imageUrl}
-                        className='w-full bg-black border border-white/20 text-white px-4 py-3 font-light focus:outline-none focus:border-white/40 disabled:opacity-50 file:mr-4 file:py-2 file:px-4 file:border-0 file:bg-white file:text-black file:font-light file:cursor-pointer'
-                      />
-                      <p className='text-white/40 text-xs mt-1'>
-                        Lub wybierz plik z komputera (JPG, PNG, WebP)
-                      </p>
-                    </div>
+                    {/* URL Input */}
+                    <input
+                      type='text'
+                      placeholder='https://example.com/photo.jpg'
+                      value={formData.imageUrl}
+                      onChange={(e) => {
+                        setFormData({ ...formData, imageUrl: e.target.value });
+                        setImageFile(null);
+                        setImagePreview(e.target.value || null);
+                        setUploadError(null);
+                      }}
+                      disabled={!!imageFile}
+                      className='w-full bg-black border border-white/20 text-white px-4 py-3 font-light focus:outline-none focus:border-white/40 disabled:opacity-50 text-sm'
+                    />
+
+                    {/* Upload Error */}
+                    {uploadError && (
+                      <div className='text-red-400 text-sm bg-red-500/10 border border-red-500/20 px-4 py-2'>
+                        {uploadError}
+                      </div>
+                    )}
 
                     {/* Preview */}
-                    {(formData.imageUrl || imageFile) && (
-                      <div className='mt-4'>
-                        <p className='text-white/60 text-xs mb-2'>Podgląd:</p>
-                        <div className='relative aspect-video w-full max-w-md border border-white/20 overflow-hidden'>
-                          {imageFile ? (
-                            <img
-                              src={URL.createObjectURL(imageFile)}
-                              alt='Preview'
-                              className='w-full h-full object-cover'
-                            />
-                          ) : formData.imageUrl ? (
-                            <img
-                              src={formData.imageUrl}
-                              alt='Preview'
-                              className='w-full h-full object-cover'
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = "";
-                                (e.target as HTMLImageElement).alt =
-                                  "Nie można załadować zdjęcia";
-                              }}
-                            />
-                          ) : null}
+                    {imagePreview && (
+                      <div className='mt-2'>
+                        <div className='relative aspect-video w-full max-w-md border border-white/20 overflow-hidden bg-white/5'>
+                          <img
+                            src={imagePreview}
+                            alt='Podgląd'
+                            className='w-full h-full object-cover'
+                            onError={() => setUploadError("Nie można załadować podglądu zdjęcia")}
+                          />
                         </div>
                         <button
                           type='button'
-                          onClick={() => {
-                            setFormData({ ...formData, imageUrl: "" });
-                            setImageFile(null);
-                          }}
-                          className='text-white/60 hover:text-white text-xs mt-2 transition-colors'
+                          onClick={clearImage}
+                          className='text-red-400 hover:text-red-300 text-xs mt-2 transition-colors'
                         >
                           Usuń zdjęcie
                         </button>
@@ -509,6 +613,7 @@ export default function AdminEventsPage() {
                     onClick={() => {
                       setShowForm(false);
                       setEditingEvent(null);
+                      clearImage();
                     }}
                     className='px-6 py-3 border border-white/20 text-white/60 hover:text-white hover:border-white/40 font-light transition-colors'
                   >
@@ -532,19 +637,32 @@ export default function AdminEventsPage() {
               <div className='flex items-start justify-between mb-4'>
                 <div className='flex-1'>
                   <div className='flex items-center gap-4 mb-2'>
-                    <h3 className='text-2xl font-light text-white'>
-                      {event.title}
-                    </h3>
-                    <div
-                      className={`px-3 py-1 text-xs tracking-wider ${
-                        event.salesEnabled
-                          ? "bg-green-500/20 text-green-400"
-                          : "bg-red-500/20 text-red-400"
-                      }`}
-                    >
-                      {event.salesEnabled
-                        ? "SPRZEDAŻ AKTYWNA"
-                        : "SPRZEDAŻ WYŁĄCZONA"}
+                    {event.image && (
+                      <div className='w-16 h-16 flex-shrink-0 border border-white/10 overflow-hidden'>
+                        <img
+                          src={event.image}
+                          alt={event.title}
+                          className='w-full h-full object-cover'
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <div className='flex items-center gap-3'>
+                        <h3 className='text-2xl font-light text-white'>
+                          {event.title}
+                        </h3>
+                        <div
+                          className={`px-3 py-1 text-xs tracking-wider ${
+                            event.salesEnabled
+                              ? "bg-green-500/20 text-green-400"
+                              : "bg-red-500/20 text-red-400"
+                          }`}
+                        >
+                          {event.salesEnabled
+                            ? "SPRZEDAŻ AKTYWNA"
+                            : "SPRZEDAŻ WYŁĄCZONA"}
+                        </div>
+                      </div>
                     </div>
                   </div>
                   <div className='flex flex-wrap items-center gap-6 text-sm text-white/60'>
@@ -602,7 +720,7 @@ export default function AdminEventsPage() {
                           d='M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z'
                         />
                       </svg>
-                      <span>{event._count?.tickets || 0} biletów</span>
+                      <span>{event._count?.tickets || 0} / {event.capacity} biletów</span>
                     </div>
                     <div className='flex items-center gap-2'>
                       <span>
@@ -621,7 +739,7 @@ export default function AdminEventsPage() {
                 </div>
               </div>
 
-              <div className='flex gap-3 pt-4 border-t border-white/10'>
+              <div className='flex flex-wrap gap-3 pt-4 border-t border-white/10'>
                 <button
                   onClick={(e) => {
                     e.preventDefault();
@@ -650,6 +768,15 @@ export default function AdminEventsPage() {
                 >
                   BILETY
                 </Link>
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setDeleteConfirm(event.id);
+                  }}
+                  className='px-4 py-2 text-sm tracking-wider bg-red-600/20 text-red-400 hover:bg-red-600/30 hover:text-red-300 transition-all ml-auto'
+                >
+                  USUŃ WYDARZENIE
+                </button>
               </div>
             </div>
           </div>

@@ -156,7 +156,7 @@ export async function PUT(
   }
 }
 
-// DELETE - Usuń event
+// DELETE - Usuń event (kaskadowo: bilety, rezerwacje lóż, ulubione)
 export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -178,15 +178,48 @@ export async function DELETE(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    await prisma.event.delete({
+    // Sprawdź czy event istnieje
+    const event = await prisma.event.findUnique({
       where: { id },
+      include: {
+        _count: {
+          select: { tickets: true, logeBookings: true, favorites: true },
+        },
+      },
     });
+
+    if (!event) {
+      return NextResponse.json(
+        { error: "Wydarzenie nie istnieje" },
+        { status: 404 },
+      );
+    }
+
+    // Kaskadowe usuwanie w transakcji (na wypadek gdyby DB cascade nie zadziałało)
+    await prisma.$transaction(async (tx) => {
+      // 1. Usuń TicketEditRequests powiązane z biletami tego eventu
+      await tx.ticketEditRequest.deleteMany({
+        where: { ticket: { eventId: id } },
+      });
+      // 2. Usuń bilety
+      await tx.ticket.deleteMany({ where: { eventId: id } });
+      // 3. Usuń rezerwacje lóż
+      await tx.logeBooking.deleteMany({ where: { eventId: id } });
+      // 4. Usuń ulubione
+      await tx.favorite.deleteMany({ where: { eventId: id } });
+      // 5. Usuń event
+      await tx.event.delete({ where: { id } });
+    });
+
+    console.log(
+      `Event deleted: ${event.title} (${event._count.tickets} tickets, ${event._count.logeBookings} loge bookings removed)`,
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error deleting event:", error);
     return NextResponse.json(
-      { error: "Failed to delete event" },
+      { error: "Nie udało się usunąć wydarzenia" },
       { status: 500 },
     );
   }
