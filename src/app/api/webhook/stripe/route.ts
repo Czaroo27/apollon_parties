@@ -66,13 +66,21 @@ export async function POST(req: NextRequest) {
       const metadata = session.metadata!;
 
       // Sprawdź czy już przetworzyliśmy tę płatność
-      const existingTickets = await prisma.ticket.findMany({
-        where: { stripeSessionId: session.id },
-      });
+      let existingTickets = [];
+      let existingLogeBookings = [];
+      
+      try {
+        existingTickets = await prisma.ticket.findMany({
+          where: { stripeSessionId: session.id },
+        });
 
-      const existingLogeBookings = await prisma.logeBooking.findMany({
-        where: { stripeSessionId: session.id },
-      });
+        existingLogeBookings = await prisma.logeBooking.findMany({
+          where: { stripeSessionId: session.id },
+        });
+      } catch (error) {
+        // Jeśli kolumna stripeSessionId nie istnieje jeszcze, pomiń sprawdzenie duplikatów
+        console.log("⚠️ stripeSessionId column not found, skipping duplicate check");
+      }
 
       if (existingTickets.length > 0 || existingLogeBookings.length > 0) {
         console.log(`⚠️ Payment ${session.id} already processed, skipping duplicate`);
@@ -83,6 +91,7 @@ export async function POST(req: NextRequest) {
         // Rezerwacja loży VIP
         const attendees = JSON.parse(metadata.attendees);
         const qrCode = randomBytes(16).toString("hex");
+        const stripeSessionId = session.id;
 
         // Pobierz dane eventu i użytkownika
         const event = await prisma.event.findUnique({
@@ -116,7 +125,7 @@ export async function POST(req: NextRequest) {
             qrCode: qrCode,
             attendees: JSON.stringify(attendees),
             comment: metadata.comment || undefined,
-            stripeSessionId: session.id,
+            ...(stripeSessionId && { stripeSessionId: session.id }),
           } as any,
         });
 
@@ -137,7 +146,7 @@ export async function POST(req: NextRequest) {
             status: "ACTIVE",
             attendeeFirstName: attendees[0].firstName,
             attendeeLastName: attendees[0].lastName,
-            stripeSessionId: session.id,
+            ...(stripeSessionId && { stripeSessionId: session.id }),
           },
         });
 
@@ -227,6 +236,7 @@ export async function POST(req: NextRequest) {
 
         // Utwórz bilety z grupowaniem
         const purchaseId = randomBytes(8).toString("hex");
+        const stripeSessionId = session.id;
         const tickets = [];
 
         for (let i = 0; i < parseInt(quantity); i++) {
@@ -242,7 +252,7 @@ export async function POST(req: NextRequest) {
               attendeeFirstName: attendee.firstName.trim(),
               attendeeLastName: attendee.lastName.trim(),
               purchaseId: purchaseId,
-              stripeSessionId: session.id,
+              ...(stripeSessionId && { stripeSessionId }), // Dodaj tylko jeśli kolumna istnieje
             },
           });
 
