@@ -4,7 +4,6 @@ import { authOptions } from "@/lib/auth/config";
 import { stripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
-import { generateTicketPDF, getTicketFileName } from "@/lib/pdf-generator";
 import { sendEmail, getTicketPurchaseEmailTemplate } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
@@ -43,14 +42,13 @@ export async function POST(req: NextRequest) {
 
     const metadata = stripeSession.metadata!;
 
-    // Sprawdź czy bilety już istnieją (żeby nie tworzyć duplikatów)
     if (metadata.type === "loge") {
       const existingBooking = await prisma.logeBooking.findFirst({
         where: {
           userId: metadata.userId,
           eventId: metadata.eventId,
           createdAt: {
-            gte: new Date(Date.now() - 10 * 60 * 1000), // ostatnie 10 minut
+            gte: new Date(Date.now() - 10 * 60 * 1000),
           },
         },
       });
@@ -63,18 +61,12 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      // Utwórz rezerwację loży
       const attendees = JSON.parse(metadata.attendees);
       const qrCode = randomBytes(16).toString("hex");
 
       const event = await prisma.event.findUnique({
         where: { id: metadata.eventId },
-        select: {
-          title: true,
-          date: true,
-          location: true,
-          price: true,
-        },
+        select: { title: true, date: true, location: true, price: true },
       });
 
       const user = await prisma.user.findUnique({
@@ -97,18 +89,17 @@ export async function POST(req: NextRequest) {
           qrCode: qrCode,
           attendees: JSON.stringify(attendees),
           comment: metadata.comment || undefined,
+          stripeSessionId: stripeSession.id,
         } as any,
       });
 
-      // Dodaj punkty VIP
       await prisma.user.update({
         where: { id: metadata.userId },
         data: { vipPoints: { increment: 15 } },
       });
 
-      // Utwórz bilet VIP
       const ticketQrCode = randomBytes(16).toString("hex");
-      const vipTicket = await prisma.ticket.create({
+      await prisma.ticket.create({
         data: {
           userId: metadata.userId,
           eventId: metadata.eventId,
@@ -117,10 +108,10 @@ export async function POST(req: NextRequest) {
           status: "ACTIVE",
           attendeeFirstName: attendees[0].firstName,
           attendeeLastName: attendees[0].lastName,
+          stripeSessionId: stripeSession.id,
         },
       });
 
-      // Zmniejsz dostępność
       if (metadata.logeType === "GOLD") {
         await prisma.event.update({
           where: { id: metadata.eventId },
@@ -135,52 +126,30 @@ export async function POST(req: NextRequest) {
 
       console.log(`✅ Created loge booking for event ${metadata.eventId}`);
 
-      // Generuj i wyślij PDF
-      const pdfBuffer = await generateTicketPDF({
-        id: vipTicket.id,
-        qrCode: vipTicket.qrCode,
-        eventTitle: event.title,
-        eventDate: event.date,
-        eventLocation: event.location,
-        eventPrice: metadata.totalPrice.toString(),
-        attendeeFirstName: attendees[0].firstName,
-        attendeeLastName: attendees[0].lastName,
-        logeType: metadata.logeType as "GOLD" | "DIAMOND",
-      });
+      try {
+        const emailHtml = getTicketPurchaseEmailTemplate({
+          eventTitle: event.title,
+          ticketCount: 1,
+          totalPrice: metadata.totalPrice,
+          eventDate: event.date,
+          eventLocation: event.location,
+          attendees: attendees,
+          logeType: metadata.logeType,
+        });
 
-      const filename = getTicketFileName(
-        event.title,
-        attendees[0].firstName,
-        attendees[0].lastName,
-      );
-
-      const emailHtml = getTicketPurchaseEmailTemplate(
-        event.title,
-        1,
-        metadata.totalPrice,
-        event.date,
-        event.location,
-      );
-
-      await sendEmail({
-        to: user.email!,
-        subject: `Rezerwacja loży ${metadata.logeType} - ${event.title}`,
-        html: emailHtml,
-        attachments: [
-          {
-            filename,
-            content: pdfBuffer,
-            contentType: "application/pdf",
-          },
-        ],
-      });
-
-      console.log(`📧 Sent VIP loge confirmation email to ${user.email}`);
+        await sendEmail({
+          to: user.email!,
+          subject: `Potwierdzenie zakupu - Loza ${metadata.logeType} - ${event.title}`,
+          html: emailHtml,
+        });
+        console.log(`📧 Sent VIP loge email to ${user.email}`);
+      } catch (emailError) {
+        console.error("❌ Email failed:", emailError);
+      }
     } else {
       // Standardowe bilety
       const { userId, eventId, quantity, attendees } = metadata;
 
-      // Sprawdź czy bilety już istnieją
       const existingTickets = await prisma.ticket.findMany({
         where: {
           userId: userId,
@@ -201,12 +170,7 @@ export async function POST(req: NextRequest) {
 
       const event = await prisma.event.findUnique({
         where: { id: eventId },
-        select: {
-          title: true,
-          date: true,
-          location: true,
-          price: true,
-        },
+        select: { title: true, date: true, location: true, price: true },
       });
 
       const user = await prisma.user.findUnique({
@@ -235,6 +199,7 @@ export async function POST(req: NextRequest) {
             attendeeFirstName: attendee.firstName.trim(),
             attendeeLastName: attendee.lastName.trim(),
             purchaseId: purchaseId,
+            stripeSessionId: stripeSession.id,
           },
         });
 
@@ -243,60 +208,31 @@ export async function POST(req: NextRequest) {
 
       console.log(`✅ Created ${tickets.length} tickets for event ${eventId}`);
 
-      // Dodaj punkty VIP
       await prisma.user.update({
         where: { id: userId },
         data: { vipPoints: { increment: 5 * tickets.length } },
       });
 
-      // Generuj PDFy
-      const pdfAttachments = [];
-      for (const ticket of tickets) {
-        const pdfBuffer = await generateTicketPDF({
-          id: ticket.id,
-          qrCode: ticket.qrCode,
+      try {
+        const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
+        const emailHtml = getTicketPurchaseEmailTemplate({
           eventTitle: event.title,
+          ticketCount: tickets.length,
+          totalPrice: totalPrice,
           eventDate: event.date,
           eventLocation: event.location,
-          eventPrice: event.price.toString(),
-          attendeeFirstName: ticket.attendeeFirstName || undefined,
-          attendeeLastName: ticket.attendeeLastName || undefined,
-          logeType: ticket.logeType || null,
+          attendees: parsedAttendees,
         });
 
-        const filename = getTicketFileName(
-          event.title,
-          ticket.attendeeFirstName || "Bilet",
-          ticket.attendeeLastName || `${tickets.indexOf(ticket) + 1}`,
-        );
-
-        pdfAttachments.push({
-          filename,
-          content: pdfBuffer,
-          contentType: "application/pdf",
+        await sendEmail({
+          to: user.email!,
+          subject: `Potwierdzenie zakupu - ${event.title} - Apollon Parties`,
+          html: emailHtml,
         });
+        console.log(`📧 Sent confirmation email to ${user.email}`);
+      } catch (emailError) {
+        console.error("❌ Email failed:", emailError);
       }
-
-      // Wyślij email
-      const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
-      const emailHtml = getTicketPurchaseEmailTemplate(
-        event.title,
-        tickets.length,
-        totalPrice,
-        event.date,
-        event.location,
-      );
-
-      await sendEmail({
-        to: user.email!,
-        subject: `Twoje bilety na ${event.title} - Apollon Parties`,
-        html: emailHtml,
-        attachments: pdfAttachments,
-      });
-
-      console.log(
-        `📧 Sent confirmation email with ${pdfAttachments.length} tickets to ${user.email}`,
-      );
     }
 
     return NextResponse.json({ success: true });

@@ -4,7 +4,6 @@ import { stripe } from "@/lib/stripe";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
 import Stripe from "stripe";
-import { generateTicketPDF, getTicketFileName } from "@/lib/pdf-generator";
 import { sendEmail, getTicketPurchaseEmailTemplate } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
@@ -212,30 +211,32 @@ export async function POST(req: NextRequest) {
           `✅ Created loge booking ${metadata.logeType} for event ${metadata.eventId} (Payment ID: ${session.payment_intent})`,
         );
 
-        // Wyślij email potwierdzający loże VIP (BEZ załączników PDF)
+        // Wyślij email potwierdzający loże VIP
         try {
-          console.log("📧 Preparing VIP loge confirmation email...");
-          console.log("📧 To:", user.email);
-          console.log("📧 Total price:", metadata.totalPrice, "PLN");
+          console.log("📧 Sending VIP loge confirmation email to:", user.email);
           
-          const emailHtml = getTicketPurchaseEmailTemplate(
-            `${event.title} - Loża ${metadata.logeType}`,
-            1,
-            metadata.totalPrice,
-            event.date,
-            event.location,
-          );
+          const emailHtml = getTicketPurchaseEmailTemplate({
+            eventTitle: event.title,
+            ticketCount: 1,
+            totalPrice: metadata.totalPrice,
+            eventDate: event.date,
+            eventLocation: event.location,
+            attendees: attendees,
+            logeType: metadata.logeType,
+          });
 
-          console.log("📧 Sending VIP loge confirmation email...");
           await sendEmail({
             to: user.email!,
-            subject: `Zamówienie potwierdzone - Loża ${metadata.logeType} - ${event.title}`,
+            subject: `Potwierdzenie zakupu - Loza ${metadata.logeType} - ${event.title}`,
             html: emailHtml,
           });
 
-          console.log(`✅ Successfully sent VIP loge confirmation email to ${user.email}`);
+          console.log(`✅ VIP loge email sent to ${user.email}`);
         } catch (emailError) {
           console.error("❌ Error sending VIP email:", emailError);
+          if (emailError instanceof Error) {
+            console.error("Email error details:", emailError.message);
+          }
           console.log("⚠️ Email failed but loge booking was created successfully");
         }
       } else {
@@ -356,36 +357,31 @@ export async function POST(req: NextRequest) {
         });
         console.log(`✅ Added ${5 * tickets.length} VIP points`);
 
-        // Wyślij email potwierdzający (BEZ załączników PDF)
-        // Użytkownicy mogą pobrać PDF z dashboardu
+        // Wyślij email potwierdzający
         try {
           const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
-          console.log("📧 Preparing confirmation email...");
-          console.log("📧 To:", user.email);
-          console.log("📧 Total price:", totalPrice, "PLN");
+          console.log("📧 Sending confirmation email to:", user.email);
           
-          const emailHtml = getTicketPurchaseEmailTemplate(
-            event.title,
-            tickets.length,
-            totalPrice,
-            event.date,
-            event.location,
-          );
+          const emailHtml = getTicketPurchaseEmailTemplate({
+            eventTitle: event.title,
+            ticketCount: tickets.length,
+            totalPrice: totalPrice,
+            eventDate: event.date,
+            eventLocation: event.location,
+            attendees: parsedAttendees,
+          });
 
-          console.log("📧 Sending confirmation email (without PDF attachments)...");
           await sendEmail({
             to: user.email!,
-            subject: `Zamówienie potwierdzone - ${event.title} - Apollon Parties`,
+            subject: `Potwierdzenie zakupu - ${event.title} - Apollon Parties`,
             html: emailHtml,
           });
 
-          console.log(`✅ Successfully sent confirmation email to ${user.email}`);
+          console.log(`✅ Confirmation email sent to ${user.email}`);
         } catch (emailError) {
-          console.error("❌ Error sending email:");
-          console.error(emailError);
+          console.error("❌ Error sending email:", emailError);
           if (emailError instanceof Error) {
-            console.error("Email Error message:", emailError.message);
-            console.error("Email Error stack:", emailError.stack);
+            console.error("Email error details:", emailError.message, emailError.stack);
           }
           // Nie rzucaj błędu - bilety są już utworzone
           console.log("⚠️ Email failed but tickets were created successfully");

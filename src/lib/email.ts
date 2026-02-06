@@ -4,63 +4,63 @@ interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
-  attachments?: Array<{
-    filename: string;
-    content: Buffer;
-    contentType: string;
-  }>;
 }
 
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_SERVER_HOST,
-  port: parseInt(process.env.EMAIL_SERVER_PORT || "465"),
-  secure: true, // true for 465, false for other ports
-  auth: {
-    user: process.env.EMAIL_SERVER_USER,
-    pass: process.env.EMAIL_SERVER_PASSWORD,
-  },
-  tls: {
-    rejectUnauthorized: false,
-  },
-  connectionTimeout: 30000, // 30 seconds
-  socketTimeout: 30000, // 30 seconds
-});
+function createTransporter() {
+  const host = process.env.EMAIL_SERVER_HOST;
+  const port = parseInt(process.env.EMAIL_SERVER_PORT || "465");
+  const user = process.env.EMAIL_SERVER_USER;
+  const pass = process.env.EMAIL_SERVER_PASSWORD;
 
-export async function sendEmail({
-  to,
-  subject,
-  html,
-  attachments,
-}: SendEmailParams) {
+  console.log("📧 SMTP config: host=" + host + " port=" + port + " user=" + user + " pass=" + (pass ? "***SET***" : "MISSING"));
+
+  if (!host || !user || !pass) {
+    throw new Error("Missing email config: HOST=" + !!host + " USER=" + !!user + " PASS=" + !!pass);
+  }
+
+  return nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    tls: { rejectUnauthorized: false },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 15000,
+  });
+}
+
+export async function sendEmail({ to, subject, html }: SendEmailParams) {
+  console.log("📧 sendEmail called - to:", to, "subject:", subject);
+
+  const transporter = createTransporter();
+
+  // Verify SMTP connection first
   try {
-    console.log("📧 Attempting to send email...");
-    console.log("📧 To:", to);
-    console.log("📧 Subject:", subject);
-    console.log("📧 Attachments count:", attachments?.length || 0);
-    
+    await transporter.verify();
+    console.log("📧 SMTP connection verified OK");
+  } catch (verifyError) {
+    console.error("❌ SMTP connection FAILED:", verifyError);
+    throw new Error("SMTP connection failed: " + (verifyError instanceof Error ? verifyError.message : String(verifyError)));
+  }
+
+  try {
+    const fromAddress = process.env.EMAIL_SERVER_USER || "info@apollonparties.pl";
+
     const info = await transporter.sendMail({
-      from: `"Apollon Parties" <info@apollonparties.pl>`,
+      from: `"Apollon Parties" <${fromAddress}>`,
       to,
       subject,
       html,
-      attachments,
-      headers: {
-        "X-Priority": "1",
-        "X-MSMail-Priority": "High",
-        Importance: "high",
-      },
     });
 
-    console.log("✅ Email sent successfully! Message ID:", info.messageId);
+    console.log("✅ Email SENT! MessageID:", info.messageId, "Response:", info.response);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error("❌ Error sending email:");
-    console.error(error);
-    if (error instanceof Error) {
-      console.error("Error message:", error.message);
-      console.error("Error name:", error.name);
-    }
+    console.error("❌ sendMail FAILED:", error);
     throw error;
+  } finally {
+    transporter.close();
   }
 }
 
@@ -271,13 +271,17 @@ export function getVerificationEmailTemplate(
   `;
 }
 
-export function getTicketPurchaseEmailTemplate(
-  eventTitle: string,
-  ticketCount: number,
-  totalPrice: string,
-  eventDate: Date,
-  eventLocation: string,
-): string {
+export function getTicketPurchaseEmailTemplate(params: {
+  eventTitle: string;
+  ticketCount: number;
+  totalPrice: string;
+  eventDate: Date;
+  eventLocation: string;
+  attendees: Array<{ firstName: string; lastName: string }>;
+  logeType?: string;
+}): string {
+  const { eventTitle, ticketCount, totalPrice, eventDate, eventLocation, attendees, logeType } = params;
+
   const formattedDate = eventDate.toLocaleDateString("pl-PL", {
     day: "numeric",
     month: "long",
@@ -288,63 +292,67 @@ export function getTicketPurchaseEmailTemplate(
     minute: "2-digit",
   });
 
+  const attendeesList = attendees
+    .map((a, i) => `${i + 1}. ${a.firstName} ${a.lastName}`)
+    .join("<br>");
+
+  const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.pl";
+
   return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-</head>
-<body style="margin:0;padding:40px;background:#f5f5f5;font-family:Arial,sans-serif">
-  <table style="max-width:600px;margin:0 auto;background:white;border:1px solid #ddd;border-collapse:collapse">
-    <tr>
-      <td style="padding:30px;text-align:center;background:#000;color:white">
-        <h1 style="margin:0;font-size:24px;font-weight:normal">ZAMÓWIENIE POTWIERDZONE</h1>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:40px">
-        <div style="text-align:center;margin-bottom:30px">
-          <div style="font-size:50px;color:#4ade80;margin-bottom:10px">✓</div>
-          <p style="margin:0;font-size:18px;color:#333">Płatność zakończona pomyślnie</p>
-        </div>
-        <p style="font-size:16px;color:#666;text-align:center;margin:0 0 30px">
-          Dziękujemy za zakup! Twoje bilety są w załącznikach.
-        </p>
-        <table style="width:100%;border:1px solid #ddd;margin-bottom:20px;border-collapse:collapse">
-          <tr>
-            <td style="padding:20px;background:#fafafa">
-              <h2 style="margin:0 0 15px;font-size:20px;color:#000">${eventTitle}</h2>
-              <p style="margin:5px 0;color:#666"><strong>Data:</strong> ${formattedDate}, ${formattedTime}</p>
-              <p style="margin:5px 0;color:#666"><strong>Miejsce:</strong> ${eventLocation}</p>
-              <p style="margin:5px 0;color:#666"><strong>Liczba biletów:</strong> ${ticketCount}</p>
-              <p style="margin:15px 0 0;font-size:20px;color:#000"><strong>Łącznie: ${totalPrice} PLN</strong></p>
-            </td>
-          </tr>
-        </table>
-        <table style="width:100%;border:1px solid #ddd;background:#fffef0;margin-bottom:20px;border-collapse:collapse">
-          <tr>
-            <td style="padding:20px">
-              <p style="margin:0 0 10px;font-weight:bold;color:#000">Ważne informacje:</p>
-              <p style="margin:5px 0;color:#666">• Pobierz bilety PDF z panelu na stronie</p>
-              <p style="margin:5px 0;color:#666">• Pokaż kod QR przy wejściu na wydarzenie</p>
-              <p style="margin:5px 0;color:#666">• Każdy bilet ma unikalny kod QR</p>
-            </td>
-          </tr>
-        </table>
-        <table style="width:100%;margin-bottom:20px;border-collapse:collapse">
-          <tr>
-            <td style="text-align:center;padding:20px">
-              <a href="${process.env.NEXTAUTH_URL}/dashboard/tickets" style="display:inline-block;padding:15px 40px;background:#000;color:white;text-decoration:none;font-size:16px;font-weight:bold">
-                POBIERZ BILETY
-              </a>
-            </td>
-          </tr>
-        </table>
-        <p style="text-align:center;color:#999;font-size:14px;margin:0">
-          Do zobaczenia!<br><strong>Apollon Parties</strong>
-        </p>
-      </td>
-    </tr>
-  </table>
+<html lang="pl">
+<head><meta charset="utf-8"></head>
+<body style="margin:0;padding:0;background:#000;font-family:Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#000">
+<tr><td align="center" style="padding:40px 20px">
+<table width="600" cellpadding="0" cellspacing="0" style="background:#000;border:1px solid #333">
+
+<tr><td style="padding:40px 40px 20px;text-align:center">
+<h1 style="margin:0;font-size:24px;color:#fff;font-weight:normal;letter-spacing:2px">APOLLON PARTIES</h1>
+</td></tr>
+
+<tr><td style="padding:0 40px"><div style="height:1px;background:#333"></div></td></tr>
+
+<tr><td style="padding:30px 40px 10px;text-align:center">
+<p style="margin:0;font-size:18px;color:#fff">Potwierdzenie zakupu</p>
+</td></tr>
+
+<tr><td style="padding:20px 40px">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#111;border:1px solid #333">
+<tr><td style="padding:25px">
+<p style="margin:0 0 8px;color:#999;font-size:13px">Wydarzenie</p>
+<p style="margin:0 0 15px;color:#fff;font-size:20px;font-weight:bold">${eventTitle}${logeType ? ` - Loza ${logeType}` : ""}</p>
+
+<p style="margin:0 0 5px;color:#999;font-size:13px">Data</p>
+<p style="margin:0 0 15px;color:#fff;font-size:15px">${formattedDate}, godz. ${formattedTime}</p>
+
+<p style="margin:0 0 5px;color:#999;font-size:13px">Miejsce</p>
+<p style="margin:0 0 15px;color:#fff;font-size:15px">${eventLocation}</p>
+
+<p style="margin:0 0 5px;color:#999;font-size:13px">Liczba biletow</p>
+<p style="margin:0 0 15px;color:#fff;font-size:15px">${ticketCount}</p>
+
+<p style="margin:0 0 5px;color:#999;font-size:13px">Dane uczestnikow</p>
+<p style="margin:0 0 15px;color:#fff;font-size:15px">${attendeesList}</p>
+
+<div style="height:1px;background:#333;margin:15px 0"></div>
+<p style="margin:0;color:#fff;font-size:20px;font-weight:bold">Razem: ${totalPrice} PLN</p>
+</td></tr>
+</table>
+</td></tr>
+
+<tr><td style="padding:20px 40px;text-align:center">
+<p style="margin:0 0 15px;color:#999;font-size:14px">Pobierz bilety PDF ze swojego panelu:</p>
+<a href="${baseUrl}/dashboard/tickets" style="display:inline-block;padding:14px 40px;background:#fff;color:#000;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px">POBIERZ BILETY</a>
+</td></tr>
+
+<tr><td style="padding:20px 40px 30px;text-align:center">
+<p style="margin:0;color:#666;font-size:12px">Pokaz kod QR z biletu przy wejsciu na wydarzenie.</p>
+<p style="margin:10px 0 0;color:#666;font-size:12px">Apollon Parties | info@apollonparties.pl</p>
+</td></tr>
+
+</table>
+</td></tr>
+</table>
 </body>
 </html>`;
 }
