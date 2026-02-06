@@ -131,18 +131,6 @@ export const MyTickets = () => {
 
   const downloadTicketPDF = async (ticket: Ticket) => {
     try {
-      const QRCodeLib = require("qrcode");
-      
-      // Wygeneruj QR code jako data URL
-      const qrDataUrl = await QRCodeLib.toDataURL(ticket.qrCode, {
-        width: 300,
-        margin: 2,
-        color: {
-          dark: "#000000",
-          light: "#FFFFFF",
-        },
-      });
-
       const eventDate = new Date(ticket.event.date);
       const formattedDate = eventDate.toLocaleDateString("pl-PL", {
         day: "2-digit",
@@ -189,7 +177,7 @@ export const MyTickets = () => {
           }
           
           <div style="background: white; padding: 20px; display: inline-block; margin: 20px auto;">
-            <img src="${qrDataUrl}" style="width: 280px; height: 280px; display: block;" />
+            <div id="qr-code-placeholder" style="width: 280px; height: 280px;"></div>
           </div>
           
           <div style="text-align: left; margin-top: 50px; font-size: 16px; line-height: 2;">
@@ -213,8 +201,25 @@ export const MyTickets = () => {
 
       document.body.appendChild(ticketContainer);
 
-      // Czekaj chwilę żeby obrazek się załadował
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Wygeneruj QR code na canvas i wstaw do kontenera
+      const QRCodeLib = require("qrcode");
+      const qrPlaceholder = ticketContainer.querySelector("#qr-code-placeholder");
+      
+      if (qrPlaceholder) {
+        const qrCanvas = document.createElement("canvas");
+        await QRCodeLib.toCanvas(qrCanvas, ticket.qrCode, {
+          width: 280,
+          margin: 0,
+          color: {
+            dark: "#000000",
+            light: "#FFFFFF",
+          },
+        });
+        qrPlaceholder.appendChild(qrCanvas);
+      }
+
+      // Czekaj chwilę żeby wszystko się wyrenderowało
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
       // Wygeneruj canvas z całego kontenera
       const canvas = await html2canvas(ticketContainer, {
