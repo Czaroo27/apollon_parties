@@ -52,7 +52,7 @@ export async function PATCH(
     console.error("Error updating user:", error);
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Nieprawidłowe dane", details: error.errors },
+        { error: "Nieprawidłowe dane", details: error.issues },
         { status: 400 },
       );
     }
