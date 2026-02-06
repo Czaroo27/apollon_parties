@@ -32,6 +32,8 @@ export async function GET(req: NextRequest) {
       email: user.email,
       role: user.role,
       createdAt: user.createdAt,
+      twoFactorEnabled: user.twoFactorEnabled,
+      hasPassword: !!user.password,
       tickets: user.tickets,
     });
   } catch (error) {
