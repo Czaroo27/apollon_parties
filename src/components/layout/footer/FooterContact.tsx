@@ -15,7 +15,7 @@ const contactInfo = [
         />
       </svg>
     ),
-    label: "kontakt@apollonparties.club",
+    label: "info@apollonparties.pl",
   },
   {
     icon: (
