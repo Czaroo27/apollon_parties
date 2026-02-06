@@ -227,12 +227,12 @@ export default function BuyTicketPage() {
                   <div className='text-white/80 text-sm'>{event.location}</div>
                 </div>
                 <div>
-                  <div className='text-white/30 text-xs tracking-[0.2em] mb-2'>
+                  {/* <div className='text-white/30 text-xs tracking-[0.2em] mb-2'>
                     DOSTĘPNOŚĆ
                   </div>
                   <div className='text-white/80 text-sm'>
                     {availableTickets} / {event.capacity}
-                  </div>
+                  </div> */}
                 </div>
               </div>
             </div>
