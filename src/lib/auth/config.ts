@@ -184,6 +184,13 @@ export const authOptions: NextAuthOptions = {
       }
       return session;
     },
+    async redirect({ url, baseUrl }) {
+      // Pozwól na redirecty tylko w obrębie naszej domeny
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      // Jeśli zewnętrzny URL, sprawdź czy jest bezpieczny
+      if (new URL(url).origin === baseUrl) return url;
+      return baseUrl;
+    },
   },
   debug: process.env.NODE_ENV === "development",
   secret: process.env.NEXTAUTH_SECRET,
