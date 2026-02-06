@@ -298,16 +298,28 @@ export async function POST(req: NextRequest) {
           select: { email: true },
         });
 
-        if (!event || !user) {
-          console.error("❌ Event or user not found!");
-          console.error("Event:", event);
+        if (!event) {
+          console.error("❌ Event not found!");
+          console.error("Event ID:", eventId);
+          throw new Error(`Event not found: ${eventId}`);
+        }
+        
+        if (!user) {
+          console.error("❌ User not found!");
+          console.error("User ID:", userId);
+          throw new Error(`User not found: ${userId}`);
+        }
+        
+        if (!user.email) {
+          console.error("❌ User has no email!");
           console.error("User:", user);
-          throw new Error("Event or user not found");
+          throw new Error("User has no email address");
         }
 
         console.log("✅ Event and user found");
         console.log("📧 User email:", user.email);
         console.log("🎉 Event title:", event.title);
+        console.log("💰 Event price:", event.price);
 
         // Utwórz bilety z grupowaniem
         const purchaseId = randomBytes(8).toString("hex");
@@ -315,26 +327,45 @@ export async function POST(req: NextRequest) {
         const tickets = [];
         
         console.log("🎫 Creating tickets with purchase ID:", purchaseId);
+        console.log("🎫 Stripe Session ID:", stripeSessionId);
 
         for (let i = 0; i < parseInt(quantity); i++) {
-          const qrCode = randomBytes(16).toString("hex");
-          const attendee = parsedAttendees[i];
+          try {
+            const qrCode = randomBytes(16).toString("hex");
+            const attendee = parsedAttendees[i];
+            
+            console.log(`🎫 Creating ticket ${i + 1}/${quantity}...`);
+            console.log(`   Attendee: ${attendee.firstName} ${attendee.lastName}`);
 
-          const ticket = await prisma.ticket.create({
-            data: {
+            const ticketData = {
               userId: userId,
               eventId: eventId,
               qrCode: qrCode,
-              status: "ACTIVE",
-              attendeeFirstName: attendee.firstName.trim(),
-              attendeeLastName: attendee.lastName.trim(),
+              status: "ACTIVE" as const,
+              attendeeFirstName: attendee.firstName?.trim() || "",
+              attendeeLastName: attendee.lastName?.trim() || "",
               purchaseId: purchaseId,
-              ...(stripeSessionId && { stripeSessionId }), // Dodaj tylko jeśli kolumna istnieje
-            },
-          });
+              stripeSessionId: stripeSessionId,
+            };
+            
+            console.log("   Ticket data:", JSON.stringify(ticketData, null, 2));
 
-          console.log(`✅ Created ticket ${i + 1}/${quantity} - ID: ${ticket.id}`);
-          tickets.push(ticket);
+            const ticket = await prisma.ticket.create({
+              data: ticketData,
+            });
+
+            console.log(`✅ Created ticket ${i + 1}/${quantity} - ID: ${ticket.id}`);
+            tickets.push(ticket);
+          } catch (ticketError) {
+            console.error(`❌ Error creating ticket ${i + 1}/${quantity}:`);
+            console.error(ticketError);
+            if (ticketError instanceof Error) {
+              console.error("Error name:", ticketError.name);
+              console.error("Error message:", ticketError.message);
+              console.error("Error stack:", ticketError.stack);
+            }
+            throw new Error(`Failed to create ticket ${i + 1}: ${ticketError instanceof Error ? ticketError.message : 'Unknown error'}`);
+          }
         }
 
         console.log(
@@ -352,70 +383,110 @@ export async function POST(req: NextRequest) {
         // Generuj PDFy dla każdego biletu
         console.log("📄 Generating PDF tickets...");
         const pdfAttachments = [];
+        
         for (const ticket of tickets) {
-          const pdfBuffer = await generateTicketPDF({
-            id: ticket.id,
-            qrCode: ticket.qrCode,
-            eventTitle: event.title,
-            eventDate: event.date,
-            eventLocation: event.location,
-            eventPrice: event.price.toString(),
-            attendeeFirstName: ticket.attendeeFirstName || undefined,
-            attendeeLastName: ticket.attendeeLastName || undefined,
-            logeType: ticket.logeType || null,
-          });
+          try {
+            console.log(`📄 Generating PDF for ticket ${tickets.indexOf(ticket) + 1}/${tickets.length}...`);
+            
+            const pdfBuffer = await generateTicketPDF({
+              id: ticket.id,
+              qrCode: ticket.qrCode,
+              eventTitle: event.title,
+              eventDate: event.date,
+              eventLocation: event.location,
+              eventPrice: event.price.toString(),
+              attendeeFirstName: ticket.attendeeFirstName || undefined,
+              attendeeLastName: ticket.attendeeLastName || undefined,
+              logeType: ticket.logeType || null,
+            });
 
-          const filename = getTicketFileName(
-            event.title,
-            ticket.attendeeFirstName || "Bilet",
-            ticket.attendeeLastName || `${tickets.indexOf(ticket) + 1}`,
-          );
+            const filename = getTicketFileName(
+              event.title,
+              ticket.attendeeFirstName || "Bilet",
+              ticket.attendeeLastName || `${tickets.indexOf(ticket) + 1}`,
+            );
 
-          pdfAttachments.push({
-            filename,
-            content: pdfBuffer,
-            contentType: "application/pdf",
-          });
+            pdfAttachments.push({
+              filename,
+              content: pdfBuffer,
+              contentType: "application/pdf",
+            });
+            
+            console.log(`✅ PDF generated for ticket ${tickets.indexOf(ticket) + 1}/${tickets.length}`);
+          } catch (pdfError) {
+            console.error(`❌ Error generating PDF for ticket ${tickets.indexOf(ticket) + 1}:`);
+            console.error(pdfError);
+            if (pdfError instanceof Error) {
+              console.error("PDF Error message:", pdfError.message);
+              console.error("PDF Error stack:", pdfError.stack);
+            }
+            throw new Error(`Failed to generate PDF: ${pdfError instanceof Error ? pdfError.message : 'Unknown error'}`);
+          }
         }
         
         console.log(`✅ Generated ${pdfAttachments.length} PDF tickets`);
 
         // Wyślij email z biletami
-        const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
-        console.log("📧 Preparing email...");
-        console.log("📧 To:", user.email);
-        console.log("📧 Total price:", totalPrice, "PLN");
-        console.log("📧 Attachments:", pdfAttachments.length);
-        
-        const emailHtml = getTicketPurchaseEmailTemplate(
-          event.title,
-          tickets.length,
-          totalPrice,
-          event.date,
-          event.location,
-        );
+        try {
+          const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
+          console.log("📧 Preparing email...");
+          console.log("📧 To:", user.email);
+          console.log("📧 Total price:", totalPrice, "PLN");
+          console.log("📧 Attachments:", pdfAttachments.length);
+          
+          const emailHtml = getTicketPurchaseEmailTemplate(
+            event.title,
+            tickets.length,
+            totalPrice,
+            event.date,
+            event.location,
+          );
 
-        console.log("📧 Sending email...");
-        await sendEmail({
-          to: user.email!,
-          subject: `Twoje bilety na ${event.title} - Apollon Parties`,
-          html: emailHtml,
-          attachments: pdfAttachments,
-        });
+          console.log("📧 Sending email...");
+          await sendEmail({
+            to: user.email!,
+            subject: `Twoje bilety na ${event.title} - Apollon Parties`,
+            html: emailHtml,
+            attachments: pdfAttachments,
+          });
 
-        console.log(
-          `✅ Successfully sent confirmation email with ${pdfAttachments.length} tickets to ${user.email}`,
-        );
+          console.log(
+            `✅ Successfully sent confirmation email with ${pdfAttachments.length} tickets to ${user.email}`,
+          );
+        } catch (emailError) {
+          console.error("❌ Error sending email:");
+          console.error(emailError);
+          if (emailError instanceof Error) {
+            console.error("Email Error message:", emailError.message);
+            console.error("Email Error stack:", emailError.stack);
+          }
+          // Nie rzucaj błędu - bilety są już utworzone, email można wysłać później
+          console.log("⚠️ Email failed but tickets were created successfully");
+        }
       }
     } catch (error) {
-      console.error("❌ ERROR creating tickets/booking from webhook:");
-      console.error(error);
+      console.error("=" .repeat(60));
+      console.error("❌ FATAL ERROR creating tickets/booking from webhook");
+      console.error("=" .repeat(60));
+      console.error("Error object:", error);
+      
       if (error instanceof Error) {
+        console.error("Error type:", error.constructor.name);
         console.error("Error message:", error.message);
         console.error("Error stack:", error.stack);
       }
+      
+      // Log metadata for debugging
+      console.error("Session metadata:", JSON.stringify(session.metadata, null, 2));
+      console.error("Session ID:", session.id);
+      console.error("Payment Intent:", session.payment_intent);
+      console.error("=" .repeat(60));
+      
       return NextResponse.json(
-        { error: "Failed to create tickets/booking" },
+        { 
+          error: "Failed to create tickets/booking",
+          details: error instanceof Error ? error.message : "Unknown error",
+        },
         { status: 500 },
       );
     }

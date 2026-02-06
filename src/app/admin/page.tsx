@@ -7,10 +7,24 @@ import { useEffect, useState } from "react";
 interface DashboardStats {
   totalEvents: number;
   activeEvents: number;
+  completedEvents: number;
   totalTickets: number;
+  activeTickets: number;
+  usedTickets: number;
+  cancelledTickets: number;
   totalUsers: number;
   totalRevenue: number;
-  recentTickets: number;
+  salesOverTime: Array<{
+    date: string;
+    ticketsSold: number;
+    revenue: number;
+  }>;
+  topEvents: Array<{
+    id: string;
+    title: string;
+    ticketsSold: number;
+    revenue: number;
+  }>;
 }
 
 export default function AdminPage() {
@@ -60,7 +74,7 @@ export default function AdminPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12'>
+      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12'>
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-sm tracking-wider mb-2'>
             WYDARZENIA
@@ -69,19 +83,21 @@ export default function AdminPage() {
             {stats?.totalEvents || 0}
           </div>
           <div className='text-white/40 text-xs'>
-            {stats?.activeEvents || 0} aktywnych
+            {stats?.activeEvents || 0} aktywnych • {stats?.completedEvents || 0}{" "}
+            zakończonych
           </div>
         </div>
 
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-sm tracking-wider mb-2'>
-            BILETY
+            BILETY SPRZEDANE
           </div>
           <div className='text-4xl text-white font-light mb-1'>
             {stats?.totalTickets || 0}
           </div>
           <div className='text-white/40 text-xs'>
-            {stats?.recentTickets || 0} w ostatnim miesiącu
+            {stats?.activeTickets || 0} aktywnych • {stats?.usedTickets || 0}{" "}
+            użytych
           </div>
         </div>
 
@@ -89,25 +105,77 @@ export default function AdminPage() {
           <div className='text-white/40 text-sm tracking-wider mb-2'>
             UŻYTKOWNICY
           </div>
-          <div className='text-4xl text-white font-light'>
+          <div className='text-4xl text-white font-light mb-1'>
             {stats?.totalUsers || 0}
           </div>
+          <div className='text-white/40 text-xs'>Zarejestrowanych</div>
         </div>
 
-        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300 md:col-span-2 lg:col-span-3'>
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-sm tracking-wider mb-2'>
-            PRZYCHÓD
+            PRZYCHÓD CAŁKOWITY
           </div>
-          <div className='text-4xl text-white font-light'>
-            {stats?.totalRevenue?.toLocaleString("pl-PL") || 0} PLN
+          <div className='text-3xl text-white font-light mb-1'>
+            {stats?.totalRevenue?.toLocaleString("pl-PL") || 0}{" "}
+            <span className='text-xl text-white/40'>PLN</span>
+          </div>
+          <div className='text-white/40 text-xs'>
+            Ze wszystkich biletów
           </div>
         </div>
       </div>
 
+      {/* Top Events */}
+      {stats?.topEvents && stats.topEvents.length > 0 && (
+        <div className='mb-12'>
+          <h2 className='text-2xl font-light text-white mb-6'>
+            Top 5 wydarzeń
+          </h2>
+          <div className='border border-white/10 overflow-hidden'>
+            <table className='w-full'>
+              <thead>
+                <tr className='bg-white/5'>
+                  <th className='text-left text-xs tracking-wider text-white/60 font-light px-4 py-3'>
+                    WYDARZENIE
+                  </th>
+                  <th className='text-right text-xs tracking-wider text-white/60 font-light px-4 py-3'>
+                    SPRZEDANE BILETY
+                  </th>
+                  <th className='text-right text-xs tracking-wider text-white/60 font-light px-4 py-3'>
+                    PRZYCHÓD
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.topEvents.map((event, index) => (
+                  <tr
+                    key={event.id}
+                    className='border-t border-white/10 hover:bg-white/5 transition-colors'
+                  >
+                    <td className='px-4 py-3'>
+                      <div className='flex items-center gap-3'>
+                        <div className='text-white/40 text-sm'>#{index + 1}</div>
+                        <div className='text-white/80'>{event.title}</div>
+                      </div>
+                    </td>
+                    <td className='px-4 py-3 text-right text-white/80'>
+                      {event.ticketsSold}
+                    </td>
+                    <td className='px-4 py-3 text-right text-white/80'>
+                      {event.revenue.toLocaleString("pl-PL")} PLN
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Quick Actions */}
       <div className='mb-8'>
         <h2 className='text-2xl font-light text-white mb-6'>Szybkie akcje</h2>
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'>
+        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4'>
           <Link
             href='/admin/events'
             className='group border border-white/10 hover:border-white/30 transition-all duration-300 p-6'
@@ -148,6 +216,35 @@ export default function AdminPage() {
                 </div>
                 <div className='text-white/40 text-sm'>
                   Zobacz i edytuj bilety
+                </div>
+              </div>
+              <svg
+                className='w-6 h-6 text-white/40 group-hover:text-white transition-colors'
+                fill='none'
+                viewBox='0 0 24 24'
+                stroke='currentColor'
+              >
+                <path
+                  strokeLinecap='round'
+                  strokeLinejoin='round'
+                  strokeWidth={1.5}
+                  d='M9 5l7 7-7 7'
+                />
+              </svg>
+            </div>
+          </Link>
+
+          <Link
+            href='/admin/users'
+            className='group border border-white/10 hover:border-white/30 transition-all duration-300 p-6'
+          >
+            <div className='flex items-center justify-between'>
+              <div>
+                <div className='text-white font-light mb-1'>
+                  Zarządzaj użytkownikami
+                </div>
+                <div className='text-white/40 text-sm'>
+                  Edytuj dane i role użytkowników
                 </div>
               </div>
               <svg
