@@ -212,56 +212,32 @@ export async function POST(req: NextRequest) {
           `✅ Created loge booking ${metadata.logeType} for event ${metadata.eventId} (Payment ID: ${session.payment_intent})`,
         );
 
-        // Generuj PDF dla biletu VIP
-        console.log("📄 Generating VIP ticket PDF...");
-        const pdfBuffer = await generateTicketPDF({
-          id: vipTicket.id,
-          qrCode: vipTicket.qrCode,
-          eventTitle: event.title,
-          eventDate: event.date,
-          eventLocation: event.location,
-          eventPrice: metadata.totalPrice.toString(),
-          attendeeFirstName: attendees[0].firstName,
-          attendeeLastName: attendees[0].lastName,
-          logeType: metadata.logeType as "GOLD" | "DIAMOND",
-        });
+        // Wyślij email potwierdzający loże VIP (BEZ załączników PDF)
+        try {
+          console.log("📧 Preparing VIP loge confirmation email...");
+          console.log("📧 To:", user.email);
+          console.log("📧 Total price:", metadata.totalPrice, "PLN");
+          
+          const emailHtml = getTicketPurchaseEmailTemplate(
+            `${event.title} - Loża ${metadata.logeType}`,
+            1,
+            metadata.totalPrice,
+            event.date,
+            event.location,
+          );
 
-        const filename = getTicketFileName(
-          event.title,
-          attendees[0].firstName,
-          attendees[0].lastName,
-        );
-        
-        console.log("✅ VIP ticket PDF generated");
+          console.log("📧 Sending VIP loge confirmation email...");
+          await sendEmail({
+            to: user.email!,
+            subject: `Zamówienie potwierdzone - Loża ${metadata.logeType} - ${event.title}`,
+            html: emailHtml,
+          });
 
-        // Wyślij email z biletem VIP
-        console.log("📧 Preparing VIP loge email...");
-        console.log("📧 To:", user.email);
-        console.log("📧 Total price:", metadata.totalPrice, "PLN");
-        
-        const emailHtml = getTicketPurchaseEmailTemplate(
-          event.title,
-          1,
-          metadata.totalPrice,
-          event.date,
-          event.location,
-        );
-
-        console.log("📧 Sending VIP loge email...");
-        await sendEmail({
-          to: user.email!,
-          subject: `Rezerwacja loży ${metadata.logeType} - ${event.title}`,
-          html: emailHtml,
-          attachments: [
-            {
-              filename,
-              content: pdfBuffer,
-              contentType: "application/pdf",
-            },
-          ],
-        });
-
-        console.log(`✅ Successfully sent VIP loge confirmation email to ${user.email}`);
+          console.log(`✅ Successfully sent VIP loge confirmation email to ${user.email}`);
+        } catch (emailError) {
+          console.error("❌ Error sending VIP email:", emailError);
+          console.log("⚠️ Email failed but loge booking was created successfully");
+        }
       } else {
         // Zakup biletów standardowych
         console.log("🎫 Creating standard tickets...");
@@ -380,59 +356,13 @@ export async function POST(req: NextRequest) {
         });
         console.log(`✅ Added ${5 * tickets.length} VIP points`);
 
-        // Generuj PDFy dla każdego biletu
-        console.log("📄 Generating PDF tickets...");
-        const pdfAttachments = [];
-        
-        for (const ticket of tickets) {
-          try {
-            console.log(`📄 Generating PDF for ticket ${tickets.indexOf(ticket) + 1}/${tickets.length}...`);
-            
-            const pdfBuffer = await generateTicketPDF({
-              id: ticket.id,
-              qrCode: ticket.qrCode,
-              eventTitle: event.title,
-              eventDate: event.date,
-              eventLocation: event.location,
-              eventPrice: event.price.toString(),
-              attendeeFirstName: ticket.attendeeFirstName || undefined,
-              attendeeLastName: ticket.attendeeLastName || undefined,
-              logeType: ticket.logeType || null,
-            });
-
-            const filename = getTicketFileName(
-              event.title,
-              ticket.attendeeFirstName || "Bilet",
-              ticket.attendeeLastName || `${tickets.indexOf(ticket) + 1}`,
-            );
-
-            pdfAttachments.push({
-              filename,
-              content: pdfBuffer,
-              contentType: "application/pdf",
-            });
-            
-            console.log(`✅ PDF generated for ticket ${tickets.indexOf(ticket) + 1}/${tickets.length}`);
-          } catch (pdfError) {
-            console.error(`❌ Error generating PDF for ticket ${tickets.indexOf(ticket) + 1}:`);
-            console.error(pdfError);
-            if (pdfError instanceof Error) {
-              console.error("PDF Error message:", pdfError.message);
-              console.error("PDF Error stack:", pdfError.stack);
-            }
-            throw new Error(`Failed to generate PDF: ${pdfError instanceof Error ? pdfError.message : 'Unknown error'}`);
-          }
-        }
-        
-        console.log(`✅ Generated ${pdfAttachments.length} PDF tickets`);
-
-        // Wyślij email z biletami
+        // Wyślij email potwierdzający (BEZ załączników PDF)
+        // Użytkownicy mogą pobrać PDF z dashboardu
         try {
           const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
-          console.log("📧 Preparing email...");
+          console.log("📧 Preparing confirmation email...");
           console.log("📧 To:", user.email);
           console.log("📧 Total price:", totalPrice, "PLN");
-          console.log("📧 Attachments:", pdfAttachments.length);
           
           const emailHtml = getTicketPurchaseEmailTemplate(
             event.title,
@@ -442,17 +372,14 @@ export async function POST(req: NextRequest) {
             event.location,
           );
 
-          console.log("📧 Sending email...");
+          console.log("📧 Sending confirmation email (without PDF attachments)...");
           await sendEmail({
             to: user.email!,
-            subject: `Twoje bilety na ${event.title} - Apollon Parties`,
+            subject: `Zamówienie potwierdzone - ${event.title} - Apollon Parties`,
             html: emailHtml,
-            attachments: pdfAttachments,
           });
 
-          console.log(
-            `✅ Successfully sent confirmation email with ${pdfAttachments.length} tickets to ${user.email}`,
-          );
+          console.log(`✅ Successfully sent confirmation email to ${user.email}`);
         } catch (emailError) {
           console.error("❌ Error sending email:");
           console.error(emailError);
@@ -460,7 +387,7 @@ export async function POST(req: NextRequest) {
             console.error("Email Error message:", emailError.message);
             console.error("Email Error stack:", emailError.stack);
           }
-          // Nie rzucaj błędu - bilety są już utworzone, email można wysłać później
+          // Nie rzucaj błędu - bilety są już utworzone
           console.log("⚠️ Email failed but tickets were created successfully");
         }
       }

@@ -131,6 +131,29 @@ export const MyTickets = () => {
 
   const downloadTicketPDF = async (ticket: Ticket) => {
     try {
+      const QRCodeLib = require("qrcode");
+      
+      // Wygeneruj QR code jako data URL
+      const qrDataUrl = await QRCodeLib.toDataURL(ticket.qrCode, {
+        width: 300,
+        margin: 2,
+        color: {
+          dark: "#000000",
+          light: "#FFFFFF",
+        },
+      });
+
+      const eventDate = new Date(ticket.event.date);
+      const formattedDate = eventDate.toLocaleDateString("pl-PL", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      });
+      const formattedTime = eventDate.toLocaleTimeString("pl-PL", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
       // Stwórz kontener HTML dla całego biletu
       const ticketContainer = document.createElement("div");
       ticketContainer.style.cssText = `
@@ -144,17 +167,6 @@ export const MyTickets = () => {
         padding: 60px;
         box-sizing: border-box;
       `;
-
-      const eventDate = new Date(ticket.event.date);
-      const formattedDate = eventDate.toLocaleDateString("pl-PL", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      });
-      const formattedTime = eventDate.toLocaleTimeString("pl-PL", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
 
       ticketContainer.innerHTML = `
         <div style="text-align: center;">
@@ -176,8 +188,8 @@ export const MyTickets = () => {
               : ""
           }
           
-          <div style="background: white; padding: 30px; display: inline-block; margin: 20px auto;">
-            <div id="qr-code-target"></div>
+          <div style="background: white; padding: 20px; display: inline-block; margin: 20px auto;">
+            <img src="${qrDataUrl}" style="width: 280px; height: 280px; display: block;" />
           </div>
           
           <div style="text-align: left; margin-top: 50px; font-size: 16px; line-height: 2;">
@@ -201,32 +213,24 @@ export const MyTickets = () => {
 
       document.body.appendChild(ticketContainer);
 
-      // Renderuj QR code
-      const qrTarget = ticketContainer.querySelector("#qr-code-target");
-      if (qrTarget) {
-        const QRCodeReact = require("react-qr-code");
-        const { createRoot } = require("react-dom/client");
-        const root = createRoot(qrTarget);
-        root.render(<QRCodeReact.default value={ticket.qrCode} size={250} />);
+      // Czekaj chwilę żeby obrazek się załadował
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
-        // Czekaj na renderowanie
-        await new Promise((resolve) => setTimeout(resolve, 300));
+      // Wygeneruj canvas z całego kontenera
+      const canvas = await html2canvas(ticketContainer, {
+        backgroundColor: "#000000",
+        scale: 2,
+        logging: false,
+      });
 
-        // Wygeneruj canvas z całego kontenera
-        const canvas = await html2canvas(ticketContainer, {
-          backgroundColor: "#000000",
-          scale: 2,
-          logging: false,
-        });
+      // Stwórz PDF
+      const pdf = new jsPDF("portrait", "mm", "a4");
+      const imgData = canvas.toDataURL("image/png");
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
 
-        // Stwórz PDF
-        const pdf = new jsPDF("portrait", "mm", "a4");
-        const imgData = canvas.toDataURL("image/png");
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-
-        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
-        pdf.save(`Bilet_${ticket.event.title}_${ticket.id.slice(0, 8)}.pdf`);
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`Bilet_${ticket.event.title}_${ticket.id.slice(0, 8)}.pdf`);
 
         // Cleanup
         document.body.removeChild(ticketContainer);
