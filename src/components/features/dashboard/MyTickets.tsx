@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import QRCode from "react-qr-code";
 import Logo from "@/components/ui/logo/Logo";
 import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
 import { useToast } from "@/contexts/ToastContext";
 
 type Ticket = {
@@ -131,8 +130,6 @@ export const MyTickets = () => {
 
   const downloadTicketPDF = async (ticket: Ticket) => {
     try {
-      console.log("🎫 Starting PDF generation for ticket:", ticket.id);
-      
       const eventDate = new Date(ticket.event.date);
       const formattedDate = eventDate.toLocaleDateString("pl-PL", {
         day: "2-digit",
@@ -144,112 +141,119 @@ export const MyTickets = () => {
         minute: "2-digit",
       });
 
-      // KROK 1: Wygeneruj QR kod jako data URL PRZED stworzeniem kontenera
-      console.log("📱 Generating QR code...");
+      // 1. Generuj QR kod na canvas
       const QRCodeLib = (await import("qrcode")).default;
-      const qrDataUrl = await QRCodeLib.toDataURL(ticket.qrCode, {
-        width: 300,
-        margin: 1,
-        color: {
-          dark: "#000000FF",
-          light: "#FFFFFFFF",
-        },
+      const qrCanvas = document.createElement("canvas");
+      await QRCodeLib.toCanvas(qrCanvas, ticket.qrCode, {
+        width: 600,
+        margin: 2,
         errorCorrectionLevel: "H",
       });
-      console.log("✅ QR code generated, length:", qrDataUrl.length);
+      const qrImageData = qrCanvas.toDataURL("image/png");
 
-      // KROK 2: Stwórz kontener HTML z gotowym QR jako img
-      const ticketContainer = document.createElement("div");
-      ticketContainer.style.cssText = `
-        position: absolute;
-        left: -9999px;
-        width: 800px;
-        height: 1131px;
-        background: #000000;
-        color: #ffffff;
-        font-family: Arial, sans-serif;
-        padding: 60px;
-        box-sizing: border-box;
-      `;
-
-      ticketContainer.innerHTML = `
-        <div style="text-align: center;">
-          <div style="font-size: 32px; font-weight: 300; letter-spacing: 8px; margin-bottom: 20px; margin-top: 40px; color: #ffffff;">
-            BILET WSTĘPU
-          </div>
-          
-          <div style="font-size: 24px; font-weight: 400; margin-bottom: ${ticket.logeType ? "8px" : "30px"}; color: #ffffff;">
-            ${ticket.event.title}
-          </div>
-          
-          ${
-            ticket.logeType
-              ? `<div style="font-size: 16px; color: ${
-                  ticket.logeType === "GOLD" ? "#FFD700" : "#9370DB"
-                }; margin-bottom: 40px; font-weight: 300;">
-                Loża ${ticket.logeType}
-              </div>`
-              : ""
-          }
-          
-          <div style="background: #ffffff; padding: 20px; display: inline-block; margin: 30px auto;">
-            <img src="${qrDataUrl}" style="width: 280px; height: 280px; display: block;" crossorigin="anonymous" />
-          </div>
-          
-          <div style="text-align: left; margin-top: 50px; font-size: 16px; line-height: 2; color: #ffffff;">
-            ${ticket.attendeeFirstName && ticket.attendeeLastName ? `<div style="color: #999999; margin-bottom: 8px;">Należy do: <span style="color: #ffffff;">${ticket.attendeeFirstName} ${ticket.attendeeLastName}</span></div>` : ""}
-            <div style="color: #999999; margin-bottom: 8px;">Data: <span style="color: #ffffff;">${formattedDate}</span></div>
-            <div style="color: #999999; margin-bottom: 8px;">Godzina: <span style="color: #ffffff;">${formattedTime}</span></div>
-            <div style="color: #999999; margin-bottom: 8px;">Miejsce: <span style="color: #ffffff;">${ticket.event.location}</span></div>
-            <div style="color: #999999; margin-bottom: 8px;">Numer biletu: <span style="color: #ffffff; font-family: monospace;">#${ticket.id.slice(0, 8).toUpperCase()}</span></div>
-            ${
-              !ticket.logeType
-                ? `<div style="color: #999999;">Cena: <span style="color: #ffffff;">${ticket.event.price} PLN</span></div>`
-                : ""
-            }
-          </div>
-          
-          <div style="margin-top: 80px; font-size: 12px; color: #666666;">
-            Pokaż ten bilet przy wejściu na wydarzenie
-          </div>
-        </div>
-      `;
-
-      document.body.appendChild(ticketContainer);
-      console.log("📄 Ticket container added to DOM");
-
-      // KROK 3: Czekaj na załadowanie obrazka
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("⏳ Waited for image loading");
-
-      // KROK 4: Generuj canvas z całego kontenera
-      console.log("🖼️ Generating canvas...");
-      const canvas = await html2canvas(ticketContainer, {
-        backgroundColor: "#000000",
-        scale: 2,
-        logging: true,
-        useCORS: true,
-        allowTaint: true,
-      });
-      console.log("✅ Canvas generated");
-
-      // KROK 5: Stwórz PDF
-      console.log("📄 Creating PDF...");
+      // 2. Rysuj PDF bezpośrednio przez jsPDF (BEZ html2canvas)
       const pdf = new jsPDF("portrait", "mm", "a4");
-      const imgData = canvas.toDataURL("image/png");
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const pageW = pdf.internal.pageSize.getWidth(); // 210mm
+      const pageH = pdf.internal.pageSize.getHeight(); // 297mm
 
-      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+      // Czarne tło
+      pdf.setFillColor(0, 0, 0);
+      pdf.rect(0, 0, pageW, pageH, "F");
+
+      let y = 35;
+
+      // Tytuł: BILET WSTĘPU
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFontSize(28);
+      pdf.text("BILET WSTEPU", pageW / 2, y, { align: "center" });
+      y += 15;
+
+      // Nazwa eventu
+      pdf.setFontSize(20);
+      pdf.text(ticket.event.title, pageW / 2, y, { align: "center" });
+      y += 10;
+
+      // Loża VIP jeśli jest
+      if (ticket.logeType) {
+        if (ticket.logeType === "GOLD") {
+          pdf.setTextColor(255, 215, 0);
+        } else {
+          pdf.setTextColor(147, 112, 219);
+        }
+        pdf.setFontSize(14);
+        pdf.text(`Loza ${ticket.logeType}`, pageW / 2, y, { align: "center" });
+        pdf.setTextColor(255, 255, 255);
+        y += 10;
+      }
+
+      y += 5;
+
+      // QR kod - białe tło + obrazek
+      const qrSize = 60; // mm
+      const qrX = (pageW - qrSize - 10) / 2;
+      const qrPadding = 5;
+
+      pdf.setFillColor(255, 255, 255);
+      pdf.rect(qrX, y, qrSize + qrPadding * 2, qrSize + qrPadding * 2, "F");
+      pdf.addImage(qrImageData, "PNG", qrX + qrPadding, y + qrPadding, qrSize, qrSize);
+
+      y += qrSize + qrPadding * 2 + 20;
+
+      // Dane biletu
+      const leftX = 30;
+      pdf.setFontSize(13);
+
+      if (ticket.attendeeFirstName && ticket.attendeeLastName) {
+        pdf.setTextColor(153, 153, 153);
+        pdf.text("Nalezy do:", leftX, y);
+        pdf.setTextColor(255, 255, 255);
+        pdf.text(`${ticket.attendeeFirstName} ${ticket.attendeeLastName}`, leftX + 45, y);
+        y += 10;
+      }
+
+      pdf.setTextColor(153, 153, 153);
+      pdf.text("Data:", leftX, y);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(formattedDate, leftX + 45, y);
+      y += 10;
+
+      pdf.setTextColor(153, 153, 153);
+      pdf.text("Godzina:", leftX, y);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(formattedTime, leftX + 45, y);
+      y += 10;
+
+      pdf.setTextColor(153, 153, 153);
+      pdf.text("Miejsce:", leftX, y);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(ticket.event.location, leftX + 45, y);
+      y += 10;
+
+      pdf.setTextColor(153, 153, 153);
+      pdf.text("Numer biletu:", leftX, y);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(`#${ticket.id.slice(0, 8).toUpperCase()}`, leftX + 45, y);
+      y += 10;
+
+      if (!ticket.logeType) {
+        pdf.setTextColor(153, 153, 153);
+        pdf.text("Cena:", leftX, y);
+        pdf.setTextColor(255, 255, 255);
+        pdf.text(`${ticket.event.price} PLN`, leftX + 45, y);
+        y += 10;
+      }
+
+      // Stopka
+      y += 20;
+      pdf.setTextColor(100, 100, 100);
+      pdf.setFontSize(10);
+      pdf.text("Pokaz ten bilet przy wejsciu na wydarzenie", pageW / 2, y, { align: "center" });
+
+      // Zapisz PDF
       pdf.save(`Bilet_${ticket.event.title}_${ticket.id.slice(0, 8)}.pdf`);
-      console.log("✅ PDF saved");
-
-      // Cleanup
-      document.body.removeChild(ticketContainer);
-      
       showToast("Bilet pobrany pomyślnie", "success");
     } catch (error) {
-      console.error("❌ Error generating PDF:", error);
+      console.error("Error generating PDF:", error);
       showToast("Wystąpił błąd podczas generowania PDF", "error");
     }
   };
