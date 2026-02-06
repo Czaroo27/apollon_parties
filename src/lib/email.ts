@@ -22,6 +22,8 @@ const transporter = nodemailer.createTransport({
   tls: {
     rejectUnauthorized: false,
   },
+  connectionTimeout: 30000, // 30 seconds
+  socketTimeout: 30000, // 30 seconds
 });
 
 export async function sendEmail({
@@ -31,6 +33,11 @@ export async function sendEmail({
   attachments,
 }: SendEmailParams) {
   try {
+    console.log("📧 Attempting to send email...");
+    console.log("📧 To:", to);
+    console.log("📧 Subject:", subject);
+    console.log("📧 Attachments count:", attachments?.length || 0);
+    
     const info = await transporter.sendMail({
       from: `"Apollon Parties" <info@apollonparties.pl>`,
       to,
@@ -44,10 +51,15 @@ export async function sendEmail({
       },
     });
 
-    console.log("Email sent:", info.messageId);
+    console.log("✅ Email sent successfully! Message ID:", info.messageId);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error("Error sending email:", error);
+    console.error("❌ Error sending email:");
+    console.error(error);
+    if (error instanceof Error) {
+      console.error("Error message:", error.message);
+      console.error("Error name:", error.name);
+    }
     throw error;
   }
 }

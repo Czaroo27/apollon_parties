@@ -35,7 +35,7 @@ export const RegisterForm = () => {
   }, [resendTimer]);
 
   const handleGoogleSignIn = () => {
-    signIn("google");
+    signIn("google", { callbackUrl: "/dashboard" });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -569,7 +569,7 @@ export const RegisterForm = () => {
         </div>
 
         {/* Social Login */}
-        {/* <div className='space-y-3'>
+        <div className='space-y-3'>
           <button
             type='button'
             onClick={handleGoogleSignIn}
@@ -595,7 +595,7 @@ export const RegisterForm = () => {
             </svg>
             Kontynuuj z Google
           </button>
-        </div> */}
+        </div>
       </form>
 
       {/* Login Link */}

@@ -173,25 +173,29 @@ export const authOptions: NextAuthOptions = {
     async redirect({ url, baseUrl }) {
       console.log("🔄 Redirect callback:", { url, baseUrl });
 
-      // Pozwól na redirecty tylko w obrębie naszej domeny
+      // Jeśli URL jest relatywny (zaczyna się od /)
       if (url.startsWith("/")) {
         const redirectUrl = `${baseUrl}${url}`;
-        console.log("✅ Redirect na:", redirectUrl);
+        console.log("✅ Redirect na (relatywny):", redirectUrl);
         return redirectUrl;
       }
 
-      // Jeśli zewnętrzny URL, sprawdź czy jest bezpieczny
+      // Jeśli URL jest absolutny, sprawdź czy jest bezpieczny
       try {
-        if (new URL(url).origin === baseUrl) {
-          console.log("✅ Redirect na:", url);
+        const urlObj = new URL(url);
+        // Jeśli URL jest z tej samej domeny, pozwól
+        if (urlObj.origin === baseUrl) {
+          console.log("✅ Redirect na (absolutny, ta sama domena):", url);
           return url;
         }
       } catch (e) {
-        console.log("❌ Błędny URL:", url);
+        console.log("❌ Błędny URL, używam domyślnego:", url);
       }
 
-      console.log("✅ Domyślny redirect na:", baseUrl);
-      return baseUrl;
+      // Domyślnie przekieruj na dashboard po zalogowaniu
+      const defaultRedirect = `${baseUrl}/dashboard`;
+      console.log("✅ Domyślny redirect na:", defaultRedirect);
+      return defaultRedirect;
     },
   },
   debug: true, // WŁĄCZAMY DEBUG dla lepszego logowania

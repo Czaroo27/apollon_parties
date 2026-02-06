@@ -8,7 +8,11 @@ import { generateTicketPDF, getTicketFileName } from "@/lib/pdf-generator";
 import { sendEmail, getTicketPurchaseEmailTemplate } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
-  console.log("🔔 Webhook received!");
+  const startTime = Date.now();
+  console.log("=".repeat(60));
+  console.log("🔔 WEBHOOK RECEIVED at", new Date().toISOString());
+  console.log("=".repeat(60));
+  
   const body = await req.text();
   const signature = (await headers()).get("stripe-signature");
 
@@ -57,13 +61,25 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  console.log("📦 Event type:", event.type);
+  
   // Obsługa płatności zakończonej sukcesem
   if (event.type === "checkout.session.completed") {
     console.log("💳 Processing checkout.session.completed");
     const session = event.data.object as Stripe.Checkout.Session;
+    console.log("💳 Session ID:", session.id);
+    console.log("💳 Payment Intent:", session.payment_intent);
+    console.log("💳 Metadata:", JSON.stringify(session.metadata, null, 2));
 
     try {
-      const metadata = session.metadata!;
+      const metadata = session.metadata;
+      
+      if (!metadata) {
+        console.error("❌ No metadata in session!");
+        throw new Error("Missing metadata in checkout session");
+      }
+      
+      console.log("📦 Session metadata:", JSON.stringify(metadata, null, 2));
 
       // Sprawdź czy już przetworzyliśmy tę płatność
       let existingTickets = [];
@@ -89,11 +105,25 @@ export async function POST(req: NextRequest) {
 
       if (metadata.type === "loge") {
         // Rezerwacja loży VIP
-        const attendees = JSON.parse(metadata.attendees);
+        console.log("🏆 Creating VIP loge booking...");
+        console.log("🏆 Loge type:", metadata.logeType);
+        console.log("🏆 Raw attendees string:", metadata.attendees);
+        
+        let attendees;
+        try {
+          attendees = JSON.parse(metadata.attendees);
+          console.log("✅ Attendees parsed:", JSON.stringify(attendees));
+        } catch (parseError) {
+          console.error("❌ Failed to parse attendees JSON for loge:");
+          console.error(parseError);
+          throw new Error("Invalid attendees data for loge");
+        }
+        
         const qrCode = randomBytes(16).toString("hex");
         const stripeSessionId = session.id;
 
         // Pobierz dane eventu i użytkownika
+        console.log("🔍 Fetching event and user data for loge...");
         const event = await prisma.event.findUnique({
           where: { id: metadata.eventId },
           select: {
@@ -110,10 +140,15 @@ export async function POST(req: NextRequest) {
         });
 
         if (!event || !user) {
+          console.error("❌ Event or user not found for loge!");
           throw new Error("Event or user not found");
         }
+        
+        console.log("✅ Event and user found for loge");
+        console.log("📧 User email:", user.email);
 
         // Utwórz rezerwację loży
+        console.log("🏆 Creating loge booking in database...");
         await prisma.logeBooking.create({
           data: {
             userId: metadata.userId,
@@ -129,13 +164,18 @@ export async function POST(req: NextRequest) {
           } as any,
         });
 
+        console.log("✅ Loge booking created");
+
         // Dodaj 15 punktów VIP za loże
+        console.log("🌟 Adding VIP points for loge...");
         await prisma.user.update({
           where: { id: metadata.userId },
           data: { vipPoints: { increment: 15 } },
         });
+        console.log("✅ Added 15 VIP points");
 
         // Utwórz bilet VIP
+        console.log("🎫 Creating VIP ticket...");
         const ticketQrCode = randomBytes(16).toString("hex");
         const vipTicket = await prisma.ticket.create({
           data: {
@@ -149,18 +189,23 @@ export async function POST(req: NextRequest) {
             ...(stripeSessionId && { stripeSessionId: session.id }),
           },
         });
+        
+        console.log("✅ VIP ticket created:", vipTicket.id);
 
         // Zmniejsz dostępność lóż
+        console.log("📉 Decreasing loge availability...");
         if (metadata.logeType === "GOLD") {
           await prisma.event.update({
             where: { id: metadata.eventId },
             data: { goldLogesAvailable: { decrement: 1 } },
           });
+          console.log("✅ Decreased GOLD loge availability");
         } else {
           await prisma.event.update({
             where: { id: metadata.eventId },
             data: { diamondLogesAvailable: { decrement: 1 } },
           });
+          console.log("✅ Decreased DIAMOND loge availability");
         }
 
         console.log(
@@ -168,6 +213,7 @@ export async function POST(req: NextRequest) {
         );
 
         // Generuj PDF dla biletu VIP
+        console.log("📄 Generating VIP ticket PDF...");
         const pdfBuffer = await generateTicketPDF({
           id: vipTicket.id,
           qrCode: vipTicket.qrCode,
@@ -185,8 +231,14 @@ export async function POST(req: NextRequest) {
           attendees[0].firstName,
           attendees[0].lastName,
         );
+        
+        console.log("✅ VIP ticket PDF generated");
 
         // Wyślij email z biletem VIP
+        console.log("📧 Preparing VIP loge email...");
+        console.log("📧 To:", user.email);
+        console.log("📧 Total price:", metadata.totalPrice, "PLN");
+        
         const emailHtml = getTicketPurchaseEmailTemplate(
           event.title,
           1,
@@ -195,6 +247,7 @@ export async function POST(req: NextRequest) {
           event.location,
         );
 
+        console.log("📧 Sending VIP loge email...");
         await sendEmail({
           to: user.email!,
           subject: `Rezerwacja loży ${metadata.logeType} - ${event.title}`,
@@ -208,13 +261,28 @@ export async function POST(req: NextRequest) {
           ],
         });
 
-        console.log(`📧 Sent VIP loge confirmation email to ${user.email}`);
+        console.log(`✅ Successfully sent VIP loge confirmation email to ${user.email}`);
       } else {
         // Zakup biletów standardowych
+        console.log("🎫 Creating standard tickets...");
         const { userId, eventId, quantity, attendees } = metadata;
-        const parsedAttendees = JSON.parse(attendees);
+        console.log("🎫 User ID:", userId);
+        console.log("🎫 Event ID:", eventId);
+        console.log("🎫 Quantity:", quantity);
+        console.log("🎫 Raw attendees string:", attendees);
+        
+        let parsedAttendees;
+        try {
+          parsedAttendees = JSON.parse(attendees);
+          console.log("✅ Attendees parsed:", JSON.stringify(parsedAttendees));
+        } catch (parseError) {
+          console.error("❌ Failed to parse attendees JSON:");
+          console.error(parseError);
+          throw new Error("Invalid attendees data");
+        }
 
         // Pobierz dane eventu i użytkownika
+        console.log("🔍 Fetching event and user data...");
         const event = await prisma.event.findUnique({
           where: { id: eventId },
           select: {
@@ -231,13 +299,22 @@ export async function POST(req: NextRequest) {
         });
 
         if (!event || !user) {
+          console.error("❌ Event or user not found!");
+          console.error("Event:", event);
+          console.error("User:", user);
           throw new Error("Event or user not found");
         }
+
+        console.log("✅ Event and user found");
+        console.log("📧 User email:", user.email);
+        console.log("🎉 Event title:", event.title);
 
         // Utwórz bilety z grupowaniem
         const purchaseId = randomBytes(8).toString("hex");
         const stripeSessionId = session.id;
         const tickets = [];
+        
+        console.log("🎫 Creating tickets with purchase ID:", purchaseId);
 
         for (let i = 0; i < parseInt(quantity); i++) {
           const qrCode = randomBytes(16).toString("hex");
@@ -256,20 +333,24 @@ export async function POST(req: NextRequest) {
             },
           });
 
+          console.log(`✅ Created ticket ${i + 1}/${quantity} - ID: ${ticket.id}`);
           tickets.push(ticket);
         }
 
         console.log(
-          `✅ Created ${tickets.length} tickets for event ${eventId} (Payment ID: ${session.payment_intent})`,
+          `✅ All ${tickets.length} tickets created for event ${eventId} (Payment ID: ${session.payment_intent})`,
         );
 
         // Dodaj 5 punktów VIP za każdy bilet
+        console.log("🌟 Adding VIP points...");
         await prisma.user.update({
           where: { id: userId },
           data: { vipPoints: { increment: 5 * tickets.length } },
         });
+        console.log(`✅ Added ${5 * tickets.length} VIP points`);
 
         // Generuj PDFy dla każdego biletu
+        console.log("📄 Generating PDF tickets...");
         const pdfAttachments = [];
         for (const ticket of tickets) {
           const pdfBuffer = await generateTicketPDF({
@@ -296,9 +377,16 @@ export async function POST(req: NextRequest) {
             contentType: "application/pdf",
           });
         }
+        
+        console.log(`✅ Generated ${pdfAttachments.length} PDF tickets`);
 
         // Wyślij email z biletami
         const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
+        console.log("📧 Preparing email...");
+        console.log("📧 To:", user.email);
+        console.log("📧 Total price:", totalPrice, "PLN");
+        console.log("📧 Attachments:", pdfAttachments.length);
+        
         const emailHtml = getTicketPurchaseEmailTemplate(
           event.title,
           tickets.length,
@@ -307,6 +395,7 @@ export async function POST(req: NextRequest) {
           event.location,
         );
 
+        console.log("📧 Sending email...");
         await sendEmail({
           to: user.email!,
           subject: `Twoje bilety na ${event.title} - Apollon Parties`,
@@ -315,11 +404,16 @@ export async function POST(req: NextRequest) {
         });
 
         console.log(
-          `📧 Sent confirmation email with ${pdfAttachments.length} tickets to ${user.email}`,
+          `✅ Successfully sent confirmation email with ${pdfAttachments.length} tickets to ${user.email}`,
         );
       }
     } catch (error) {
-      console.error("Error creating tickets/booking from webhook:", error);
+      console.error("❌ ERROR creating tickets/booking from webhook:");
+      console.error(error);
+      if (error instanceof Error) {
+        console.error("Error message:", error.message);
+        console.error("Error stack:", error.stack);
+      }
       return NextResponse.json(
         { error: "Failed to create tickets/booking" },
         { status: 500 },
@@ -327,5 +421,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const endTime = Date.now();
+  if (event.type === "checkout.session.completed") {
+    console.log("✅ WEBHOOK PROCESSED SUCCESSFULLY in", endTime - startTime, "ms");
+  } else {
+    console.log("ℹ️ Event type", event.type, "not handled (this is normal)");
+  }
+  console.log("=".repeat(60));
   return NextResponse.json({ received: true });
 }

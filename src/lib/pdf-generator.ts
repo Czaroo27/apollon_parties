@@ -16,7 +16,10 @@ export interface TicketData {
 export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
   return new Promise(async (resolve, reject) => {
     try {
+      console.log("📄 Generating PDF for ticket:", ticket.id);
+      
       // Generate QR code as data URL
+      console.log("📄 Generating QR code...");
       const qrCodeDataUrl = await QRCode.toDataURL(ticket.qrCode, {
         width: 250,
         margin: 1,
@@ -25,8 +28,10 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
           light: "#FFFFFF",
         },
       });
+      console.log("✅ QR code generated");
 
       // Create PDF document
+      console.log("📄 Creating PDF document...");
       const doc = new PDFKit({
         size: "A4",
         margin: 60,
@@ -35,15 +40,21 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
       const chunks: Buffer[] = [];
 
       doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-      doc.on("end", () => resolve(Buffer.concat(chunks)));
-      doc.on("error", reject);
+      doc.on("end", () => {
+        console.log("✅ PDF document generated successfully");
+        resolve(Buffer.concat(chunks));
+      });
+      doc.on("error", (err) => {
+        console.error("❌ PDF generation error:", err);
+        reject(err);
+      });
 
       // Set background to black
       doc.rect(0, 0, doc.page.width, doc.page.height).fill("#000000");
 
       // Title
       doc
-        .font("Helvetica-Light")
+        .font("Helvetica")
         .fontSize(32)
         .fillColor("#FFFFFF")
         .text("BILET WSTĘPU", { align: "center", characterSpacing: 8 });
@@ -62,7 +73,7 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
         doc.moveDown(0.3);
         const logeColor = ticket.logeType === "GOLD" ? "#FFD700" : "#9370DB";
         doc
-          .font("Helvetica-Light")
+          .font("Helvetica")
           .fontSize(16)
           .fillColor(logeColor)
           .text(`Loża ${ticket.logeType}`, { align: "center" });
@@ -97,7 +108,7 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
 
       if (ticket.attendeeFirstName && ticket.attendeeLastName) {
         doc
-          .font("Helvetica-Light")
+          .font("Helvetica")
           .fontSize(16)
           .fillColor("#999999")
           .text("Należy do: ", leftMargin, currentY, { continued: true })
@@ -107,7 +118,7 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
       }
 
       doc
-        .font("Helvetica-Light")
+        .font("Helvetica")
         .fontSize(16)
         .fillColor("#999999")
         .text("Data: ", leftMargin, currentY, { continued: true })
@@ -116,7 +127,7 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
       currentY += lineHeight;
 
       doc
-        .font("Helvetica-Light")
+        .font("Helvetica")
         .fontSize(16)
         .fillColor("#999999")
         .text("Godzina: ", leftMargin, currentY, { continued: true })
@@ -125,7 +136,7 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
       currentY += lineHeight;
 
       doc
-        .font("Helvetica-Light")
+        .font("Helvetica")
         .fontSize(16)
         .fillColor("#999999")
         .text("Miejsce: ", leftMargin, currentY, { continued: true })
@@ -134,7 +145,7 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
       currentY += lineHeight;
 
       doc
-        .font("Helvetica-Light")
+        .font("Helvetica")
         .fontSize(16)
         .fillColor("#999999")
         .text("Numer biletu: ", leftMargin, currentY, { continued: true })
@@ -145,7 +156,7 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
 
       if (!ticket.logeType) {
         doc
-          .font("Helvetica-Light")
+          .font("Helvetica")
           .fontSize(16)
           .fillColor("#999999")
           .text("Cena: ", leftMargin, currentY, { continued: true })
@@ -157,15 +168,22 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
       // Footer
       doc.moveDown(4);
       doc
-        .font("Helvetica-Light")
+        .font("Helvetica")
         .fontSize(12)
         .fillColor("#666666")
         .text("Pokaż ten bilet przy wejściu na wydarzenie", {
           align: "center",
         });
 
+      console.log("📄 Finalizing PDF...");
       doc.end();
     } catch (error) {
+      console.error("❌ Error in PDF generation:");
+      console.error(error);
+      if (error instanceof Error) {
+        console.error("Error message:", error.message);
+        console.error("Error stack:", error.stack);
+      }
       reject(error);
     }
   });
