@@ -130,7 +130,7 @@ export const DashboardOverview = () => {
         </h2>
         <div className='grid md:grid-cols-3 gap-6'>
           <Link
-            href='/wydarzenia'
+            href='/dashboard/events'
             className='group relative overflow-hidden border border-white/10 hover:border-white/30 transition-all duration-500'
           >
             <div className='relative h-64'>
