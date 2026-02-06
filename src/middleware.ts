@@ -6,7 +6,11 @@ export default withAuth(
     const token = req.nextauth.token;
     const pathname = req.nextUrl.pathname;
 
-    console.log("🔍 Middleware:", { pathname, hasToken: !!token, role: token?.role });
+    console.log("🔍 Middleware:", {
+      pathname,
+      hasToken: !!token,
+      role: token?.role,
+    });
 
     // Pozwól na dostęp do /register dla niezalogowanych
     if (pathname === "/register" && !token) {
