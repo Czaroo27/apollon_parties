@@ -125,12 +125,14 @@ model LogeBooking {
   qrCode      String   @unique
   attendees   String   @db.Text // JSON array of {firstName, lastName}
   comment     String?  @db.Text // Optional comment from user
+  stripeSessionId String? // Stripe session ID to prevent duplicates
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
+  @@index([stripeSessionId])
   @@map("loge_bookings")
 }
 
@@ -144,6 +146,7 @@ model Ticket {
   attendeeFirstName String?
   attendeeLastName  String?
   purchaseId String? // Links tickets bought together
+  stripeSessionId String? // Stripe session ID to prevent duplicates
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -153,6 +156,7 @@ model Ticket {
   editRequests TicketEditRequest[]
 
   @@index([purchaseId])
+  @@index([stripeSessionId])
   @@map("tickets")
 }
 

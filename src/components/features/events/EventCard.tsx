@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 
 interface EventCardProps {
   image: string;
@@ -26,11 +25,13 @@ export const EventCard = ({
     <div className='group relative overflow-hidden cursor-pointer'>
       {/* Image Container */}
       <div className='relative aspect-[3/4] overflow-hidden'>
-        <Image
+        <img
           src={image}
           alt={title}
-          fill
-          className='object-cover transition-all duration-700 group-hover:scale-105 group-hover:brightness-90'
+          className='w-full h-full object-cover transition-all duration-700 group-hover:scale-105 group-hover:brightness-90'
+          onError={(e) => {
+            e.currentTarget.src = 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=80';
+          }}
         />
 
         {/* Subtle gradient overlay */}

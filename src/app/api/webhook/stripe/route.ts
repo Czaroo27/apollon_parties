@@ -65,6 +65,20 @@ export async function POST(req: NextRequest) {
     try {
       const metadata = session.metadata!;
 
+      // Sprawdź czy już przetworzyliśmy tę płatność
+      const existingTickets = await prisma.ticket.findMany({
+        where: { stripeSessionId: session.id },
+      });
+
+      const existingLogeBookings = await prisma.logeBooking.findMany({
+        where: { stripeSessionId: session.id },
+      });
+
+      if (existingTickets.length > 0 || existingLogeBookings.length > 0) {
+        console.log(`⚠️ Payment ${session.id} already processed, skipping duplicate`);
+        return NextResponse.json({ received: true, status: "already_processed" });
+      }
+
       if (metadata.type === "loge") {
         // Rezerwacja loży VIP
         const attendees = JSON.parse(metadata.attendees);
@@ -102,6 +116,7 @@ export async function POST(req: NextRequest) {
             qrCode: qrCode,
             attendees: JSON.stringify(attendees),
             comment: metadata.comment || undefined,
+            stripeSessionId: session.id,
           } as any,
         });
 
@@ -122,6 +137,7 @@ export async function POST(req: NextRequest) {
             status: "ACTIVE",
             attendeeFirstName: attendees[0].firstName,
             attendeeLastName: attendees[0].lastName,
+            stripeSessionId: session.id,
           },
         });
 
@@ -226,6 +242,7 @@ export async function POST(req: NextRequest) {
               attendeeFirstName: attendee.firstName.trim(),
               attendeeLastName: attendee.lastName.trim(),
               purchaseId: purchaseId,
+              stripeSessionId: session.id,
             },
           });
 
