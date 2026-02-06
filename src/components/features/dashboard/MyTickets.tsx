@@ -232,9 +232,10 @@ export const MyTickets = () => {
       pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
       pdf.save(`Bilet_${ticket.event.title}_${ticket.id.slice(0, 8)}.pdf`);
 
-        // Cleanup
-        document.body.removeChild(ticketContainer);
-      }
+      // Cleanup
+      document.body.removeChild(ticketContainer);
+      
+      showToast("Bilet pobrany pomyślnie", "success");
     } catch (error) {
       console.error("Error generating PDF:", error);
       showToast("Wystąpił błąd podczas generowania PDF", "error");
