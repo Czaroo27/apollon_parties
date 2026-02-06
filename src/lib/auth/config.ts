@@ -8,7 +8,19 @@ import bcrypt from "bcryptjs";
 export const authOptions: NextAuthOptions = {
   // Adapter tylko dla OAuth providers, nie dla credentials
   adapter: process.env.GOOGLE_CLIENT_ID
-    ? (PrismaAdapter(prisma) as any)
+    ? {
+        ...(PrismaAdapter(prisma) as any),
+        createUser: async (data: any) => {
+          console.log("🆕 Adapter tworzy nowego użytkownika:", data.email);
+          return await prisma.user.create({
+            data: {
+              ...data,
+              isVerified: true, // Google users są automatycznie zweryfikowani
+              role: data.role || "USER",
+            },
+          });
+        },
+      }
     : undefined,
   providers: [
     CredentialsProvider({
@@ -102,20 +114,23 @@ export const authOptions: NextAuthOptions = {
 
       if (account?.provider === "google") {
         console.log("✅ Zezwalam na logowanie przez Google dla:", user.email);
-        // Sprawdź czy użytkownik istnieje, jeśli nie - utwórz
+        
+        // Sprawdź czy użytkownik istnieje
         const existingUser = await prisma.user.findUnique({
           where: { email: user.email! },
         });
 
-        if (!existingUser) {
-          await prisma.user.create({
-            data: {
-              email: user.email!,
-              name: user.name,
-              isVerified: true, // Google users są zweryfikowani
-              role: "USER",
-            },
+        // Jeśli użytkownik nie istnieje, adapter go utworzy automatycznie
+        // Ale musimy ustawić isVerified na true dla użytkowników Google
+        if (!existingUser && user.email) {
+          console.log("🆕 Nowy użytkownik Google, zostanie utworzony przez adapter");
+        } else if (existingUser && !existingUser.isVerified) {
+          // Jeśli użytkownik istnieje ale nie jest zweryfikowany, zweryfikuj go
+          await prisma.user.update({
+            where: { email: user.email! },
+            data: { isVerified: true },
           });
+          console.log("✅ Użytkownik zweryfikowany przez Google");
         }
       }
       return true;
