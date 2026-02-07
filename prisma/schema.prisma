@@ -21,7 +21,6 @@ model User {
   role          UserRole  @default(USER)
   isVerified    Boolean   @default(false)
   isBlocked     Boolean   @default(false)
-  twoFactorEnabled Boolean @default(false)
   vipPoints     Int       @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

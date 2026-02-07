@@ -17,8 +17,6 @@ export const LoginForm = () => {
   const [loading, setLoading] = useState(false);
   const [showVerification, setShowVerification] = useState(false);
   const [showResetPassword, setShowResetPassword] = useState(false);
-  const [showTwoFactor, setShowTwoFactor] = useState(false);
-  const [twoFactorCode, setTwoFactorCode] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
@@ -66,27 +64,6 @@ export const LoginForm = () => {
           setLoading(false);
           return;
         }
-      }
-
-      // Sprawdź 2FA przed logowaniem
-      try {
-        const twoFaCheck = await fetch("/api/auth/check-2fa", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-
-        const twoFaData = await twoFaCheck.json();
-
-        if (twoFaData.twoFactorRequired) {
-          setShowTwoFactor(true);
-          setResendTimer(60);
-          setError("");
-          setLoading(false);
-          return;
-        }
-      } catch {
-        // Jeśli check-2fa nie działa, kontynuuj normalnie
       }
 
       // Spróbuj się zalogować
@@ -400,160 +377,6 @@ export const LoginForm = () => {
               setError("");
             }}
             className='text-white/60 text-sm hover:text-white/80 transition-colors'
-          >
-            ← Wróć do logowania
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Jeśli pokazujemy formularz 2FA
-  if (showTwoFactor) {
-    const handleTwoFactorSubmit = async (e: React.FormEvent) => {
-      e.preventDefault();
-      setError("");
-
-      if (twoFactorCode.length !== 6) {
-        setError("Kod musi mieć 6 cyfr");
-        return;
-      }
-
-      setLoading(true);
-
-      try {
-        // Weryfikuj kod 2FA
-        const verifyRes = await fetch("/api/auth/verify-2fa", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, code: twoFactorCode }),
-        });
-
-        if (!verifyRes.ok) {
-          const data = await verifyRes.json();
-          setError(data.error || "Nieprawidłowy kod");
-          setLoading(false);
-          return;
-        }
-
-        // Kod poprawny - zaloguj
-        const result = await signIn("credentials", {
-          email,
-          password,
-          redirect: false,
-        });
-
-        if (result?.error) {
-          setError("Błąd logowania. Spróbuj ponownie.");
-        } else {
-          router.push("/dashboard");
-        }
-      } catch {
-        setError("Wystąpił błąd");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    const handleResend2FA = async () => {
-      if (resendTimer > 0) return;
-      setLoading(true);
-      try {
-        await fetch("/api/auth/check-2fa", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-        setResendTimer(60);
-        showToast("Kod wysłany ponownie", "success");
-      } catch {
-        setError("Nie udało się wysłać kodu");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    return (
-      <div className="w-full max-w-md space-y-6 md:space-y-8">
-        <Link
-          href="/"
-          className="inline-block text-2xl md:text-3xl font-bold text-white tracking-[0.3em] font-[family-name:var(--font-heading)]"
-        >
-          Apollon Parties
-        </Link>
-
-        <div className="space-y-2">
-          <h1 className="text-3xl md:text-4xl font-bold text-white">
-            Weryfikacja dwuskładnikowa
-          </h1>
-          <p className="text-white/60">
-            Wysłaliśmy kod weryfikacyjny na adres{" "}
-            <span className="text-white font-semibold">{email}</span>
-          </p>
-        </div>
-
-        {error && (
-          <div className="p-4 bg-red-500/20 border border-red-500/30 rounded text-red-300 text-sm">
-            {error}
-          </div>
-        )}
-
-        <form className="space-y-6" onSubmit={handleTwoFactorSubmit}>
-          <div className="space-y-2">
-            <label className="text-sm text-white/80 uppercase tracking-wider">
-              Kod 2FA
-            </label>
-            <input
-              type="text"
-              placeholder="000000"
-              value={twoFactorCode}
-              onChange={(e) =>
-                setTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 6))
-              }
-              disabled={loading}
-              maxLength={6}
-              autoFocus
-              className="w-full px-0 py-3 bg-transparent border-b border-white/20 text-white text-2xl text-center tracking-[0.5em] placeholder:text-white/30 focus:border-white focus:outline-none transition-colors disabled:opacity-50"
-            />
-            <p className="text-xs text-white/40 mt-1 text-center">
-              Wprowadź 6-cyfrowy kod z emaila
-            </p>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || twoFactorCode.length !== 6}
-            className="w-full py-4 bg-white text-black font-semibold uppercase tracking-wider hover:bg-white/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? "Weryfikacja..." : "Zaloguj się"}
-          </button>
-        </form>
-
-        <div className="text-center space-y-3">
-          <p className="text-white/60 text-sm">Nie otrzymałeś kodu?</p>
-          {resendTimer > 0 ? (
-            <p className="text-white/40 text-sm">
-              Ponownie wyślij za {resendTimer}s
-            </p>
-          ) : (
-            <button
-              onClick={handleResend2FA}
-              disabled={loading}
-              className="text-white font-semibold hover:underline disabled:opacity-50"
-            >
-              Wyślij kod ponownie
-            </button>
-          )}
-        </div>
-
-        <div className="text-center">
-          <button
-            onClick={() => {
-              setShowTwoFactor(false);
-              setTwoFactorCode("");
-              setError("");
-            }}
-            className="text-white/60 text-sm hover:text-white/80 transition-colors"
           >
             ← Wróć do logowania
           </button>

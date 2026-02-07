@@ -10,11 +10,10 @@ interface UserData {
   email: string;
   role: string;
   createdAt: string;
-  twoFactorEnabled: boolean;
   hasPassword: boolean;
 }
 
-type OpenSection = null | "password" | "2fa" | "sessions";
+type OpenSection = null | "password" | "sessions";
 
 export const UserProfile = () => {
   const { data: session } = useSession();
@@ -28,10 +27,6 @@ export const UserProfile = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
-
-  // 2FA state
-  const [twoFactorPassword, setTwoFactorPassword] = useState("");
-  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
 
   // Sessions state
   const [logoutLoading, setLogoutLoading] = useState(false);
@@ -60,7 +55,6 @@ export const UserProfile = () => {
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
-    setTwoFactorPassword("");
   };
 
   // ---- CHANGE PASSWORD ----
@@ -101,48 +95,6 @@ export const UserProfile = () => {
       showToast("Wystąpił błąd", "error");
     } finally {
       setPasswordLoading(false);
-    }
-  };
-
-  // ---- 2FA TOGGLE ----
-  const handleToggle2FA = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!userData) return;
-
-    const newEnabled = !userData.twoFactorEnabled;
-
-    setTwoFactorLoading(true);
-    try {
-      const res = await fetch("/api/user/two-factor", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          enabled: newEnabled,
-          password: twoFactorPassword,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        showToast(data.error || "Nie udało się zmienić ustawień 2FA", "error");
-        return;
-      }
-
-      setUserData({ ...userData, twoFactorEnabled: newEnabled });
-      showToast(
-        newEnabled
-          ? "Uwierzytelnianie dwuskładnikowe włączone"
-          : "Uwierzytelnianie dwuskładnikowe wyłączone",
-        "success",
-      );
-      setTwoFactorPassword("");
-      setOpenSection(null);
-    } catch {
-      showToast("Wystąpił błąd", "error");
-    } finally {
-      setTwoFactorLoading(false);
     }
   };
 
@@ -334,86 +286,6 @@ export const UserProfile = () => {
                     </button>
                   </div>
                 </form>
-              </div>
-            )}
-          </div>
-
-          {/* ---- 2FA ---- */}
-          <div className="border border-white/10">
-            <button
-              onClick={() => toggleSection("2fa")}
-              className="w-full text-left p-6 hover:bg-white/[0.02] transition-all duration-300 flex items-center justify-between group"
-            >
-              <span className="text-sm tracking-wide">
-                Uwierzytelnianie dwuskładnikowe
-              </span>
-              <span
-                className={`text-xs px-3 py-1 border ${
-                  userData?.twoFactorEnabled
-                    ? "text-green-400/80 border-green-400/20"
-                    : "text-white/30 border-white/10"
-                }`}
-              >
-                {userData?.twoFactorEnabled ? "AKTYWNE" : "NIEAKTYWNE"}
-              </span>
-            </button>
-
-            {openSection === "2fa" && (
-              <div className="px-6 pb-6 border-t border-white/10">
-                <div className="pt-6 max-w-md space-y-4">
-                  <p className="text-white/50 text-sm leading-relaxed">
-                    {userData?.twoFactorEnabled
-                      ? "Uwierzytelnianie dwuskładnikowe jest włączone. Przy każdym logowaniu na Twój email zostanie wysłany jednorazowy kod weryfikacyjny."
-                      : "Po włączeniu, przy każdym logowaniu na Twój email zostanie wysłany jednorazowy kod weryfikacyjny jako dodatkowa warstwa bezpieczeństwa."}
-                  </p>
-
-                  {hasPassword ? (
-                    <form onSubmit={handleToggle2FA} className="space-y-4">
-                      <div>
-                        <label className="block text-white/40 text-xs tracking-wider mb-2">
-                          POTWIERDŹ HASŁEM
-                        </label>
-                        <input
-                          type="password"
-                          value={twoFactorPassword}
-                          onChange={(e) => setTwoFactorPassword(e.target.value)}
-                          required
-                          placeholder="Wpisz swoje hasło"
-                          className="w-full bg-transparent border border-white/20 text-white px-4 py-3 text-sm focus:outline-none focus:border-white/40 transition-colors placeholder:text-white/20"
-                        />
-                      </div>
-
-                      <div className="flex gap-3">
-                        <button
-                          type="submit"
-                          disabled={twoFactorLoading || !twoFactorPassword}
-                          className={`px-6 py-3 text-sm tracking-wider transition-colors disabled:opacity-50 ${
-                            userData?.twoFactorEnabled
-                              ? "bg-red-600/80 text-white hover:bg-red-600"
-                              : "bg-white text-black hover:bg-white/90"
-                          }`}
-                        >
-                          {twoFactorLoading
-                            ? "Zapisuję..."
-                            : userData?.twoFactorEnabled
-                              ? "Wyłącz 2FA"
-                              : "Włącz 2FA"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleSection(null)}
-                          className="px-6 py-3 border border-white/20 text-white/60 text-sm hover:text-white hover:border-white/40 transition-colors"
-                        >
-                          Anuluj
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <p className="text-white/30 text-sm">
-                      2FA jest dostępne tylko dla kont z hasłem (nie kont Google).
-                    </p>
-                  )}
-                </div>
               </div>
             )}
           </div>
