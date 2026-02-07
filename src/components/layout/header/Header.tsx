@@ -12,7 +12,12 @@ export const Header = () => {
 
   return (
     <>
-      <header className='fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-sm border-b border-white/10'>
+      <motion.header
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className='fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur-sm border-b border-white/10'
+      >
         <div className='max-w-7xl mx-auto px-6'>
           <div className='flex items-center justify-between h-20'>
             {/* Logo */}
@@ -68,7 +73,7 @@ export const Header = () => {
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
       {/* Mobile Menu Overlay */}
       <AnimatePresence>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { EventCard } from "./EventCard";
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 
 interface Event {
   id: string;
@@ -60,10 +61,22 @@ export const EventsSection = () => {
     return `${hours}:${minutes}`;
   };
   return (
-    <section className='py-32 bg-black'>
+    <motion.section
+      className='py-32 bg-black'
+      initial={{ opacity: 0 }}
+      whileInView={{ opacity: 1 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.6 }}
+    >
       <div className='container mx-auto px-6'>
         {/* Header */}
-        <div className='max-w-7xl mx-auto mb-20'>
+        <motion.div
+          className='max-w-7xl mx-auto mb-20'
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.5 }}
+        >
           <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-8'>
             <div className='space-y-4'>
               <p className='text-xs uppercase tracking-[0.4em] text-white/40'>
@@ -96,10 +109,19 @@ export const EventsSection = () => {
               </svg>
             </Link>
           </div>
-        </div>
+        </motion.div>
 
         {/* Events grid */}
-        <div className='max-w-7xl mx-auto'>
+        <motion.div
+          className='max-w-7xl mx-auto'
+          initial='hidden'
+          whileInView='visible'
+          viewport={{ once: true, margin: "-40px" }}
+          variants={{
+            visible: { transition: { staggerChildren: 0.1, delayChildren: 0.1 } },
+            hidden: {},
+          }}
+        >
           {loading ? (
             <div className='text-center py-20 text-white/40'>
               Ładowanie wydarzeń...
@@ -118,24 +140,32 @@ export const EventsSection = () => {
                     : "grid-cols-1 lg:grid-cols-2 xl:grid-cols-3"
               }`}
             >
-              {events.map((event) => (
-                <EventCard
+              {events.map((event, i) => (
+                <motion.div
                   key={event.id}
-                  image={
-                    event.image ||
-                    "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=80"
-                  }
-                  date={formatDate(event.date)}
-                  title={event.title}
-                  description={event.description}
-                  time={formatTime(event.date)}
-                  price={`Od ${event.price} PLN`}
-                />
+                  variants={{
+                    visible: { opacity: 1, y: 0 },
+                    hidden: { opacity: 0, y: 24 },
+                  }}
+                  transition={{ duration: 0.45, ease: "easeOut" }}
+                >
+                  <EventCard
+                    image={
+                      event.image ||
+                      "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=80"
+                    }
+                    date={formatDate(event.date)}
+                    title={event.title}
+                    description={event.description}
+                    time={formatTime(event.date)}
+                    price={`Od ${event.price} PLN`}
+                  />
+                </motion.div>
               ))}
             </div>
           )}
-        </div>
+        </motion.div>
       </div>
-    </section>
+    </motion.section>
   );
 };

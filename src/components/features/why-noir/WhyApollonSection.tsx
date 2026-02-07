@@ -1,4 +1,7 @@
+"use client";
+
 import { FeatureCard } from "./FeatureCard";
+import { motion } from "framer-motion";
 
 const features = [
   {
@@ -47,10 +50,21 @@ const features = [
 
 export const WhyApollonSection = () => {
   return (
-    <section className='py-24 bg-black'>
+    <motion.section
+      className='py-24 bg-black'
+      initial={{ opacity: 0 }}
+      whileInView={{ opacity: 1 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.5 }}
+    >
       <div className='container mx-auto px-6'>
-        {/* Header */}
-        <div className='text-center mb-16 space-y-4'>
+        <motion.div
+          className='text-center mb-16 space-y-4'
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+        >
           <p className='text-sm uppercase tracking-[0.3em] text-white/60'>
             Ekskluzywność
           </p>
@@ -60,15 +74,32 @@ export const WhyApollonSection = () => {
           <p className='text-white/70 text-lg max-w-2xl mx-auto'>
             Doświadczenie, które wykracza poza standardy zwykłego klubu nocnego
           </p>
-        </div>
+        </motion.div>
 
-        {/* Features Grid */}
-        <div className='grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-16'>
+        <motion.div
+          className='grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-16'
+          initial='hidden'
+          whileInView='visible'
+          viewport={{ once: true, margin: "-60px" }}
+          variants={{
+            visible: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
+            hidden: {},
+          }}
+        >
           {features.map((feature, index) => (
-            <FeatureCard key={index} {...feature} />
+            <motion.div
+              key={index}
+              variants={{
+                visible: { opacity: 1, y: 0 },
+                hidden: { opacity: 0, y: 20 },
+              }}
+              transition={{ duration: 0.45 }}
+            >
+              <FeatureCard {...feature} />
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
-    </section>
+    </motion.section>
   );
 };

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { motion } from "framer-motion";
 import { Header } from "@/components/layout/header/Header";
 import { Footer } from "@/components/layout/footer/Footer";
 
@@ -66,13 +67,23 @@ export default function EventsView() {
           <div className='absolute inset-0 bg-black/70' />
         </div>
 
-        <div className='relative z-10 text-center px-6 max-w-5xl'>
+        <motion.div
+          className='relative z-10 text-center px-6 max-w-5xl'
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
+        >
           <div className='mb-6 md:mb-8'>
-            <div className='inline-block px-6 py-2 border border-white/20 backdrop-blur-sm mb-4 md:mb-6'>
+            <motion.div
+              className='inline-block px-6 py-2 border border-white/20 backdrop-blur-sm mb-4 md:mb-6'
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2, duration: 0.5 }}
+            >
               <span className='text-xs tracking-[0.3em] font-light'>
                 DISCOVER
               </span>
-            </div>
+            </motion.div>
           </div>
           <h1 className='text-4xl md:text-6xl lg:text-8xl font-light tracking-[0.1em] md:tracking-[0.2em] mb-4 md:mb-8 font-[family-name:var(--font-heading)]'>
             WYDARZENIA
@@ -81,11 +92,16 @@ export default function EventsView() {
             Najlepsze imprezy w mieście. Wybierz swoje wydarzenie i dołącz do
             nas.
           </p>
-        </div>
+        </motion.div>
       </section>
 
       {/* Filters */}
-      <section className='py-8 md:py-16 px-4 border-b border-white/10'>
+      <motion.section
+        className='py-8 md:py-16 px-4 border-b border-white/10'
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.25, duration: 0.5 }}
+      >
         <div className='max-w-7xl mx-auto'>
           <div className='flex flex-wrap justify-center gap-2 md:gap-4'>
             <button
@@ -120,11 +136,24 @@ export default function EventsView() {
             </button>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* Events Grid */}
-      <section className='py-12 md:py-20 lg:py-32 px-4 md:px-6'>
-        <div className='max-w-7xl mx-auto'>
+      <motion.section
+        className='py-12 md:py-20 lg:py-32 px-4 md:px-6'
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5 }}
+      >
+        <motion.div
+          className='max-w-7xl mx-auto'
+          initial='hidden'
+          animate='visible'
+          variants={{
+            visible: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+            hidden: {},
+          }}
+        >
           {loading ? (
             <div className='text-center py-20'>
               <div className='inline-block w-12 h-12 border-2 border-white/20 border-t-white rounded-full animate-spin' />
@@ -139,8 +168,13 @@ export default function EventsView() {
           ) : (
             <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8'>
               {filteredEvents.map((event) => (
-                <div
+                <motion.div
                   key={event.id}
+                  variants={{
+                    visible: { opacity: 1, y: 0 },
+                    hidden: { opacity: 0, y: 20 },
+                  }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
                   className='group relative aspect-[3/4] overflow-hidden border border-white/10 hover:border-white/30 hover:z-10 transition-all duration-500'
                 >
                   {/* Image */}
@@ -241,12 +275,12 @@ export default function EventsView() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           )}
-        </div>
-      </section>
+        </motion.div>
+      </motion.section>
 
       <Footer />
     </div>

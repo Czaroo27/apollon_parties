@@ -1,13 +1,27 @@
+"use client";
+
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { CTAFeatures } from "./CTAFeatures";
 
 export const CTASection = () => {
   return (
-    <section className='py-32 bg-[#09090B]'>
+    <motion.section
+      className='py-32 bg-[#09090B]'
+      initial={{ opacity: 0 }}
+      whileInView={{ opacity: 1 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.6 }}
+    >
       <div className='container mx-auto px-6'>
         <div className='max-w-4xl mx-auto text-center space-y-12'>
-          {/* Title */}
-          <div className='space-y-6'>
+          <motion.div
+            className='space-y-6'
+            initial={{ opacity: 0, y: 28 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+          >
             <h2 className='text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-tight font-[family-name:var(--font-heading)]'>
               Dołącz do
               <br />
@@ -17,10 +31,14 @@ export const CTASection = () => {
               Wydarzenia, które wypełniają kluby i zostają w pamięci. Miejsca
               ograniczone.
             </p>
-          </div>
+          </motion.div>
 
-          {/* CTA Button */}
-          <div>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.15, duration: 0.5 }}
+          >
             <Link href='/dashboard'>
               <button className='group px-10 py-5 bg-white text-black text-sm uppercase tracking-[0.2em] font-bold hover:bg-white/90 transition-all duration-300 flex items-center gap-3 mx-auto cursor-pointer'>
                 Kup bilet teraz
@@ -39,12 +57,18 @@ export const CTASection = () => {
                 </svg>
               </button>
             </Link>
-          </div>
+          </motion.div>
 
-          {/* Features */}
-          <CTAFeatures />
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.25, duration: 0.5 }}
+          >
+            <CTAFeatures />
+          </motion.div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 };
