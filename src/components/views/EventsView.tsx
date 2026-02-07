@@ -55,7 +55,7 @@ export default function EventsView() {
       <Header />
 
       {/* Hero */}
-      <section className='relative h-[50vh] flex items-center justify-center overflow-hidden'>
+      <section className='relative h-[40vh] md:h-[50vh] flex items-center justify-center overflow-hidden'>
         <div
           className='absolute inset-0 bg-cover bg-center'
           style={{
@@ -66,18 +66,18 @@ export default function EventsView() {
           <div className='absolute inset-0 bg-black/70' />
         </div>
 
-        <div className='relative z-10 text-center px-4 max-w-5xl'>
-          <div className='mb-8'>
-            <div className='inline-block px-6 py-2 border border-white/20 backdrop-blur-sm mb-6'>
+        <div className='relative z-10 text-center px-6 max-w-5xl'>
+          <div className='mb-6 md:mb-8'>
+            <div className='inline-block px-6 py-2 border border-white/20 backdrop-blur-sm mb-4 md:mb-6'>
               <span className='text-xs tracking-[0.3em] font-light'>
                 DISCOVER
               </span>
             </div>
           </div>
-          <h1 className='text-6xl md:text-8xl font-light tracking-[0.2em] mb-8 font-[family-name:var(--font-heading)]'>
+          <h1 className='text-4xl md:text-6xl lg:text-8xl font-light tracking-[0.1em] md:tracking-[0.2em] mb-4 md:mb-8 font-[family-name:var(--font-heading)]'>
             WYDARZENIA
           </h1>
-          <p className='text-xl md:text-2xl font-light text-white/70 max-w-3xl mx-auto leading-relaxed'>
+          <p className='text-base md:text-xl lg:text-2xl font-light text-white/70 max-w-3xl mx-auto leading-relaxed'>
             Najlepsze imprezy w mieście. Wybierz swoje wydarzenie i dołącz do
             nas.
           </p>
@@ -85,12 +85,12 @@ export default function EventsView() {
       </section>
 
       {/* Filters */}
-      <section className='py-16 px-4 border-b border-white/10'>
+      <section className='py-8 md:py-16 px-4 border-b border-white/10'>
         <div className='max-w-7xl mx-auto'>
-          <div className='flex justify-center gap-4'>
+          <div className='flex flex-wrap justify-center gap-2 md:gap-4'>
             <button
               onClick={() => setFilter("ALL")}
-              className={`px-8 py-3 text-sm tracking-[0.2em] font-light transition-all ${
+              className={`px-5 md:px-8 py-2.5 md:py-3 text-xs md:text-sm tracking-[0.15em] md:tracking-[0.2em] font-light transition-all ${
                 filter === "ALL"
                   ? "bg-white text-black"
                   : "bg-transparent border border-white/20 text-white hover:border-white/40"
@@ -100,7 +100,7 @@ export default function EventsView() {
             </button>
             <button
               onClick={() => setFilter("UPCOMING")}
-              className={`px-8 py-3 text-sm tracking-[0.2em] font-light transition-all ${
+              className={`px-5 md:px-8 py-2.5 md:py-3 text-xs md:text-sm tracking-[0.15em] md:tracking-[0.2em] font-light transition-all ${
                 filter === "UPCOMING"
                   ? "bg-white text-black"
                   : "bg-transparent border border-white/20 text-white hover:border-white/40"
@@ -110,7 +110,7 @@ export default function EventsView() {
             </button>
             <button
               onClick={() => setFilter("PAST")}
-              className={`px-8 py-3 text-sm tracking-[0.2em] font-light transition-all ${
+              className={`px-5 md:px-8 py-2.5 md:py-3 text-xs md:text-sm tracking-[0.15em] md:tracking-[0.2em] font-light transition-all ${
                 filter === "PAST"
                   ? "bg-white text-black"
                   : "bg-transparent border border-white/20 text-white hover:border-white/40"
@@ -123,7 +123,7 @@ export default function EventsView() {
       </section>
 
       {/* Events Grid */}
-      <section className='py-32 px-4'>
+      <section className='py-12 md:py-20 lg:py-32 px-4 md:px-6'>
         <div className='max-w-7xl mx-auto'>
           {loading ? (
             <div className='text-center py-20'>
@@ -137,11 +137,11 @@ export default function EventsView() {
               </h3>
             </div>
           ) : (
-            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-0'>
-              {filteredEvents.map((event, index) => (
+            <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8'>
+              {filteredEvents.map((event) => (
                 <div
                   key={event.id}
-                  className='group relative aspect-[3/4] overflow-hidden border-r border-b border-white/10 hover:z-10'
+                  className='group relative aspect-[3/4] overflow-hidden border border-white/10 hover:border-white/30 hover:z-10 transition-all duration-500'
                 >
                   {/* Image */}
                   <div
@@ -156,14 +156,14 @@ export default function EventsView() {
                   </div>
 
                   {/* Content */}
-                  <div className='absolute inset-0 p-8 flex flex-col justify-between'>
+                  <div className='absolute inset-0 p-5 md:p-8 flex flex-col justify-between'>
                     {/* Date Badge */}
                     <div className='self-start'>
-                      <div className='px-4 py-2 bg-black/80 backdrop-blur-sm border border-white/10'>
-                        <div className='text-2xl font-light'>
+                      <div className='px-3 py-1.5 md:px-4 md:py-2 bg-black/80 backdrop-blur-sm border border-white/10'>
+                        <div className='text-xl md:text-2xl font-light'>
                           {new Date(event.date).getDate()}
                         </div>
-                        <div className='text-xs tracking-wider text-white/50'>
+                        <div className='text-[10px] md:text-xs tracking-wider text-white/50'>
                           {new Date(event.date).toLocaleDateString("pl-PL", {
                             month: "short",
                             year: "numeric",
@@ -173,14 +173,14 @@ export default function EventsView() {
                     </div>
 
                     {/* Bottom Info */}
-                    <div className='space-y-4'>
-                      <div className='space-y-2'>
-                        <h3 className='text-2xl font-light tracking-wide'>
+                    <div className='space-y-3 md:space-y-4'>
+                      <div className='space-y-1.5 md:space-y-2'>
+                        <h3 className='text-lg md:text-2xl font-light tracking-wide'>
                           {event.title}
                         </h3>
-                        <div className='flex items-center gap-2 text-sm text-white/60'>
+                        <div className='flex items-center gap-2 text-xs md:text-sm text-white/60'>
                           <span>{event.location}</span>
-                          <span>•</span>
+                          <span>·</span>
                           <span>
                             {new Date(event.date).toLocaleTimeString("pl-PL", {
                               hour: "2-digit",
@@ -190,29 +190,29 @@ export default function EventsView() {
                         </div>
                       </div>
 
-                      <div className='space-y-3'>
-                        <div className='flex items-center justify-between pt-4 border-t border-white/10'>
+                      <div className='space-y-2 md:space-y-3'>
+                        <div className='flex items-center justify-between pt-3 md:pt-4 border-t border-white/10'>
                           <div>
-                            <div className='text-xs text-white/40 uppercase tracking-wider mb-1'>
+                            <div className='text-[10px] md:text-xs text-white/40 uppercase tracking-wider mb-0.5 md:mb-1'>
                               Bilet
                             </div>
-                            <div className='text-2xl font-light'>
+                            <div className='text-xl md:text-2xl font-light'>
                               {Number(event.price).toFixed(0)} PLN
                             </div>
                           </div>
                           {event.salesEnabled ? (
                             <Link
                               href={`/loges/${event.id}`}
-                              className='px-6 py-2 bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all duration-300'
+                              className='px-4 md:px-6 py-1.5 md:py-2 bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all duration-300'
                             >
-                              <span className='text-xs tracking-[0.2em]'>
+                              <span className='text-[10px] md:text-xs tracking-[0.15em] md:tracking-[0.2em]'>
                                 LOŻA VIP
                               </span>
                             </Link>
                           ) : (
-                            <div className='px-6 py-2 bg-red-500/20 border border-red-500/30 text-red-400'>
-                              <span className='text-xs tracking-[0.2em]'>
-                                LOŻA NIEDOSTĘPNA
+                            <div className='px-4 md:px-6 py-1.5 md:py-2 bg-red-500/20 border border-red-500/30 text-red-400'>
+                              <span className='text-[10px] md:text-xs tracking-[0.15em] md:tracking-[0.2em]'>
+                                NIEDOSTĘPNA
                               </span>
                             </div>
                           )}
@@ -225,14 +225,14 @@ export default function EventsView() {
                                 ? `/dashboard/buy/${event.id}`
                                 : `/login?callbackUrl=/dashboard/buy/${event.id}`
                             }
-                            className='block w-full py-3 text-center bg-black/80 backdrop-blur-sm border border-white/30 hover:bg-white hover:text-black transition-all duration-300'
+                            className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-white/30 hover:bg-white hover:text-black transition-all duration-300'
                           >
                             <span className='text-xs tracking-[0.2em]'>
                               KUP BILET
                             </span>
                           </Link>
                         ) : (
-                          <div className='block w-full py-3 text-center bg-black/80 backdrop-blur-sm border border-red-500/30 text-red-400 cursor-not-allowed'>
+                          <div className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-red-500/30 text-red-400 cursor-not-allowed'>
                             <span className='text-xs tracking-[0.2em]'>
                               SPRZEDAŻ WYŁĄCZONA
                             </span>
@@ -241,10 +241,6 @@ export default function EventsView() {
                       </div>
                     </div>
                   </div>
-
-                  {/* Hover Effect Lines */}
-                  <div className='absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-0 group-hover:opacity-50 transition-opacity duration-500' />
-                  <div className='absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white to-transparent opacity-0 group-hover:opacity-50 transition-opacity duration-500' />
                 </div>
               ))}
             </div>

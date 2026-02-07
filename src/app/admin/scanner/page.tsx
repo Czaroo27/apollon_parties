@@ -330,199 +330,130 @@ export default function ScannerPage() {
         </div>
       </div>
 
-      {/* Fullscreen Verification Modal */}
+      {/* Fullscreen Verification Modal - MOBILE FIRST */}
       {verificationResult && (
-        <div className='fixed inset-0 z-50 bg-black flex flex-col justify-center items-center min-h-screen p-6'>
-          <div className='w-full max-w-2xl space-y-8 flex-1 flex flex-col justify-center'>
-            {/* Status Icon & Message - IMPROVED MOBILE VISIBILITY */}
-            <div className='text-center space-y-6'>
-              {/* Większy status z pełnym tłem dla lepszej widoczności */}
-              <div
-                className={`p-8 md:p-10 mx-auto rounded-sm ${
-                  verificationResult.success
-                    ? "bg-green-500/20 border-4 border-green-500"
-                    : "bg-red-500/20 border-4 border-red-500"
-                }`}
-              >
-                <div className='flex items-center justify-center mb-6'>
-                  {verificationResult.success ? (
-                    <svg
-                      className='w-16 h-16 md:w-20 md:h-20 text-green-400'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                      strokeWidth={3}
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        d='M5 13l4 4L19 7'
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      className='w-16 h-16 md:w-20 md:h-20 text-red-400'
-                      fill='none'
-                      stroke='currentColor'
-                      viewBox='0 0 24 24'
-                      strokeWidth={3}
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        d='M6 18L18 6M6 6l12 12'
-                      />
-                    </svg>
-                  )}
-                </div>
-
-                <div
-                  className={`text-4xl md:text-6xl font-bold mb-6 tracking-wider ${
-                    verificationResult.success
-                      ? "text-green-400"
-                      : "text-red-400"
-                  }`}
-                >
-                  {verificationResult.success ? "WAŻNY" : "NIEWAŻNY"}
-                </div>
-
-                {/* Status biletu - bardziej widoczny */}
-                {verificationResult.ticket && (
-                  <div
-                    className={`text-xl md:text-2xl font-medium mb-4 ${
-                      verificationResult.ticket.status === "ACTIVE"
-                        ? "text-green-300"
-                        : verificationResult.ticket.status === "USED"
-                          ? "text-orange-300"
-                          : "text-red-300"
-                    }`}
-                  >
-                    STATUS:{" "}
-                    {verificationResult.ticket.status === "ACTIVE"
-                      ? "AKTYWNY"
-                      : verificationResult.ticket.status === "USED"
-                        ? "WYKORZYSTANY"
-                        : "ANULOWANY"}
-                  </div>
+        <div className='fixed inset-0 z-50 bg-black overflow-y-auto'>
+          <div className='w-full max-w-2xl mx-auto px-4 py-4 md:py-8 flex flex-col min-h-screen'>
+            {/* Status - compact on mobile */}
+            <div
+              className={`p-4 md:p-8 text-center ${
+                verificationResult.success
+                  ? "bg-green-500/20 border-2 border-green-500"
+                  : "bg-red-500/20 border-2 border-red-500"
+              }`}
+            >
+              <div className='flex items-center justify-center gap-3 md:gap-4 mb-2'>
+                {verificationResult.success ? (
+                  <svg className='w-10 h-10 md:w-16 md:h-16 text-green-400' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={3}>
+                    <path strokeLinecap='round' strokeLinejoin='round' d='M5 13l4 4L19 7' />
+                  </svg>
+                ) : (
+                  <svg className='w-10 h-10 md:w-16 md:h-16 text-red-400' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={3}>
+                    <path strokeLinecap='round' strokeLinejoin='round' d='M6 18L18 6M6 6l12 12' />
+                  </svg>
                 )}
+                <span className={`text-3xl md:text-5xl font-bold tracking-wider ${verificationResult.success ? "text-green-400" : "text-red-400"}`}>
+                  {verificationResult.success ? "WAŻNY" : "NIEWAŻNY"}
+                </span>
+              </div>
 
-                <p className='text-white text-base md:text-lg font-light'>
+              {verificationResult.ticket && (
+                <div className={`text-base md:text-xl font-medium ${
+                  verificationResult.ticket.status === "ACTIVE" ? "text-green-300"
+                    : verificationResult.ticket.status === "USED" ? "text-orange-300"
+                    : "text-red-300"
+                }`}>
+                  {verificationResult.ticket.status === "ACTIVE" ? "AKTYWNY"
+                    : verificationResult.ticket.status === "USED" ? "WYKORZYSTANY"
+                    : "ANULOWANY"}
+                </div>
+              )}
+
+              {(verificationResult.message || verificationResult.error) && (
+                <p className='text-white text-sm md:text-base font-light mt-2'>
                   {verificationResult.message || verificationResult.error}
                 </p>
-              </div>
+              )}
             </div>
 
-            {/* Ticket Details */}
-            {verificationResult.ticket && (
-              <div className='bg-white/5 border border-white/10 p-6 md:p-8 space-y-6'>
-                <div className='text-white/40 text-xs tracking-[0.2em] mb-4'>
-                  SZCZEGÓŁY BILETU
+            {/* ACTION BUTTONS - RIGHT AFTER STATUS, ALWAYS VISIBLE */}
+            <div className='py-4 md:py-6'>
+              {verificationResult.success ? (
+                <div className='flex gap-3'>
+                  <button
+                    onClick={handleReject}
+                    disabled={isAdmitting}
+                    className='flex-1 py-4 md:py-5 border-2 border-red-500/40 text-red-400 hover:bg-red-500/10 transition-all disabled:opacity-50 text-base md:text-lg tracking-[0.15em] font-light'
+                  >
+                    ODRZUĆ
+                  </button>
+                  <button
+                    onClick={handleAdmit}
+                    disabled={isAdmitting}
+                    className='flex-1 py-4 md:py-5 bg-green-600 text-white hover:bg-green-500 transition-all disabled:opacity-50 text-base md:text-lg tracking-[0.15em] font-bold'
+                  >
+                    {isAdmitting ? "..." : "WPUŚĆ"}
+                  </button>
                 </div>
+              ) : (
+                <button
+                  onClick={handleReject}
+                  className='w-full py-4 md:py-5 bg-white text-black hover:bg-white/90 transition-all text-base md:text-lg tracking-[0.15em] font-light'
+                >
+                  SKANUJ NASTĘPNY
+                </button>
+              )}
+            </div>
 
-                {/* Attendee - most prominent */}
+            {/* Ticket Details - scrollable below buttons */}
+            {verificationResult.ticket && (
+              <div className='bg-white/5 border border-white/10 p-4 md:p-6 space-y-4'>
+                {/* Attendee */}
                 {verificationResult.ticket.attendeeFirstName &&
                   verificationResult.ticket.attendeeLastName && (
-                    <div className='text-center py-6 border-y border-white/10'>
-                      <div className='text-white/40 text-sm tracking-wider mb-3'>
+                    <div className='text-center py-4 border-b border-white/10'>
+                      <div className='text-white/40 text-xs tracking-wider mb-1'>
                         NALEŻY DO
                       </div>
-                      <div className='text-white text-3xl md:text-4xl font-light tracking-wide'>
+                      <div className='text-white text-xl md:text-3xl font-light tracking-wide'>
                         {verificationResult.ticket.attendeeFirstName}{" "}
                         {verificationResult.ticket.attendeeLastName}
                       </div>
                     </div>
                   )}
 
-                {/* Event info */}
-                <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                  <div className='border border-white/10 p-4'>
-                    <div className='text-white/40 text-xs tracking-wider mb-2'>
-                      WYDARZENIE
-                    </div>
-                    <div className='text-white text-lg font-light'>
-                      {verificationResult.ticket.event.title}
+                {/* Event info - compact grid */}
+                <div className='grid grid-cols-2 gap-3'>
+                  <div className='border border-white/10 p-3'>
+                    <div className='text-white/40 text-[10px] md:text-xs tracking-wider mb-1'>WYDARZENIE</div>
+                    <div className='text-white text-sm md:text-base font-light'>{verificationResult.ticket.event.title}</div>
+                  </div>
+                  <div className='border border-white/10 p-3'>
+                    <div className='text-white/40 text-[10px] md:text-xs tracking-wider mb-1'>DATA</div>
+                    <div className='text-white text-sm md:text-base font-light'>
+                      {new Date(verificationResult.ticket.event.date).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric" })}
                     </div>
                   </div>
-
-                  <div className='border border-white/10 p-4'>
-                    <div className='text-white/40 text-xs tracking-wider mb-2'>
-                      DATA
-                    </div>
-                    <div className='text-white text-base font-light'>
-                      {new Date(
-                        verificationResult.ticket.event.date,
-                      ).toLocaleDateString("pl-PL", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })}
-                    </div>
+                  <div className='border border-white/10 p-3'>
+                    <div className='text-white/40 text-[10px] md:text-xs tracking-wider mb-1'>MIEJSCE</div>
+                    <div className='text-white text-sm md:text-base font-light'>{verificationResult.ticket.event.location}</div>
                   </div>
-
-                  <div className='border border-white/10 p-4'>
-                    <div className='text-white/40 text-xs tracking-wider mb-2'>
-                      MIEJSCE
-                    </div>
-                    <div className='text-white text-base font-light'>
-                      {verificationResult.ticket.event.location}
-                    </div>
-                  </div>
-
-                  <div className='border border-white/10 p-4'>
-                    <div className='text-white/40 text-xs tracking-wider mb-2'>
-                      NUMER BILETU
-                    </div>
-                    <div className='text-white text-xs font-mono'>
-                      #{verificationResult.ticket.id.slice(0, 8).toUpperCase()}
-                    </div>
+                  <div className='border border-white/10 p-3'>
+                    <div className='text-white/40 text-[10px] md:text-xs tracking-wider mb-1'>NR BILETU</div>
+                    <div className='text-white text-xs font-mono'>#{verificationResult.ticket.id.slice(0, 8).toUpperCase()}</div>
                   </div>
                 </div>
 
                 {/* Loge type */}
                 {verificationResult.ticket.logeType && (
-                  <div className='border border-white/10 p-4 text-center'>
-                    <div className='text-white/40 text-xs tracking-wider mb-2'>
-                      TYP LOŻY
-                    </div>
-                    <div
-                      className={`text-2xl font-light ${
-                        verificationResult.ticket.logeType === "GOLD"
-                          ? "text-yellow-400"
-                          : "text-purple-400"
-                      }`}
-                    >
+                  <div className='border border-white/10 p-3 text-center'>
+                    <div className='text-white/40 text-[10px] md:text-xs tracking-wider mb-1'>TYP LOŻY</div>
+                    <div className={`text-xl font-light ${verificationResult.ticket.logeType === "GOLD" ? "text-yellow-400" : "text-purple-400"}`}>
                       {verificationResult.ticket.logeType}
                     </div>
                   </div>
                 )}
               </div>
-            )}
-
-            {/* Action Buttons */}
-            {verificationResult.success ? (
-              <div className='flex flex-col md:flex-row gap-4'>
-                <button
-                  onClick={handleReject}
-                  disabled={isAdmitting}
-                  className='flex-1 py-6 border-2 border-red-500/40 text-red-400 hover:bg-red-500/10 transition-all disabled:opacity-50 text-lg tracking-[0.2em] font-light'
-                >
-                  NIE WPUSZCZAJ
-                </button>
-                <button
-                  onClick={handleAdmit}
-                  disabled={isAdmitting}
-                  className='flex-1 py-6 bg-green-600 text-white hover:bg-green-500 transition-all disabled:opacity-50 text-lg tracking-[0.2em] font-light'
-                >
-                  {isAdmitting ? "WPUSZCZANIE..." : "TAK, WPUŚĆ"}
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={handleReject}
-                className='w-full py-6 bg-white text-black hover:bg-white/90 transition-all text-lg tracking-[0.2em] font-light'
-              >
-                SKANUJ NASTĘPNY BILET
-              </button>
             )}
           </div>
         </div>
