@@ -1,38 +1,37 @@
 "use client";
 
+import { Suspense } from "react";
 import { AuthLayout, LoginForm } from "@/components/features/auth";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function LoginPage() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
+  const { status } = useSession();
 
   useEffect(() => {
-    // Jeśli użytkownik jest już zalogowany, przekieruj na dashboard
-    if (status === "authenticated" && session) {
-      router.replace("/dashboard");
+    if (status === "authenticated" && typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      const callbackUrl = url.searchParams.get("callbackUrl");
+      const path = callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/dashboard";
+      window.location.href = path;
     }
-  }, [status, session, router]);
+  }, [status]);
 
-  // Pokazuj loading podczas sprawdzania sesji
-  if (status === "loading") {
+  if (status === "loading" || status === "authenticated") {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-white text-xl">Ładowanie...</div>
+        <div className="text-white text-xl">
+          {status === "authenticated" ? "Przekierowuję..." : "Ładowanie..."}
+        </div>
       </div>
     );
   }
 
-  // Jeśli zalogowany, nie pokazuj formularza (middleware powinien przekierować)
-  if (status === "authenticated") {
-    return null;
-  }
-
   return (
     <AuthLayout>
-      <LoginForm />
+      <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-white/60">Ładowanie formularza...</div>}>
+        <LoginForm />
+      </Suspense>
     </AuthLayout>
   );
 }

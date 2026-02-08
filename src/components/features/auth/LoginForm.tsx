@@ -3,11 +3,19 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Logo from "@/components/ui/logo/Logo";
 import { useToast } from "@/contexts/ToastContext";
 
+function getSafeCallbackUrl(callbackUrl: string | null): string {
+  if (!callbackUrl || typeof callbackUrl !== "string") return "/dashboard";
+  const path = callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/dashboard";
+  return path;
+}
+
 export const LoginForm = () => {
+  const searchParams = useSearchParams();
+  const callbackUrl = getSafeCallbackUrl(searchParams.get("callbackUrl"));
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
@@ -66,12 +74,11 @@ export const LoginForm = () => {
         }
       }
 
-      // Spróbuj się zalogować
       const result = await signIn("credentials", {
         email,
         password,
         redirect: false,
-        callbackUrl: "/dashboard",
+        callbackUrl,
       });
 
       if (result?.error) {
@@ -82,7 +89,7 @@ export const LoginForm = () => {
         } else {
           localStorage.removeItem("rememberMe");
         }
-        router.push("/dashboard");
+        window.location.href = callbackUrl;
       }
     } catch (error) {
       setError("Wystąpił błąd. Spróbuj ponownie.");
@@ -132,7 +139,7 @@ export const LoginForm = () => {
         setError("Weryfikacja udana. Zaloguj się ponownie.");
         setShowVerification(false);
       } else {
-        router.push("/dashboard");
+        window.location.href = callbackUrl;
       }
     } catch (error) {
       console.error("Verification error:", error);
@@ -267,7 +274,7 @@ export const LoginForm = () => {
   };
 
   const handleGoogleSignIn = () => {
-    signIn("google", { callbackUrl: "/dashboard" });
+    signIn("google", { callbackUrl });
   };
 
   // Jeśli pokazujemy formularz resetowania hasła

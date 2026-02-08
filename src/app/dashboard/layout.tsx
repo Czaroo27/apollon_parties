@@ -20,16 +20,14 @@ export default function DashboardLayout({
     }
   }, [status, router]);
 
-  if (status === "loading") {
+  if (status === "loading" || !session) {
     return (
       <div className='min-h-screen bg-black flex items-center justify-center'>
-        <div className='text-white text-xl'>Ładowanie...</div>
+        <div className='text-white text-xl'>
+          {status === "loading" ? "Ładowanie..." : "Przekierowuję..."}
+        </div>
       </div>
     );
-  }
-
-  if (!session) {
-    return null;
   }
 
   return (
