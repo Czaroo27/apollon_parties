@@ -8,7 +8,7 @@ const stats = [
     label: "Wydarzeń rocznie",
   },
   {
-    value: "5★",
+    value: "4.9★",
     label: "Średnia ocena",
   },
 ];
