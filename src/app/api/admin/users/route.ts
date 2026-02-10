@@ -142,20 +142,20 @@ export async function POST(request: Request) {
         }
 
         // Utwórz bilety
-        const tickets = [];
+        const { randomBytes } = await import("crypto");
+        const purchaseId = randomBytes(8).toString("hex");
+        
         for (let i = 0; i < validatedTicket.quantity; i++) {
-          tickets.push({
-            userId,
-            eventId: validatedTicket.eventId,
-            purchaseDate: new Date(),
-            status: "ACTIVE",
-            price: 0, // Darmowy bilet
+          await prisma.ticket.create({
+            data: {
+              userId,
+              eventId: validatedTicket.eventId,
+              status: "ACTIVE",
+              qrCode: randomBytes(16).toString("hex"),
+              purchaseId: validatedTicket.quantity > 1 ? purchaseId : undefined,
+            },
           });
         }
-
-        await prisma.ticket.createMany({
-          data: tickets,
-        });
 
         return NextResponse.json({
           message: `Przyznano ${validatedTicket.quantity} darmowych biletów`,
