@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/contexts/ToastContext";
+import { isEventSecret } from "@/components/ui/Countdown";
 
 type LogeType = "GOLD" | "DIAMOND";
 
@@ -13,6 +14,9 @@ interface Event {
   location: string;
   goldLogesAvailable: number;
   diamondLogesAvailable: number;
+  salesEnabled?: boolean;
+  isSecret?: boolean;
+  revealAt?: string | null;
 }
 
 const alcoholOptions = [
@@ -105,7 +109,10 @@ export const VIPLoges = () => {
         const data = await res.json();
         if (!mounted) return;
         const upcoming = data.filter(
-          (e: Event) => new Date(e.date) > new Date(),
+          (e: Event) => 
+            new Date(e.date) > new Date() && 
+            e.salesEnabled !== false && 
+            !isEventSecret(e)
         );
         setEvents(upcoming);
       } catch (err) {

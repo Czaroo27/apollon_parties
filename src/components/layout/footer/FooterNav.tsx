@@ -1,10 +1,10 @@
 import Link from "next/link";
 
 const navLinks = [
-  { label: "Wydarzenia", href: "/wydarzenia" },
-  { label: "O Klubie", href: "/o-klubie" },
+  { label: "Wydarzenia", href: "/events" },
+  { label: "O Klubie", href: "/about" },
   { label: "VIP", href: "/vip" },
-  { label: "Kontakt", href: "/kontakt" },
+  { label: "Kontakt", href: "/contact" },
 ];
 
 export const FooterNav = () => {
