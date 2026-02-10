@@ -20,6 +20,12 @@ export default function DashboardLayout({
     }
   }, [status, router]);
 
+  useEffect(() => {
+    if (status === "authenticated") {
+      document.title = "Dashboard | Apollon Parties";
+    }
+  }, [status]);
+
   if (status === "loading" || !session) {
     return (
       <div className='min-h-screen bg-black flex items-center justify-center'>
