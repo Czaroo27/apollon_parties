@@ -68,7 +68,7 @@ export const UsersManager = () => {
     try {
       const response = await fetch("/api/events");
       const data = await response.json();
-      setEvents(Array.isArray(data) ? data : []);
+      setEvents(data.events || []);
     } catch (error) {
       console.error("Error fetching events:", error);
     }
@@ -499,7 +499,9 @@ export const UsersManager = () => {
             {modalAction === "edit" && (
               <div className='space-y-4'>
                 <div>
-                  <label className='block text-white/80 mb-2'>Imię i nazwisko</label>
+                  <label className='block text-white/80 mb-2'>
+                    Imię i nazwisko
+                  </label>
                   <input
                     type='text'
                     value={editData.name}
@@ -511,7 +513,9 @@ export const UsersManager = () => {
                   />
                 </div>
                 <div>
-                  <label className='block text-white/80 mb-2'>Adres email</label>
+                  <label className='block text-white/80 mb-2'>
+                    Adres email
+                  </label>
                   <input
                     type='email'
                     value={editData.email}
@@ -523,7 +527,9 @@ export const UsersManager = () => {
                   />
                 </div>
                 <div>
-                  <label className='block text-white/80 mb-2'>Numer telefonu</label>
+                  <label className='block text-white/80 mb-2'>
+                    Numer telefonu
+                  </label>
                   <input
                     type='tel'
                     value={editData.phone}
@@ -576,7 +582,9 @@ export const UsersManager = () => {
               )}
               {modalAction === "edit" && (
                 <button
-                  onClick={() => performAction("edit", selectedUser.id, editData)}
+                  onClick={() =>
+                    performAction("edit", selectedUser.id, editData)
+                  }
                   className='flex-1 px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors'
                 >
                   Zapisz zmiany

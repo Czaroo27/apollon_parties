@@ -71,58 +71,14 @@ export async function POST(req: NextRequest) {
     console.log("💳 Metadata:", JSON.stringify(session.metadata, null, 2));
 
     try {
-      const metadata = session.metadata;
-      
-      if (!metadata) {
-        console.error("❌ No metadata in session!");
-        throw new Error("Missing metadata in checkout session");
-      }
-      
-      console.log("📦 Session metadata:", JSON.stringify(metadata, null, 2));
-
-      // Sprawdź czy już przetworzyliśmy tę płatność
-      let existingTickets = [];
-      let existingLogeBookings = [];
-      
-      try {
-        existingTickets = await prisma.ticket.findMany({
-          where: { stripeSessionId: session.id },
-        });
-
-        existingLogeBookings = await prisma.logeBooking.findMany({
-          where: { stripeSessionId: session.id },
-        });
-      } catch (error) {
-        // Jeśli kolumna stripeSessionId nie istnieje jeszcze, pomiń sprawdzenie duplikatów
-        console.log("⚠️ stripeSessionId column not found, skipping duplicate check");
-      }
-
-      if (existingTickets.length > 0 || existingLogeBookings.length > 0) {
-        console.log(`⚠️ Payment ${session.id} already processed, skipping duplicate`);
-        return NextResponse.json({ received: true, status: "already_processed" });
-      }
+      const metadata = session.metadata!;
 
       if (metadata.type === "loge") {
         // Rezerwacja loży VIP
-        console.log("🏆 Creating VIP loge booking...");
-        console.log("🏆 Loge type:", metadata.logeType);
-        console.log("🏆 Raw attendees string:", metadata.attendees);
-        
-        let attendees;
-        try {
-          attendees = JSON.parse(metadata.attendees);
-          console.log("✅ Attendees parsed:", JSON.stringify(attendees));
-        } catch (parseError) {
-          console.error("❌ Failed to parse attendees JSON for loge:");
-          console.error(parseError);
-          throw new Error("Invalid attendees data for loge");
-        }
-        
+        const attendees = JSON.parse(metadata.attendees);
         const qrCode = randomBytes(16).toString("hex");
-        const stripeSessionId = session.id;
 
         // Pobierz dane eventu i użytkownika
-        console.log("🔍 Fetching event and user data for loge...");
         const event = await prisma.event.findUnique({
           where: { id: metadata.eventId },
           select: {
@@ -159,7 +115,6 @@ export async function POST(req: NextRequest) {
             qrCode: qrCode,
             attendees: JSON.stringify(attendees),
             comment: metadata.comment || undefined,
-            ...(stripeSessionId && { stripeSessionId: session.id }),
           } as any,
         });
 
@@ -185,7 +140,6 @@ export async function POST(req: NextRequest) {
             status: "ACTIVE",
             attendeeFirstName: attendees[0].firstName,
             attendeeLastName: attendees[0].lastName,
-            ...(stripeSessionId && { stripeSessionId: session.id }),
           },
         });
         
@@ -275,74 +229,32 @@ export async function POST(req: NextRequest) {
           select: { email: true },
         });
 
-        if (!event) {
-          console.error("❌ Event not found!");
-          console.error("Event ID:", eventId);
-          throw new Error(`Event not found: ${eventId}`);
+        if (!event || !user) {
+          throw new Error("Event or user not found");
         }
-        
-        if (!user) {
-          console.error("❌ User not found!");
-          console.error("User ID:", userId);
-          throw new Error(`User not found: ${userId}`);
-        }
-        
-        if (!user.email) {
-          console.error("❌ User has no email!");
-          console.error("User:", user);
-          throw new Error("User has no email address");
-        }
-
-        console.log("✅ Event and user found");
-        console.log("📧 User email:", user.email);
-        console.log("🎉 Event title:", event.title);
-        console.log("💰 Event price:", event.price);
 
         // Utwórz bilety z grupowaniem
         const purchaseId = randomBytes(8).toString("hex");
-        const stripeSessionId = session.id;
         const tickets = [];
-        
-        console.log("🎫 Creating tickets with purchase ID:", purchaseId);
-        console.log("🎫 Stripe Session ID:", stripeSessionId);
 
         for (let i = 0; i < parseInt(quantity); i++) {
-          try {
-            const qrCode = randomBytes(16).toString("hex");
-            const attendee = parsedAttendees[i];
-            
-            console.log(`🎫 Creating ticket ${i + 1}/${quantity}...`);
-            console.log(`   Attendee: ${attendee.firstName} ${attendee.lastName}`);
+          const qrCode = randomBytes(16).toString("hex");
+          const attendee = parsedAttendees[i];
 
-            const ticketData = {
+          const ticket = await prisma.ticket.create({
+            data: {
               userId: userId,
               eventId: eventId,
               qrCode: qrCode,
               status: "ACTIVE" as const,
-              attendeeFirstName: attendee.firstName?.trim() || "",
-              attendeeLastName: attendee.lastName?.trim() || "",
+              attendeeFirstName: attendee.firstName.trim(),
+              attendeeLastName: attendee.lastName.trim(),
               purchaseId: purchaseId,
-              stripeSessionId: stripeSessionId,
-            };
-            
-            console.log("   Ticket data:", JSON.stringify(ticketData, null, 2));
+            },
+          });
 
-            const ticket = await prisma.ticket.create({
-              data: ticketData,
-            });
-
-            console.log(`✅ Created ticket ${i + 1}/${quantity} - ID: ${ticket.id}`);
-            tickets.push(ticket);
-          } catch (ticketError) {
-            console.error(`❌ Error creating ticket ${i + 1}/${quantity}:`);
-            console.error(ticketError);
-            if (ticketError instanceof Error) {
-              console.error("Error name:", ticketError.name);
-              console.error("Error message:", ticketError.message);
-              console.error("Error stack:", ticketError.stack);
-            }
-            throw new Error(`Failed to create ticket ${i + 1}: ${ticketError instanceof Error ? ticketError.message : 'Unknown error'}`);
-          }
+          console.log(`✅ Created ticket ${i + 1}/${quantity} - ID: ${ticket.id}`);
+          tickets.push(ticket);
         }
 
         console.log(

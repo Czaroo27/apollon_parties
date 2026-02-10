@@ -35,7 +35,7 @@ export const EventCard = ({
           alt={secret ? "Wkrótce" : title}
           className={`w-full h-full object-cover transition-all duration-700 group-hover:scale-105 ${
             secret
-              ? "blur-md scale-105 grayscale brightness-75 group-hover:brightness-90"
+              ? "blur-3xl scale-105 grayscale brightness-75 group-hover:brightness-90"
               : "group-hover:brightness-90"
           }`}
           onError={(e) => {
