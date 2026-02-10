@@ -146,6 +146,7 @@ model Ticket {
   attendeeFirstName String?
   attendeeLastName  String?
   purchaseId String? // Links tickets bought together
+  stripeSessionId String? // Stripe Checkout session id
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
