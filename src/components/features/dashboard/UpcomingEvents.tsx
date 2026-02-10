@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { Countdown, isEventSecret } from "@/components/ui/Countdown";
 
 type Event = {
   id: string;
@@ -14,6 +15,8 @@ type Event = {
   price: number;
   status: string;
   salesEnabled: boolean;
+  isSecret?: boolean;
+  revealAt?: string | null;
 };
 
 export const UpcomingEvents = () => {
@@ -90,8 +93,9 @@ export const UpcomingEvents = () => {
             hour: "2-digit",
             minute: "2-digit",
           });
+          const secret = isEventSecret(event);
 
-          return event.salesEnabled ? (
+          return event.salesEnabled && !secret ? (
             <Link
               key={event.id}
               href={`/dashboard/buy/${event.id}`}
@@ -108,6 +112,13 @@ export const UpcomingEvents = () => {
                     <div className='absolute inset-0 bg-gradient-to-r from-black/50 via-black/90 to-black' />
                   </div>
                 )}
+                {secret && (
+                  <div className='absolute top-1/2 left-8 md:left-12 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-full bg-black/60 border border-white/20 z-10'>
+                    <svg className='w-6 h-6 text-white/90' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
+                      <path strokeLinecap='round' strokeLinejoin='round' d='M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z' />
+                    </svg>
+                  </div>
+                )}
 
                 {/* Content */}
                 <div className='relative z-10 p-6 md:p-8'>
@@ -118,8 +129,11 @@ export const UpcomingEvents = () => {
                         {formattedDate} • {formattedTime}
                       </div>
                       <h2 className='text-2xl md:text-3xl font-light text-white group-hover:text-white/80 transition-colors'>
-                        {event.title}
+                        {secret ? "???" : event.title}
                       </h2>
+                      {secret && event.revealAt && (
+                        <Countdown revealAt={event.revealAt} label='Odsłonięcie za:' size='sm' />
+                      )}
                       <div className='flex flex-wrap items-center gap-4 text-white/40 text-sm'>
                         <span className='flex items-center gap-1.5'>
                           <svg
@@ -143,23 +157,76 @@ export const UpcomingEvents = () => {
                     </div>
 
                     {/* Right: Price & CTA */}
-                    <div className='flex items-center gap-8 md:gap-12'>
-                      <div className='text-right'>
-                        <div className='text-4xl md:text-5xl font-light tabular-nums text-white'>
-                          {event.price}
-                          <span className='text-lg text-white/40 ml-2'>
-                            PLN
-                          </span>
+                    {!secret && (
+                      <div className='flex items-center gap-8 md:gap-12'>
+                        <div className='text-right'>
+                          <div className='text-4xl md:text-5xl font-light tabular-nums text-white'>
+                            {event.price}
+                            <span className='text-lg text-white/40 ml-2'>
+                              PLN
+                            </span>
+                          </div>
+                        </div>
+                        <div className='text-xs tracking-[0.2em] text-white/60 group-hover:text-white transition-colors'>
+                          KUP BILET →
                         </div>
                       </div>
-                      <div className='text-xs tracking-[0.2em] text-white/60 group-hover:text-white transition-colors'>
-                        KUP BILET →
-                      </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
             </Link>
+          ) : secret ? (
+            <div
+              key={event.id}
+              className='block border border-white/10 bg-black/50 cursor-not-allowed'
+            >
+              <div className='relative overflow-hidden'>
+                {/* Background Image with Gradient Fade + Blur */}
+                {event.image && (
+                  <div className='absolute inset-0 z-0'>
+                    <div
+                      className='absolute inset-0 bg-cover bg-center opacity-20 blur-sm grayscale'
+                      style={{ backgroundImage: `url(${event.image})` }}
+                    />
+                    <div className='absolute inset-0 bg-gradient-to-r from-black/50 via-black/90 to-black' />
+                  </div>
+                )}
+                <div className='absolute top-1/2 left-8 md:left-12 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-full bg-black/60 border border-white/20 z-10'>
+                  <svg className='w-6 h-6 text-white/90' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
+                    <path strokeLinecap='round' strokeLinejoin='round' d='M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z' />
+                  </svg>
+                </div>
+
+                {/* Content */}
+                <div className='relative z-10 p-6 md:p-8'>
+                  <div className='flex flex-col md:flex-row md:items-center justify-between gap-6'>
+                    {/* Left: Event Info */}
+                    <div className='space-y-3 flex-1'>
+                      <div className='flex items-center gap-3'>
+                        <div className='text-white/30 text-xs tracking-[0.2em]'>
+                          {formattedDate} • {formattedTime}
+                        </div>
+                        <div className='px-3 py-1 bg-white/10 border border-white/20 text-white/60 text-xs tracking-wider'>
+                          WKRÓTCE
+                        </div>
+                      </div>
+                      <h2 className='text-2xl md:text-3xl font-light text-white/80'>
+                        ???
+                      </h2>
+                      {event.revealAt && (
+                        <Countdown revealAt={event.revealAt} label='Odsłonięcie za:' size='sm' />
+                      )}
+                    </div>
+
+                    {/* Right: Status */}
+                    <div className='text-xs tracking-[0.2em] text-white/40'>
+                      NIEDOSTĘPNE
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           ) : (
             <div
               key={event.id}
