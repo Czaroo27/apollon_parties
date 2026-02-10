@@ -107,7 +107,7 @@ export const AboutUsView = () => {
                 >
                   Dla młodych, przez młodych.
                   <br />
-                  Nie sprzedajemy biletów – budujemy społeczność.
+                  Nie sprzedajemy biletów, budujemy społeczność.
                 </h2>
               </motion.div>
 

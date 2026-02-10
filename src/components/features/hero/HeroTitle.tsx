@@ -9,7 +9,7 @@ export const HeroTitle = () => {
       </h1>
       <p className='text-lg md:text-xl text-white/80 font-light max-w-2xl mx-auto text-center leading-relaxed'>
         Nowoczesny projekt eventowy z pełną organizacją. Nie sprzedajemy tylko
-        biletów – budujemy społeczność.
+        biletów, budujemy społeczność.
       </p>
     </div>
   );

@@ -57,7 +57,7 @@ const contactInfo = [
         />
       </svg>
     ),
-    label: "Pt-Sb: 22:00 - 6:00",
+    label: "Pn-Pt: 10:00 - 16:00",
   },
 ];
 

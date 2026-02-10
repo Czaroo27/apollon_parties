@@ -113,8 +113,8 @@ export const UpcomingEvents = () => {
                   </div>
                 )}
                 {secret && (
-                  <div className='absolute top-1/2 left-8 md:left-12 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-full bg-black/60 border border-white/20 z-10'>
-                    <svg className='w-6 h-6 text-white/90' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
+                  <div className='absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-full bg-black/60 border border-white/20 z-10'>
+                    <svg className='w-5 h-5 text-white/90' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
                       <path strokeLinecap='round' strokeLinejoin='round' d='M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z' />
                     </svg>
                   </div>
@@ -192,8 +192,8 @@ export const UpcomingEvents = () => {
                     <div className='absolute inset-0 bg-gradient-to-r from-black/50 via-black/90 to-black' />
                   </div>
                 )}
-                <div className='absolute top-1/2 left-8 md:left-12 -translate-y-1/2 w-12 h-12 flex items-center justify-center rounded-full bg-black/60 border border-white/20 z-10'>
-                  <svg className='w-6 h-6 text-white/90' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
+                <div className='absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-full bg-black/60 border border-white/20 z-10'>
+                  <svg className='w-5 h-5 text-white/90' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
                     <path strokeLinecap='round' strokeLinejoin='round' d='M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z' />
                   </svg>
                 </div>
