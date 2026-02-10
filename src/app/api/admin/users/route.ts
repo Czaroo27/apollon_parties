@@ -122,14 +122,13 @@ export async function POST(request: Request) {
         ]);
         return NextResponse.json({ message: "Użytkownik usunięty" });
 
-      case "giveFreeTicket":
+      case "giveFreeTicket": {
         const ticketSchema = z.object({
           eventId: z.string(),
           quantity: z.number().min(1).max(10),
         });
         const validatedTicket = ticketSchema.parse(data);
 
-        // Sprawdź czy event istnieje
         const event = await prisma.event.findUnique({
           where: { id: validatedTicket.eventId },
         });
@@ -141,25 +140,23 @@ export async function POST(request: Request) {
           );
         }
 
-        // Utwórz bilety
-        const tickets = [];
+        const { randomBytes } = await import("crypto");
         for (let i = 0; i < validatedTicket.quantity; i++) {
-          tickets.push({
-            userId,
-            eventId: validatedTicket.eventId,
-            purchaseDate: new Date(),
-            status: "ACTIVE",
-            price: 0, // Darmowy bilet
+          const qrCode = randomBytes(16).toString("hex");
+          await prisma.ticket.create({
+            data: {
+              userId,
+              eventId: validatedTicket.eventId,
+              status: "ACTIVE",
+              qrCode,
+            },
           });
         }
-
-        await prisma.ticket.createMany({
-          data: tickets,
-        });
 
         return NextResponse.json({
           message: `Przyznano ${validatedTicket.quantity} darmowych biletów`,
         });
+      }
 
       case "edit":
         const editSchema = z.object({

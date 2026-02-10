@@ -68,7 +68,7 @@ export const UsersManager = () => {
     try {
       const response = await fetch("/api/events");
       const data = await response.json();
-      setEvents(data.events || []);
+      setEvents(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error("Error fetching events:", error);
     }

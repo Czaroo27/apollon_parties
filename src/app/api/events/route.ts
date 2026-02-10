@@ -63,7 +63,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Utwórz event
     const event = await prisma.event.create({
       data: {
         title: data.title,
@@ -76,6 +75,8 @@ export async function POST(req: NextRequest) {
         status: "UPCOMING",
         goldLogesAvailable: parseInt(data.goldLogesAvailable) || 0,
         diamondLogesAvailable: parseInt(data.diamondLogesAvailable) || 0,
+        isSecret: !!data.isSecret,
+        revealAt: data.revealAt ? new Date(data.revealAt) : null,
       },
     });
 

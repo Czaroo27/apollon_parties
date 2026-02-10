@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { motion } from "framer-motion";
 import { Header } from "@/components/layout/header/Header";
 import { Footer } from "@/components/layout/footer/Footer";
+import { Countdown, isEventSecret } from "@/components/ui/Countdown";
 
 interface Event {
   id: string;
@@ -18,6 +19,8 @@ interface Event {
   price: number;
   status: string;
   salesEnabled: boolean;
+  isSecret?: boolean;
+  revealAt?: string | null;
 }
 
 export default function EventsView() {
@@ -167,116 +170,138 @@ export default function EventsView() {
             </div>
           ) : (
             <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8'>
-              {filteredEvents.map((event) => (
-                <motion.div
-                  key={event.id}
-                  variants={{
-                    visible: { opacity: 1, y: 0 },
-                    hidden: { opacity: 0, y: 20 },
-                  }}
-                  transition={{ duration: 0.4, ease: "easeOut" }}
-                  className='group relative aspect-[3/4] overflow-hidden border border-white/10 hover:border-white/30 hover:z-10 transition-all duration-500'
-                >
-                  {/* Image */}
-                  <div
-                    className='absolute inset-0 bg-cover bg-center grayscale group-hover:grayscale-0 transition-all duration-700'
-                    style={{
-                      backgroundImage: event.image
-                        ? `url(${event.image})`
-                        : "url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?q=80&w=2400')",
+              {filteredEvents.map((event) => {
+                const secret = isEventSecret(event);
+                return (
+                  <motion.div
+                    key={event.id}
+                    variants={{
+                      visible: { opacity: 1, y: 0 },
+                      hidden: { opacity: 0, y: 20 },
                     }}
+                    transition={{ duration: 0.4, ease: "easeOut" }}
+                    className='group relative aspect-[3/4] overflow-hidden border border-white/10 hover:border-white/30 hover:z-10 transition-all duration-500'
                   >
-                    <div className='absolute inset-0 bg-black/60 group-hover:bg-black/40 transition-all duration-500' />
-                  </div>
-
-                  {/* Content */}
-                  <div className='absolute inset-0 p-5 md:p-8 flex flex-col justify-between'>
-                    {/* Date Badge */}
-                    <div className='self-start'>
-                      <div className='px-3 py-1.5 md:px-4 md:py-2 bg-black/80 backdrop-blur-sm border border-white/10'>
-                        <div className='text-xl md:text-2xl font-light'>
-                          {new Date(event.date).getDate()}
-                        </div>
-                        <div className='text-[10px] md:text-xs tracking-wider text-white/50'>
-                          {new Date(event.date).toLocaleDateString("pl-PL", {
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </div>
-                      </div>
+                    <div
+                      className={`absolute inset-0 bg-cover bg-center transition-all duration-700 ${
+                        secret
+                          ? "blur-md grayscale brightness-75 scale-105 group-hover:brightness-90"
+                          : "grayscale group-hover:grayscale-0"
+                      }`}
+                      style={{
+                        backgroundImage: event.image
+                          ? `url(${event.image})`
+                          : "url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?q=80&w=2400')",
+                      }}
+                    >
+                      <div className='absolute inset-0 bg-black/60 group-hover:bg-black/40 transition-all duration-500' />
                     </div>
 
-                    {/* Bottom Info */}
-                    <div className='space-y-3 md:space-y-4'>
-                      <div className='space-y-1.5 md:space-y-2'>
-                        <h3 className='text-lg md:text-2xl font-light tracking-wide'>
-                          {event.title}
-                        </h3>
-                        <div className='flex items-center gap-2 text-xs md:text-sm text-white/60'>
-                          <span>{event.location}</span>
-                          <span>·</span>
-                          <span>
-                            {new Date(event.date).toLocaleTimeString("pl-PL", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
+                    {secret && (
+                      <>
+                        <div className='absolute inset-0 bg-black/50' />
+                        <div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 flex items-center justify-center rounded-full bg-black/60 border border-white/20'>
+                          <svg className='w-8 h-8 text-white/90' fill='none' stroke='currentColor' viewBox='0 0 24 24' strokeWidth={1.5}>
+                            <path strokeLinecap='round' strokeLinejoin='round' d='M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z' />
+                          </svg>
                         </div>
-                      </div>
+                      </>
+                    )}
 
-                      <div className='space-y-2 md:space-y-3'>
-                        <div className='flex items-center justify-between pt-3 md:pt-4 border-t border-white/10'>
-                          <div>
-                            <div className='text-[10px] md:text-xs text-white/40 uppercase tracking-wider mb-0.5 md:mb-1'>
-                              Bilet
-                            </div>
+                    <div className='absolute inset-0 p-5 md:p-8 flex flex-col justify-between'>
+                      {!secret && (
+                        <div className='self-start'>
+                          <div className='px-3 py-1.5 md:px-4 md:py-2 bg-black/80 backdrop-blur-sm border border-white/10'>
                             <div className='text-xl md:text-2xl font-light'>
-                              {Number(event.price).toFixed(0)} PLN
+                              {new Date(event.date).getDate()}
+                            </div>
+                            <div className='text-[10px] md:text-xs tracking-wider text-white/50'>
+                              {new Date(event.date).toLocaleDateString("pl-PL", {
+                                month: "short",
+                                year: "numeric",
+                              })}
                             </div>
                           </div>
-                          {event.salesEnabled ? (
-                            <Link
-                              href={`/loges/${event.id}`}
-                              className='px-4 md:px-6 py-1.5 md:py-2 bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all duration-300'
-                            >
-                              <span className='text-[10px] md:text-xs tracking-[0.15em] md:tracking-[0.2em]'>
-                                LOŻA VIP
-                              </span>
-                            </Link>
+                        </div>
+                      )}
+
+                      <div className='space-y-3 md:space-y-4'>
+                        <div className='space-y-1.5 md:space-y-2'>
+                          <h3 className='text-lg md:text-2xl font-light tracking-wide'>
+                            {secret ? "???" : event.title}
+                          </h3>
+                          {secret && event.revealAt ? (
+                            <Countdown revealAt={event.revealAt} label='Odsłonięcie za:' size='md' />
                           ) : (
-                            <div className='px-4 md:px-6 py-1.5 md:py-2 bg-red-500/20 border border-red-500/30 text-red-400'>
-                              <span className='text-[10px] md:text-xs tracking-[0.15em] md:tracking-[0.2em]'>
-                                NIEDOSTĘPNA
+                            <div className='flex items-center gap-2 text-xs md:text-sm text-white/60'>
+                              <span>{event.location}</span>
+                              <span>·</span>
+                              <span>
+                                {new Date(event.date).toLocaleTimeString("pl-PL", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
                               </span>
                             </div>
                           )}
                         </div>
 
-                        {event.salesEnabled ? (
-                          <Link
-                            href={
-                              session?.user
-                                ? `/dashboard/buy/${event.id}`
-                                : `/login?callbackUrl=/dashboard/buy/${event.id}`
-                            }
-                            className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-white/30 hover:bg-white hover:text-black transition-all duration-300'
-                          >
-                            <span className='text-xs tracking-[0.2em]'>
-                              KUP BILET
-                            </span>
-                          </Link>
-                        ) : (
-                          <div className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-red-500/30 text-red-400 cursor-not-allowed'>
-                            <span className='text-xs tracking-[0.2em]'>
-                              SPRZEDAŻ WYŁĄCZONA
-                            </span>
+                        {!secret && (
+                          <div className='space-y-2 md:space-y-3'>
+                            <div className='flex items-center justify-between pt-3 md:pt-4 border-t border-white/10'>
+                              <div>
+                                <div className='text-[10px] md:text-xs text-white/40 uppercase tracking-wider mb-0.5 md:mb-1'>
+                                  Bilet
+                                </div>
+                                <div className='text-xl md:text-2xl font-light'>
+                                  {Number(event.price).toFixed(0)} PLN
+                                </div>
+                              </div>
+                              {event.salesEnabled ? (
+                                <Link
+                                  href={`/loges/${event.id}`}
+                                  className='px-4 md:px-6 py-1.5 md:py-2 bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all duration-300'
+                                >
+                                  <span className='text-[10px] md:text-xs tracking-[0.15em] md:tracking-[0.2em]'>
+                                    LOŻA VIP
+                                  </span>
+                                </Link>
+                              ) : (
+                                <div className='px-4 md:px-6 py-1.5 md:py-2 bg-red-500/20 border border-red-500/30 text-red-400'>
+                                  <span className='text-[10px] md:text-xs tracking-[0.15em] md:tracking-[0.2em]'>
+                                    NIEDOSTĘPNA
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                            {event.salesEnabled ? (
+                              <Link
+                                href={
+                                  session?.user
+                                    ? `/dashboard/buy/${event.id}`
+                                    : `/login?callbackUrl=/dashboard/buy/${event.id}`
+                                }
+                                className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-white/30 hover:bg-white hover:text-black transition-all duration-300'
+                              >
+                                <span className='text-xs tracking-[0.2em]'>
+                                  KUP BILET
+                                </span>
+                              </Link>
+                            ) : (
+                              <div className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-red-500/30 text-red-400 cursor-not-allowed'>
+                                <span className='text-xs tracking-[0.2em]'>
+                                  SPRZEDAŻ WYŁĄCZONA
+                                </span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
                     </div>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </div>
           )}
         </motion.div>

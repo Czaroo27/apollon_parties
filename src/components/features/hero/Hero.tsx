@@ -2,6 +2,7 @@
 
 import { HeroTitle } from "./HeroTitle";
 import { HeroCTA } from "./HeroCTA";
+import { Countdown, isEventSecret } from "@/components/ui/Countdown";
 import dynamic from "next/dynamic";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
@@ -29,14 +30,52 @@ const item = {
 
 export const Hero = () => {
   const [mounted, setMounted] = useState(false);
+  const [nextRevealAt, setNextRevealAt] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    const fetchNextSecret = async () => {
+      try {
+        const res = await fetch("/api/events");
+        if (!res.ok) return;
+        const data = await res.json();
+        const now = new Date();
+        const secretReveals = (data || [])
+          .filter((e: { isSecret?: boolean; revealAt?: string | null }) => isEventSecret(e))
+          .map((e: { revealAt: string }) => ({ revealAt: e.revealAt }))
+          .sort((a: { revealAt: string }, b: { revealAt: string }) =>
+            new Date(a.revealAt).getTime() - new Date(b.revealAt).getTime()
+          );
+        if (secretReveals.length > 0) setNextRevealAt(secretReveals[0].revealAt);
+      } catch {
+        // ignore
+      }
+    };
+    fetchNextSecret();
+  }, []);
+
   return (
-    <section className='relative min-h-screen flex items-center justify-center overflow-hidden bg-black'>
-      <div className='relative z-20 container mx-auto px-6'>
+    <section className='relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-black'>
+      {nextRevealAt && (
+        <motion.div
+          className='relative z-20 w-full py-4 md:py-6 border-b border-white/10'
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className='container mx-auto px-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6'>
+            <span className='text-white/50 text-xs md:text-sm uppercase tracking-[0.2em] font-light'>
+              Nadchodzące odkrycie
+            </span>
+            <Countdown revealAt={nextRevealAt} label='' size='lg' className='flex items-center' />
+          </div>
+        </motion.div>
+      )}
+
+      <div className='relative z-20 container mx-auto px-6 flex-1 flex items-center justify-center'>
         <motion.div
           className='max-w-5xl mx-auto space-y-8'
           variants={container}

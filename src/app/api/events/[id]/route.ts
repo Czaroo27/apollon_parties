@@ -143,6 +143,8 @@ export async function PUT(
         price: parseFloat(data.price),
         goldLogesAvailable: parseInt(data.goldLogesAvailable) || 0,
         diamondLogesAvailable: parseInt(data.diamondLogesAvailable) || 0,
+        isSecret: data.isSecret !== undefined ? !!data.isSecret : undefined,
+        revealAt: data.revealAt !== undefined ? (data.revealAt ? new Date(data.revealAt) : null) : undefined,
       },
     });
 

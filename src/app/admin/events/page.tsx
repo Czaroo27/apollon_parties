@@ -16,9 +16,9 @@ interface Event {
   salesEnabled: boolean;
   goldLogesAvailable: number;
   diamondLogesAvailable: number;
-  _count: {
-    tickets: number;
-  };
+  isSecret?: boolean;
+  revealAt?: string | null;
+  _count: { tickets: number };
 }
 
 export default function AdminEventsPage() {
@@ -38,6 +38,8 @@ export default function AdminEventsPage() {
     goldLogesAvailable: "",
     diamondLogesAvailable: "",
     imageUrl: "",
+    isSecret: false,
+    revealAt: "",
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -84,6 +86,8 @@ export default function AdminEventsPage() {
       goldLogesAvailable: "",
       diamondLogesAvailable: "",
       imageUrl: "",
+      isSecret: false,
+      revealAt: "",
     });
     setImageFile(null);
     setImagePreview(null);
@@ -104,6 +108,8 @@ export default function AdminEventsPage() {
       goldLogesAvailable: event.goldLogesAvailable.toString(),
       diamondLogesAvailable: event.diamondLogesAvailable.toString(),
       imageUrl: imgUrl,
+      isSecret: !!event.isSecret,
+      revealAt: event.revealAt ? new Date(event.revealAt).toISOString().slice(0, 16) : "",
     });
     setImageFile(null);
     setImagePreview(imgUrl || null);
@@ -234,6 +240,8 @@ export default function AdminEventsPage() {
           goldLogesAvailable: parseInt(formData.goldLogesAvailable) || 0,
           diamondLogesAvailable: parseInt(formData.diamondLogesAvailable) || 0,
           image: imageUrl || null,
+          isSecret: formData.isSecret,
+          revealAt: formData.isSecret && formData.revealAt ? new Date(formData.revealAt).toISOString() : null,
         }),
       });
 
@@ -251,6 +259,8 @@ export default function AdminEventsPage() {
           goldLogesAvailable: "",
           diamondLogesAvailable: "",
           imageUrl: "",
+          isSecret: false,
+          revealAt: "",
         });
         await fetchEvents();
       } else {
@@ -590,6 +600,37 @@ export default function AdminEventsPage() {
                       className='w-full bg-black border border-white/20 text-white px-4 py-3 font-light focus:outline-none focus:border-white/40'
                     />
                   </div>
+                </div>
+
+                <div className='space-y-4 border-t border-white/10 pt-4'>
+                  <label className='flex items-center gap-3 cursor-pointer'>
+                    <input
+                      type='checkbox'
+                      checked={formData.isSecret}
+                      onChange={(e) =>
+                        setFormData({ ...formData, isSecret: e.target.checked })
+                      }
+                      className='w-4 h-4 accent-white'
+                    />
+                    <span className='text-white/80 text-sm font-light'>
+                      Wydarzenie jako odkrycie (ukryte do daty odsłony)
+                    </span>
+                  </label>
+                  {formData.isSecret && (
+                    <div>
+                      <label className='block text-white/60 text-sm font-light mb-2'>
+                        Data odsłony
+                      </label>
+                      <input
+                        type='datetime-local'
+                        value={formData.revealAt}
+                        onChange={(e) =>
+                          setFormData({ ...formData, revealAt: e.target.value })
+                        }
+                        className='w-full max-w-xs bg-black border border-white/20 text-white px-4 py-3 font-light focus:outline-none focus:border-white/40'
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className='flex gap-4 pt-4'>

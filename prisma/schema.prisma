@@ -103,6 +103,8 @@ model Event {
   salesEnabled Boolean @default(true)
   goldLogesAvailable Int @default(0)
   diamondLogesAvailable Int @default(0)
+  isSecret    Boolean  @default(false)
+  revealAt    DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

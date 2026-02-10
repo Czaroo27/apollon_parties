@@ -14,6 +14,8 @@ interface Event {
   image: string | null;
   price: number;
   status: string;
+  isSecret?: boolean;
+  revealAt?: string | null;
 }
 
 export const EventsSection = () => {
@@ -159,6 +161,8 @@ export const EventsSection = () => {
                     description={event.description}
                     time={formatTime(event.date)}
                     price={`Od ${event.price} PLN`}
+                    isSecret={event.isSecret}
+                    revealAt={event.revealAt}
                   />
                 </motion.div>
               ))}
