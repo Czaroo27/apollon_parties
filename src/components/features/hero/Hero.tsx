@@ -42,7 +42,6 @@ export const Hero = () => {
         const res = await fetch("/api/events");
         if (!res.ok) return;
         const data = await res.json();
-        const now = new Date();
         const secretReveals = (data || [])
           .filter((e: { isSecret?: boolean; revealAt?: string | null }) => isEventSecret(e))
           .map((e: { revealAt: string }) => ({ revealAt: e.revealAt }))
