@@ -126,6 +126,8 @@ export async function POST(request: Request) {
         const ticketSchema = z.object({
           eventId: z.string(),
           quantity: z.number().min(1).max(10),
+          attendeeFirstName: z.string().optional(),
+          attendeeLastName: z.string().optional(),
         });
         const validatedTicket = ticketSchema.parse(data);
 
@@ -153,6 +155,8 @@ export async function POST(request: Request) {
               status: "ACTIVE",
               qrCode: randomBytes(16).toString("hex"),
               purchaseId: validatedTicket.quantity > 1 ? purchaseId : undefined,
+              attendeeFirstName: validatedTicket.attendeeFirstName || undefined,
+              attendeeLastName: validatedTicket.attendeeLastName || undefined,
             },
           });
         }

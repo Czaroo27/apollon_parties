@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
 import { Event } from "@prisma/client";
+import { cookies } from "next/headers";
 
 // GET - Pobierz bilety użytkownika
 export async function GET(req: NextRequest) {
@@ -14,17 +15,29 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true },
-    });
+    // Sprawdź czy jesteśmy w trybie impersonation
+    const cookieStore = await cookies();
+    const impersonateUserId = cookieStore.get("impersonate_user_id")?.value;
 
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    let userId: string;
+    
+    if (impersonateUserId) {
+      userId = impersonateUserId;
+    } else {
+      const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+      });
+
+      if (!user) {
+        return NextResponse.json({ error: "User not found" }, { status: 404 });
+      }
+      
+      userId = user.id;
     }
 
     const tickets = await prisma.ticket.findMany({
-      where: { userId: user.id },
+      where: { userId },
       select: {
         id: true,
         qrCode: true,

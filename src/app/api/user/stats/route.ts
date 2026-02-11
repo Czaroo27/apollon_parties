@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
+import { cookies } from "next/headers";
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,8 +12,29 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // Sprawdź czy jesteśmy w trybie impersonation
+    const cookieStore = await cookies();
+    const impersonateUserId = cookieStore.get("impersonate_user_id")?.value;
+
+    let userId: string;
+    
+    if (impersonateUserId) {
+      userId = impersonateUserId;
+    } else {
+      const sessionUser = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+      });
+
+      if (!sessionUser) {
+        return NextResponse.json({ error: "User not found" }, { status: 404 });
+      }
+      
+      userId = sessionUser.id;
+    }
+
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
+      where: { id: userId },
       select: {
         id: true,
         vipPoints: true,
@@ -26,7 +48,7 @@ export async function GET(req: NextRequest) {
     // Count active tickets (future events)
     const activeTickets = await prisma.ticket.count({
       where: {
-        userId: user.id,
+        userId,
         event: {
           date: {
             gte: new Date(),
@@ -43,7 +65,7 @@ export async function GET(req: NextRequest) {
         },
         tickets: {
           some: {
-            userId: user.id,
+            userId,
           },
         },
       },
@@ -55,7 +77,7 @@ export async function GET(req: NextRequest) {
 
     const monthlyTickets = await prisma.ticket.findMany({
       where: {
-        userId: user.id,
+        userId,
         createdAt: {
           gte: firstDayOfMonth,
         },

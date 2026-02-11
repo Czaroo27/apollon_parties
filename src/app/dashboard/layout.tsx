@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { DashboardNav } from "@/components/features/dashboard/DashboardNav";
+import { useToast } from "@/contexts/ToastContext";
 
 export default function DashboardLayout({
   children,
@@ -12,7 +13,9 @@ export default function DashboardLayout({
 }) {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const { showToast } = useToast();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [impersonatedUser, setImpersonatedUser] = useState<{name: string | null, email: string} | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -23,8 +26,30 @@ export default function DashboardLayout({
   useEffect(() => {
     if (status === "authenticated") {
       document.title = "Dashboard | Apollon Parties";
+      
+      // Sprawdź czy jesteśmy w trybie impersonation
+      fetch('/api/admin/impersonate/check')
+        .then(res => res.json())
+        .then(data => {
+          if (data.impersonating) {
+            setImpersonatedUser(data.user);
+          }
+        })
+        .catch(() => {});
     }
   }, [status]);
+
+  const exitImpersonation = async () => {
+    try {
+      const res = await fetch('/api/admin/impersonate', { method: 'DELETE' });
+      if (res.ok) {
+        showToast('Powrót do konta admina', 'success');
+        window.location.href = '/admin/users';
+      }
+    } catch (error) {
+      showToast('Błąd podczas wychodzenia z trybu impersonation', 'error');
+    }
+  };
 
   if (status === "loading" || !session) {
     return (
@@ -38,6 +63,28 @@ export default function DashboardLayout({
 
   return (
     <div className='min-h-screen bg-black'>
+      {/* Impersonation Banner */}
+      {impersonatedUser && (
+        <div className='bg-cyan-500/20 border-b border-cyan-500/30 py-3'>
+          <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between'>
+            <div className='flex items-center gap-3 text-cyan-400'>
+              <svg className='w-5 h-5' fill='none' viewBox='0 0 24 24' stroke='currentColor'>
+                <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' />
+              </svg>
+              <span className='text-sm font-light'>
+                Zalogowano jako: <strong>{impersonatedUser.name || impersonatedUser.email}</strong>
+              </span>
+            </div>
+            <button
+              onClick={exitImpersonation}
+              className='px-4 py-1.5 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/30 text-cyan-300 text-xs tracking-wide transition-colors'
+            >
+              Wróć do admina
+            </button>
+          </div>
+        </div>
+      )}
+      
       <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8'>
         <div className='flex gap-4 md:gap-8 relative'>
           {/* Mobile Menu Button */}

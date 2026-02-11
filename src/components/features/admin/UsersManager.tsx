@@ -35,7 +35,12 @@ export const UsersManager = () => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [modalAction, setModalAction] = useState<string>("");
-  const [ticketData, setTicketData] = useState({ eventId: "", quantity: 1 });
+  const [ticketData, setTicketData] = useState({ 
+    eventId: "", 
+    quantity: 1,
+    attendeeFirstName: "",
+    attendeeLastName: ""
+  });
   const [editData, setEditData] = useState({
     name: "",
     email: "",
@@ -107,6 +112,16 @@ export const UsersManager = () => {
         name: user.name || "",
         email: user.email,
         phone: user.phone || "",
+      });
+    }
+    
+    if (action === "giveFreeTicket") {
+      const nameParts = (user.name || "").split(" ");
+      setTicketData({
+        eventId: "",
+        quantity: 1,
+        attendeeFirstName: nameParts[0] || "",
+        attendeeLastName: nameParts.slice(1).join(" ") || ""
       });
     }
   };
@@ -309,6 +324,44 @@ export const UsersManager = () => {
                       </svg>
                     </button>
 
+                    {/* Login As User */}
+                    <button
+                      onClick={async () => {
+                        if (confirm(`Zalogować się jako ${user.name || user.email}?`)) {
+                          try {
+                            const res = await fetch('/api/admin/impersonate', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ userId: user.id })
+                            });
+                            if (res.ok) {
+                              window.location.href = '/dashboard';
+                            } else {
+                              showToast('Nie udało się zalogować jako użytkownik', 'error');
+                            }
+                          } catch (error) {
+                            showToast('Błąd podczas logowania', 'error');
+                          }
+                        }
+                      }}
+                      className='p-2 hover:bg-cyan-500/20 text-cyan-400 rounded transition-colors'
+                      title='Zaloguj się jako'
+                    >
+                      <svg
+                        className='w-5 h-5'
+                        fill='none'
+                        viewBox='0 0 24 24'
+                        stroke='currentColor'
+                      >
+                        <path
+                          strokeLinecap='round'
+                          strokeLinejoin='round'
+                          strokeWidth={2}
+                          d='M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z'
+                        />
+                      </svg>
+                    </button>
+
                     {/* Change Role */}
                     <button
                       onClick={() => openModal(user, "changeRole")}
@@ -449,6 +502,32 @@ export const UsersManager = () => {
                       </option>
                     ))}
                   </select>
+                </div>
+                <div className='grid grid-cols-2 gap-4'>
+                  <div>
+                    <label className='block text-white/80 mb-2'>Imię uczestnika</label>
+                    <input
+                      type='text'
+                      value={ticketData.attendeeFirstName}
+                      onChange={(e) =>
+                        setTicketData({ ...ticketData, attendeeFirstName: e.target.value })
+                      }
+                      className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/30'
+                      placeholder='Imię'
+                    />
+                  </div>
+                  <div>
+                    <label className='block text-white/80 mb-2'>Nazwisko uczestnika</label>
+                    <input
+                      type='text'
+                      value={ticketData.attendeeLastName}
+                      onChange={(e) =>
+                        setTicketData({ ...ticketData, attendeeLastName: e.target.value })
+                      }
+                      className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/30'
+                      placeholder='Nazwisko'
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className='block text-white/80 mb-2'>
