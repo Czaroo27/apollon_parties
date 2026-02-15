@@ -16,12 +16,29 @@ export default function DashboardLayout({
   const { showToast } = useToast();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [impersonatedUser, setImpersonatedUser] = useState<{name: string | null, email: string} | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push("/login");
     }
   }, [status, router]);
+
+  useEffect(() => {
+    if (status === "authenticated" && session?.user?.email) {
+      // Sprawdź rolę użytkownika
+      fetch("/api/user/role")
+        .then((res) => res.json())
+        .then((data) => {
+          setUserRole(data.role);
+          // Jeśli użytkownik jest bramkarzem, przekieruj do skanera
+          if (data.role === "BOUNCER") {
+            router.push("/scanner");
+          }
+        })
+        .catch(() => {});
+    }
+  }, [status, session, router]);
 
   useEffect(() => {
     if (status === "authenticated") {

@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
         attendeeLastName: true,
         purchaseId: true,
         createdAt: true,
+        isFree: true,
         event: {
           select: {
             id: true,

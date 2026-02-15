@@ -81,6 +81,7 @@ export async function GET(req: NextRequest) {
         createdAt: {
           gte: firstDayOfMonth,
         },
+        isFree: false, // Nie wliczamy darmowych biletów do statystyk
       },
       include: {
         event: {

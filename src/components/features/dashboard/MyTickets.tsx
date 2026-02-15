@@ -40,8 +40,10 @@ export const MyTickets = () => {
   const [statusFilter, setStatusFilter] = useState<
     "ACTIVE" | "USED" | "CANCELLED" | "ALL"
   >("ACTIVE");
+  const [typeFilter, setTypeFilter] = useState<string>("ALL"); // ALL, FREE, PAID
   const [sortBy, setSortBy] = useState<"date" | "status">("date");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [deletingTicket, setDeletingTicket] = useState<string | null>(null);
   const qrRef = useRef<HTMLDivElement>(null);
   const { showToast } = useToast();
 
@@ -64,6 +66,32 @@ export const MyTickets = () => {
       lastName: ticket.attendeeLastName || "",
       reason: "",
     });
+  };
+
+  const deleteTicket = async (ticketId: string) => {
+    if (!confirm("Czy na pewno chcesz usunąć ten bilet? Tej operacji nie można cofnąć.")) {
+      return;
+    }
+    
+    setDeletingTicket(ticketId);
+    try {
+      const res = await fetch(`/api/tickets/${ticketId}`, {
+        method: "DELETE",
+      });
+      
+      if (res.ok) {
+        await fetchTickets();
+        setOpenMenuId(null);
+      } else {
+        const data = await res.json();
+        alert(data.error || "Nie udało się usunąć biletu");
+      }
+    } catch (error) {
+      console.error("Error deleting ticket:", error);
+      alert("Błąd podczas usuwania biletu");
+    } finally {
+      setDeletingTicket(null);
+    }
   };
 
   const closeEditModal = () => {
@@ -268,12 +296,17 @@ export const MyTickets = () => {
 
   const activeTickets = tickets.filter((t) => t.status === "ACTIVE");
   const usedTickets = tickets.filter((t) => t.status === "USED");
-  const totalSpent = tickets.reduce((sum, t) => sum + Number(t.event.price), 0);
+  const totalSpent = tickets.filter(t => !t.isFree).reduce((sum, t) => sum + Number(t.event.price), 0);
 
-  // Filtruj bilety według statusu
+  // Filtruj bilety według statusu i typu
   let filteredTickets = tickets;
   if (statusFilter !== "ALL") {
-    filteredTickets = tickets.filter((t) => t.status === statusFilter);
+    filteredTickets = filteredTickets.filter((t) => t.status === statusFilter);
+  }
+  if (typeFilter === "FREE") {
+    filteredTickets = filteredTickets.filter((t) => t.isFree === true);
+  } else if (typeFilter === "PAID") {
+    filteredTickets = filteredTickets.filter((t) => !t.isFree);
   }
 
   // Sortuj bilety
@@ -343,7 +376,7 @@ export const MyTickets = () => {
       </div>
 
       {/* Filtry i sortowanie */}
-      <div className='border-y border-white/10 py-6 flex flex-col md:flex-row gap-6 md:items-end md:justify-between'>
+      <div className='border-y border-white/10 py-6 flex flex-col md:flex-row gap-6 md:items-end'>
         {/* Filtry statusu - SELECT */}
         <div className='flex-1 max-w-xs space-y-3'>
           <label className='text-white/40 text-xs tracking-[0.2em]'>
@@ -362,6 +395,22 @@ export const MyTickets = () => {
             <option value='ACTIVE'>Aktywne bilety</option>
             <option value='USED'>Wykorzystane bilety</option>
             <option value='CANCELLED'>Anulowane bilety</option>
+          </select>
+        </div>
+
+        {/* Filtr typu - SELECT */}
+        <div className='flex-1 max-w-xs space-y-3'>
+          <label className='text-white/40 text-xs tracking-[0.2em]'>
+            FILTRUJ PO TYPIE
+          </label>
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className='w-full bg-black border border-white/20 px-4 py-3 text-white text-sm tracking-wide focus:outline-none focus:border-white/40 cursor-pointer'
+          >
+            <option value='ALL'>Wszystkie</option>
+            <option value='PAID'>Płatne</option>
+            <option value='FREE'>Darmowe</option>
           </select>
         </div>
 
@@ -554,6 +603,26 @@ export const MyTickets = () => {
                                         </svg>
                                         PROŚBA O ZMIANĘ DANYCH
                                       </button>
+                                      <button
+                                        onClick={() => deleteTicket(ticket.id)}
+                                        disabled={deletingTicket === ticket.id}
+                                        className='w-full px-4 py-3 text-left text-xs tracking-wider text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors flex items-center gap-3 border-t border-white/10 disabled:opacity-50'
+                                      >
+                                        <svg
+                                          className='w-4 h-4'
+                                          fill='none'
+                                          stroke='currentColor'
+                                          viewBox='0 0 24 24'
+                                        >
+                                          <path
+                                            strokeLinecap='round'
+                                            strokeLinejoin='round'
+                                            strokeWidth={2}
+                                            d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
+                                          />
+                                        </svg>
+                                        {deletingTicket === ticket.id ? "USUWANIE..." : "USUŃ BILET"}
+                                      </button>
                                     </div>
                                   </>
                                 )}
@@ -625,12 +694,12 @@ export const MyTickets = () => {
                                     {ticket.logeType}
                                   </div>
                                 </div>
-                              )}
+                                )}
                               <div>
                                 <div className='text-white/30 mb-1 text-xs'>
                                   Cena
                                 </div>
-                                <div>{ticket.event.price} PLN</div>
+                                <div>{ticket.isFree ? "0 PLN (darmowy)" : `${ticket.event.price} PLN`}</div>
                               </div>
                             </div>
 

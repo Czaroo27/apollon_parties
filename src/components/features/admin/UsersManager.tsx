@@ -8,7 +8,7 @@ interface User {
   name: string | null;
   email: string;
   phone: string | null;
-  role: "USER" | "VIP" | "ADMIN";
+  role: "USER" | "VIP" | "ADMIN" | "BOUNCER";
   isVerified: boolean;
   isBlocked: boolean;
   createdAt: string;
@@ -39,7 +39,8 @@ export const UsersManager = () => {
     eventId: "", 
     quantity: 1,
     attendeeFirstName: "",
-    attendeeLastName: ""
+    attendeeLastName: "",
+    isFree: true
   });
   const [editData, setEditData] = useState({
     name: "",
@@ -121,7 +122,8 @@ export const UsersManager = () => {
         eventId: "",
         quantity: 1,
         attendeeFirstName: nameParts[0] || "",
-        attendeeLastName: nameParts.slice(1).join(" ") || ""
+        attendeeLastName: nameParts.slice(1).join(" ") || "",
+        isFree: true
       });
     }
   };
@@ -547,6 +549,19 @@ export const UsersManager = () => {
                     className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/30'
                   />
                 </div>
+                <label className='flex items-center gap-3 cursor-pointer'>
+                  <input
+                    type='checkbox'
+                    checked={ticketData.isFree}
+                    onChange={(e) =>
+                      setTicketData({ ...ticketData, isFree: e.target.checked })
+                    }
+                    className='w-4 h-4 accent-green-500'
+                  />
+                  <span className='text-white/80 text-sm'>
+                    Bilet darmowy (nie wlicza się do statystyk wydanych PLN)
+                  </span>
+                </label>
               </div>
             )}
 
@@ -556,7 +571,7 @@ export const UsersManager = () => {
                   Wybierz nową rolę
                 </label>
                 <div className='space-y-2'>
-                  {["USER", "VIP", "ADMIN"].map((role) => (
+                  {["USER", "VIP", "ADMIN", "BOUNCER"].map((role) => (
                     <button
                       key={role}
                       onClick={() =>
@@ -568,7 +583,7 @@ export const UsersManager = () => {
                           : "bg-white/10 text-white hover:bg-white/20"
                       }`}
                     >
-                      {role}
+                      {role === "BOUNCER" ? "BOUNCER (Bramkarz - tylko skaner)" : role}
                     </button>
                   ))}
                 </div>

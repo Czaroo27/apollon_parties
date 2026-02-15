@@ -128,6 +128,7 @@ export async function POST(request: Request) {
           quantity: z.number().min(1).max(10),
           attendeeFirstName: z.string().optional(),
           attendeeLastName: z.string().optional(),
+          isFree: z.boolean().optional(),
         });
         const validatedTicket = ticketSchema.parse(data);
 
@@ -157,6 +158,7 @@ export async function POST(request: Request) {
               purchaseId: validatedTicket.quantity > 1 ? purchaseId : undefined,
               attendeeFirstName: validatedTicket.attendeeFirstName || undefined,
               attendeeLastName: validatedTicket.attendeeLastName || undefined,
+              isFree: validatedTicket.isFree ?? true,
             },
           });
         }

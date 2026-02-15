@@ -147,6 +147,7 @@ model Ticket {
   attendeeLastName  String?
   purchaseId String? // Links tickets bought together
   stripeSessionId String? // Stripe Checkout session id
+  isFree    Boolean  @default(false) // Darmowy bilet (nie wlicza się do statystyk)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -198,6 +199,7 @@ enum UserRole {
   USER
   VIP
   ADMIN
+  BOUNCER
 }
 
 enum EventStatus {
