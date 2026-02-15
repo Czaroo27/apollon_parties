@@ -15,6 +15,7 @@ type Ticket = {
   attendeeLastName?: string | null;
   purchaseId?: string | null;
   createdAt: Date | string;
+  isFree?: boolean;
   event: {
     id: string;
     title: string;
