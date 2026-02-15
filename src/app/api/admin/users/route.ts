@@ -100,7 +100,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ message: "Użytkownik odblokowany" });
 
       case "changeRole":
-        const roleSchema = z.enum(["USER", "VIP", "ADMIN"]);
+        const roleSchema = z.enum(["USER", "VIP", "ADMIN", "BOUNCER"]);
         const validatedRole = roleSchema.parse(data.role);
 
         await prisma.user.update({
