@@ -36,6 +36,7 @@ export default function AdminTicketsPage() {
     "ALL",
   );
   const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null);
+  const [deletingTicketId, setDeletingTicketId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchEvents();
@@ -95,6 +96,31 @@ export default function AdminTicketsPage() {
       console.error("Error updating ticket:", error);
     } finally {
       setUpdatingTicketId(null);
+    }
+  };
+
+  const deleteTicket = async (ticketId: string) => {
+    if (!confirm("Czy na pewno chcesz USUNĄĆ ten bilet? Tej operacji nie można cofnąć!")) {
+      return;
+    }
+
+    try {
+      setDeletingTicketId(ticketId);
+      const response = await fetch(`/api/tickets/${ticketId}`, {
+        method: "DELETE",
+      });
+
+      if (response.ok && selectedEvent) {
+        await fetchTicketsForEvent(selectedEvent.id);
+      } else {
+        const data = await response.json();
+        alert(data.error || "Nie udało się usunąć biletu");
+      }
+    } catch (error) {
+      console.error("Error deleting ticket:", error);
+      alert("Błąd podczas usuwania biletu");
+    } finally {
+      setDeletingTicketId(null);
     }
   };
 
@@ -411,7 +437,7 @@ export default function AdminTicketsPage() {
                             onClick={() =>
                               updateTicketStatus(ticket.id, "USED")
                             }
-                            disabled={updatingTicketId === ticket.id}
+                            disabled={updatingTicketId === ticket.id || deletingTicketId === ticket.id}
                             className='px-3 py-1 text-xs font-light border border-white/20 text-white hover:bg-white hover:text-black transition-colors disabled:opacity-50'
                           >
                             Użyj
@@ -420,7 +446,7 @@ export default function AdminTicketsPage() {
                             onClick={() =>
                               updateTicketStatus(ticket.id, "CANCELLED")
                             }
-                            disabled={updatingTicketId === ticket.id}
+                            disabled={updatingTicketId === ticket.id || deletingTicketId === ticket.id}
                             className='px-3 py-1 text-xs font-light border border-white/20 text-white/60 hover:text-white hover:border-white/40 transition-colors disabled:opacity-50'
                           >
                             Anuluj
@@ -433,12 +459,19 @@ export default function AdminTicketsPage() {
                           onClick={() =>
                             updateTicketStatus(ticket.id, "ACTIVE")
                           }
-                          disabled={updatingTicketId === ticket.id}
+                          disabled={updatingTicketId === ticket.id || deletingTicketId === ticket.id}
                           className='px-3 py-1 text-xs font-light border border-white/20 text-white hover:bg-white hover:text-black transition-colors disabled:opacity-50'
                         >
                           Przywróć
                         </button>
                       )}
+                      <button
+                        onClick={() => deleteTicket(ticket.id)}
+                        disabled={updatingTicketId === ticket.id || deletingTicketId === ticket.id}
+                        className='px-3 py-1 text-xs font-light border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-colors disabled:opacity-50'
+                      >
+                        {deletingTicketId === ticket.id ? "Usuwanie..." : "Usuń"}
+                      </button>
                     </div>
                   </div>
                 </div>

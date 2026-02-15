@@ -44,7 +44,6 @@ export const MyTickets = () => {
   const [typeFilter, setTypeFilter] = useState<string>("ALL"); // ALL, FREE, PAID
   const [sortBy, setSortBy] = useState<"date" | "status">("date");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [deletingTicket, setDeletingTicket] = useState<string | null>(null);
   const qrRef = useRef<HTMLDivElement>(null);
   const { showToast } = useToast();
 
@@ -69,31 +68,6 @@ export const MyTickets = () => {
     });
   };
 
-  const deleteTicket = async (ticketId: string) => {
-    if (!confirm("Czy na pewno chcesz usunąć ten bilet? Tej operacji nie można cofnąć.")) {
-      return;
-    }
-    
-    setDeletingTicket(ticketId);
-    try {
-      const res = await fetch(`/api/tickets/${ticketId}`, {
-        method: "DELETE",
-      });
-      
-      if (res.ok) {
-        await fetchTickets();
-        setOpenMenuId(null);
-      } else {
-        const data = await res.json();
-        alert(data.error || "Nie udało się usunąć biletu");
-      }
-    } catch (error) {
-      console.error("Error deleting ticket:", error);
-      alert("Błąd podczas usuwania biletu");
-    } finally {
-      setDeletingTicket(null);
-    }
-  };
 
   const closeEditModal = () => {
     setEditingTicket(null);
@@ -603,26 +577,6 @@ export const MyTickets = () => {
                                           />
                                         </svg>
                                         PROŚBA O ZMIANĘ DANYCH
-                                      </button>
-                                      <button
-                                        onClick={() => deleteTicket(ticket.id)}
-                                        disabled={deletingTicket === ticket.id}
-                                        className='w-full px-4 py-3 text-left text-xs tracking-wider text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors flex items-center gap-3 border-t border-white/10 disabled:opacity-50'
-                                      >
-                                        <svg
-                                          className='w-4 h-4'
-                                          fill='none'
-                                          stroke='currentColor'
-                                          viewBox='0 0 24 24'
-                                        >
-                                          <path
-                                            strokeLinecap='round'
-                                            strokeLinejoin='round'
-                                            strokeWidth={2}
-                                            d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
-                                          />
-                                        </svg>
-                                        {deletingTicket === ticket.id ? "USUWANIE..." : "USUŃ BILET"}
                                       </button>
                                     </div>
                                   </>
