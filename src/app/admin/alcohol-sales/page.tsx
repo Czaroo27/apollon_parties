@@ -187,7 +187,7 @@ export default function AlcoholSalesPage() {
               <div className='flex items-center gap-6'>
                 <div className='text-right'>
                   <div className='text-2xl font-light text-white'>
-                    {sale.totalValue.toFixed(0)} PLN
+                    {Number(sale.totalValue).toFixed(0)} PLN
                   </div>
                   <div className='text-xs text-white/40'>
                     {new Date(sale.createdAt).toLocaleDateString("pl-PL")}

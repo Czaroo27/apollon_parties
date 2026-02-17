@@ -26,7 +26,13 @@ export async function GET() {
       prisma.event.count({ where: { status: "COMPLETED" } }),
       prisma.ticket.count(),
       prisma.ticket.findMany({
-        include: {
+        select: {
+          id: true,
+          status: true,
+          createdAt: true,
+          eventId: true,
+          isFree: true,
+          logeType: true,
           event: {
             select: {
               price: true,
@@ -58,9 +64,9 @@ export async function GET() {
       (t) => t.status === "CANCELLED",
     ).length;
 
-    // Przychód z biletów
+    // Przychód z biletów (bez darmowych, bez VIP z loży)
     const ticketsRevenue = tickets
-      .filter((t) => t.status !== "CANCELLED")
+      .filter((t) => t.status !== "CANCELLED" && !t.isFree && !t.logeType)
       .reduce((sum, ticket) => sum + Number(ticket.event.price), 0);
 
     // Przychód z lóż (bez alkoholu, ale z ochroną)

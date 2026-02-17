@@ -81,7 +81,8 @@ export async function GET(req: NextRequest) {
         createdAt: {
           gte: firstDayOfMonth,
         },
-        isFree: false, // Nie wliczamy darmowych biletów do statystyk
+        isFree: false, // Nie wliczamy darmowych biletów
+        logeType: null, // Nie wliczamy biletów VIP z loży (są już wliczone w loży)
       },
       include: {
         event: {
@@ -89,36 +90,6 @@ export async function GET(req: NextRequest) {
             price: true,
           },
         },
-      },
-    });
-
-    // Pobierz też bilety darmowe z alkoholem (alkohol się wlicza!)
-    const monthlyFreeTicketsWithAlcohol = await prisma.ticket.findMany({
-      where: {
-        userId,
-        createdAt: {
-          gte: firstDayOfMonth,
-        },
-        isFree: true,
-        alcoholValue: {
-          gt: 0,
-        },
-      },
-      select: {
-        alcoholValue: true,
-      },
-    });
-
-    // Pobierz też sprzedaż alkoholu z tego miesiąca
-    const monthlyAlcoholSales = await prisma.alcoholSale.findMany({
-      where: {
-        userId,
-        createdAt: {
-          gte: firstDayOfMonth,
-        },
-      },
-      select: {
-        totalValue: true,
       },
     });
 
@@ -142,21 +113,9 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    // Oblicz wydatki z biletów (bez darmowych)
+    // Oblicz wydatki z biletów (bez darmowych, bez VIP z loży)
     const ticketsSpending = monthlyTickets.reduce(
       (sum, ticket) => sum + Number(ticket.event.price),
-      0,
-    );
-
-    // Oblicz wydatki z darmowych biletów VIP (tylko alkohol)
-    const freeTicketsAlcoholSpending = monthlyFreeTicketsWithAlcohol.reduce(
-      (sum, ticket) => sum + Number(ticket.alcoholValue || 0),
-      0,
-    );
-
-    // Oblicz wydatki ze sprzedaży alkoholu (osobne wpisy admina)
-    const alcoholSalesSpending = monthlyAlcoholSales.reduce(
-      (sum, sale) => sum + Number(sale.totalValue || 0),
       0,
     );
 
@@ -166,7 +125,7 @@ export async function GET(req: NextRequest) {
       0,
     );
 
-    const monthlySpending = ticketsSpending + freeTicketsAlcoholSpending + alcoholSalesSpending + logesSpending;
+    const monthlySpending = ticketsSpending + logesSpending;
 
     return NextResponse.json({
       activeTickets,
