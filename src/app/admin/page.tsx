@@ -14,6 +14,7 @@ interface DashboardStats {
   cancelledTickets: number;
   totalUsers: number;
   totalRevenue: number;
+  bottleRevenue: number;
   salesOverTime: Array<{
     date: string;
     ticketsSold: number;
@@ -77,14 +78,27 @@ export default function AdminPage() {
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12'>
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-sm tracking-wider mb-2'>
-            WYDARZENIA
+            PRZYCHÓD CAŁKOWITY
           </div>
-          <div className='text-4xl text-white font-light mb-1'>
-            {stats?.totalEvents || 0}
+          <div className='text-3xl text-white font-light mb-1'>
+            {stats?.totalRevenue?.toLocaleString("pl-PL") || 0}{" "}
+            <span className='text-xl text-white/40'>PLN</span>
           </div>
           <div className='text-white/40 text-xs'>
-            {stats?.activeEvents || 0} aktywnych • {stats?.completedEvents || 0}{" "}
-            zakończonych
+            Bilety + Loże (bez alkoholu)
+          </div>
+        </div>
+
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
+          <div className='text-white/40 text-sm tracking-wider mb-2'>
+            ZAROBEK Z BUTELEK
+          </div>
+          <div className='text-3xl text-white font-light mb-1'>
+            {stats?.bottleRevenue?.toLocaleString("pl-PL") || 0}{" "}
+            <span className='text-xl text-white/40'>PLN</span>
+          </div>
+          <div className='text-white/40 text-xs'>
+            Alkohole z Lóż VIP
           </div>
         </div>
 
@@ -103,25 +117,25 @@ export default function AdminPage() {
 
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-sm tracking-wider mb-2'>
+            WYDARZENIA
+          </div>
+          <div className='text-4xl text-white font-light mb-1'>
+            {stats?.totalEvents || 0}
+          </div>
+          <div className='text-white/40 text-xs'>
+            {stats?.activeEvents || 0} aktywnych • {stats?.completedEvents || 0}{" "}
+            zakończonych
+          </div>
+        </div>
+
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
+          <div className='text-white/40 text-sm tracking-wider mb-2'>
             UŻYTKOWNICY
           </div>
           <div className='text-4xl text-white font-light mb-1'>
             {stats?.totalUsers || 0}
           </div>
           <div className='text-white/40 text-xs'>Zarejestrowanych</div>
-        </div>
-
-        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
-          <div className='text-white/40 text-sm tracking-wider mb-2'>
-            PRZYCHÓD CAŁKOWITY
-          </div>
-          <div className='text-3xl text-white font-light mb-1'>
-            {stats?.totalRevenue?.toLocaleString("pl-PL") || 0}{" "}
-            <span className='text-xl text-white/40'>PLN</span>
-          </div>
-          <div className='text-white/40 text-xs'>
-            Ze wszystkich biletów
-          </div>
         </div>
       </div>
 

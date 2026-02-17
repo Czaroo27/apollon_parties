@@ -84,7 +84,7 @@ export default function AdminStatsPage() {
       </div>
 
       {/* Main Stats */}
-      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8'>
+      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8'>
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-xs tracking-wider mb-2'>
             PRZYCHÓD CAŁKOWITY
@@ -97,13 +97,23 @@ export default function AdminStatsPage() {
 
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-xs tracking-wider mb-2'>
+            ZAROBEK Z BUTELEK
+          </div>
+          <div className='text-3xl text-white font-light mb-1'>
+            {stats?.bottleRevenue?.toLocaleString("pl-PL") || 0}
+          </div>
+          <div className='text-white/40 text-xs'>PLN</div>
+        </div>
+
+        <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
+          <div className='text-white/40 text-xs tracking-wider mb-2'>
             SPRZEDANE BILETY
           </div>
           <div className='text-3xl text-white font-light mb-1'>
             {stats?.totalTickets || 0}
           </div>
           <div className='text-white/40 text-xs'>
-            {stats?.usedTickets || 0} wykorzystanych
+            {stats?.usedTickets || 0} użytych
           </div>
         </div>
 
@@ -129,23 +139,6 @@ export default function AdminStatsPage() {
         </div>
       </div>
 
-      {/* Bottle Revenue Stat */}
-      <div className='mb-8'>
-        <div className='border border-amber-500/20 bg-amber-500/5 p-6 hover:border-amber-500/30 transition-all duration-300'>
-          <div className='flex items-center gap-3 mb-2'>
-            <svg className='w-5 h-5 text-amber-500' fill='currentColor' viewBox='0 0 20 20'>
-              <path d='M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z' />
-            </svg>
-            <div className='text-amber-500/70 text-xs tracking-wider'>
-              ZAROBEK Z BUTELEK (LOŻE VIP)
-            </div>
-          </div>
-          <div className='text-4xl text-amber-500 font-light mb-1'>
-            {stats?.bottleRevenue?.toLocaleString("pl-PL") || 0}
-          </div>
-          <div className='text-amber-500/60 text-xs'>PLN</div>
-        </div>
-      </div>
 
       {/* Sales Chart */}
       <div className='mb-8'>
