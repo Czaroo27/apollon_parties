@@ -41,6 +41,11 @@ const navItems = [
     href: "/admin/users",
   },
   {
+    id: "newsletter",
+    label: "NEWSLETTER",
+    href: "/admin/newsletter",
+  },
+  {
     id: "stats",
     label: "STATYSTYKI",
     href: "/admin/stats",

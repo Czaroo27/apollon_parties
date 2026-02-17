@@ -77,6 +77,7 @@ export async function POST(req: NextRequest) {
         // Rezerwacja loży VIP
         const attendees = JSON.parse(metadata.attendees);
         const qrCode = randomBytes(16).toString("hex");
+        const purchaseId = randomBytes(8).toString("hex");
 
         // Pobierz dane eventu i użytkownika
         const event = await prisma.event.findUnique({
@@ -111,6 +112,10 @@ export async function POST(req: NextRequest) {
             logeType: metadata.logeType as "GOLD" | "DIAMOND",
             alcoholType: metadata.alcoholType,
             alcoholPrice: Number(metadata.alcoholPrice),
+            bottleQuantity: Number(metadata.bottleQuantity || 1),
+            totalAlcoholPrice: Number(metadata.totalAlcoholPrice || metadata.alcoholPrice),
+            securityIncluded: metadata.securityIncluded === "true",
+            securityPrice: Number(metadata.securityPrice || 0),
             totalPrice: Number(metadata.totalPrice),
             qrCode: qrCode,
             attendees: JSON.stringify(attendees),
@@ -128,22 +133,26 @@ export async function POST(req: NextRequest) {
         });
         console.log("✅ Added 15 VIP points");
 
-        // Utwórz bilet VIP
-        console.log("🎫 Creating VIP ticket...");
-        const ticketQrCode = randomBytes(16).toString("hex");
-        const vipTicket = await prisma.ticket.create({
-          data: {
-            userId: metadata.userId,
-            eventId: metadata.eventId,
-            logeType: metadata.logeType as "GOLD" | "DIAMOND",
-            qrCode: ticketQrCode,
-            status: "ACTIVE",
-            attendeeFirstName: attendees[0].firstName,
-            attendeeLastName: attendees[0].lastName,
-          },
-        });
+        // Utwórz bilety VIP dla każdego uczestnika
+        console.log(`🎫 Creating ${attendees.length} VIP tickets...`);
+        for (const attendee of attendees) {
+          const ticketQrCode = randomBytes(16).toString("hex");
+          await prisma.ticket.create({
+            data: {
+              userId: metadata.userId,
+              eventId: metadata.eventId,
+              logeType: metadata.logeType as "GOLD" | "DIAMOND",
+              qrCode: ticketQrCode,
+              status: "ACTIVE",
+              attendeeFirstName: attendee.firstName,
+              attendeeLastName: attendee.lastName,
+              purchaseId: purchaseId,
+              stripeSessionId: session.id,
+            },
+          });
+        }
         
-        console.log("✅ VIP ticket created:", vipTicket.id);
+        console.log(`✅ Created ${attendees.length} VIP tickets grouped by purchaseId: ${purchaseId}`);
 
         // Zmniejsz dostępność lóż
         console.log("📉 Decreasing loge availability...");
@@ -171,7 +180,7 @@ export async function POST(req: NextRequest) {
           
           const emailHtml = getTicketPurchaseEmailTemplate({
             eventTitle: event.title,
-            ticketCount: 1,
+            ticketCount: attendees.length,
             totalPrice: metadata.totalPrice,
             eventDate: event.date,
             eventLocation: event.location,

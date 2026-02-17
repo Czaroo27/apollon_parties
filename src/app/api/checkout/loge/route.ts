@@ -25,11 +25,11 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { eventId, logeType, alcoholType, alcoholPrice, attendees, comment } =
+    const { eventId, logeType, alcoholType, alcoholPrice, bottleQuantity, securityIncluded, attendees, comment } =
       body;
 
     // Walidacja
-    if (!eventId || !logeType || !alcoholType || !alcoholPrice) {
+    if (!eventId || !logeType || !alcoholType || !alcoholPrice || !bottleQuantity) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 },
@@ -95,7 +95,9 @@ export async function POST(req: NextRequest) {
 
     // Oblicz całkowitą cenę
     const logePrice = logeType === "GOLD" ? 700 : 1400;
-    const totalPrice = logePrice + Number(alcoholPrice);
+    const totalAlcoholPrice = Number(alcoholPrice) * Number(bottleQuantity);
+    const securityPrice = securityIncluded ? 800 : 0;
+    const totalPrice = logePrice + totalAlcoholPrice + securityPrice;
 
     // Utwórz sesję płatności Stripe
     const checkoutSession = await stripe.checkout.sessions.create({
@@ -107,7 +109,7 @@ export async function POST(req: NextRequest) {
             currency: "pln",
             product_data: {
               name: `${event.title} - Loża VIP ${logeType}`,
-              description: `Loża ${logeType} + ${alcoholType} alkohol`,
+              description: `Loża ${logeType} + ${bottleQuantity}x ${alcoholType}${securityIncluded ? " + Ochrona VIP" : ""}`,
             },
             unit_amount: totalPrice * 100, // w groszach
           },
@@ -123,6 +125,10 @@ export async function POST(req: NextRequest) {
         logeType: logeType,
         alcoholType: alcoholType,
         alcoholPrice: alcoholPrice.toString(),
+        bottleQuantity: bottleQuantity.toString(),
+        totalAlcoholPrice: totalAlcoholPrice.toString(),
+        securityIncluded: securityIncluded ? "true" : "false",
+        securityPrice: securityPrice.toString(),
         totalPrice: totalPrice.toString(),
         attendees: JSON.stringify(attendees),
         comment: comment?.trim() || "",

@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import QRCode from "react-qr-code";
-import Logo from "@/components/ui/logo/Logo";
 import jsPDF from "jspdf";
 import { useToast } from "@/contexts/ToastContext";
 

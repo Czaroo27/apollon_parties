@@ -92,10 +92,41 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    const monthlySpending = monthlyTickets.reduce(
+    // Pobierz rezerwacje lóż z tego miesiąca
+    const monthlyLoges = await prisma.logeBooking.findMany({
+      where: {
+        userId,
+        createdAt: {
+          gte: firstDayOfMonth,
+        },
+        status: {
+          not: "CANCELLED",
+        },
+      },
+      select: {
+        logeType: true,
+        securityIncluded: true,
+        securityPrice: true,
+      },
+    });
+
+    // Oblicz wydatki - bilety + loże (bez alkoholu) + ochrona
+    const ticketsSpending = monthlyTickets.reduce(
       (sum, ticket) => sum + Number(ticket.event.price),
       0,
     );
+
+    // Cena loży + ochrona (bez alkoholu): GOLD = 700 PLN, DIAMOND = 1400 PLN
+    const logesSpending = monthlyLoges.reduce(
+      (sum, loge) => {
+        const logePrice = loge.logeType === "GOLD" ? 700 : 1400;
+        const securityPrice = loge.securityIncluded ? Number(loge.securityPrice || 800) : 0;
+        return sum + logePrice + securityPrice;
+      },
+      0,
+    );
+
+    const monthlySpending = ticketsSpending + logesSpending;
 
     return NextResponse.json({
       activeTickets,

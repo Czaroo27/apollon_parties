@@ -98,10 +98,22 @@ export default function AdminEventsPage() {
   const openEditForm = (event: Event) => {
     setEditingEvent(event);
     const imgUrl = event.image || "";
+    
+    // Format date bez konwersji timezone - użyj UTC methods aby zachować oryginalną datę
+    const formatDateForInput = (dateString: string) => {
+      const date = new Date(dateString);
+      const year = date.getUTCFullYear();
+      const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(date.getUTCDate()).padStart(2, '0');
+      const hours = String(date.getUTCHours()).padStart(2, '0');
+      const minutes = String(date.getUTCMinutes()).padStart(2, '0');
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    };
+    
     setFormData({
       title: event.title,
       description: event.description,
-      date: new Date(event.date).toISOString().slice(0, 16),
+      date: formatDateForInput(event.date),
       location: event.location,
       capacity: event.capacity.toString(),
       price: event.price.toString(),
@@ -109,7 +121,7 @@ export default function AdminEventsPage() {
       diamondLogesAvailable: event.diamondLogesAvailable.toString(),
       imageUrl: imgUrl,
       isSecret: !!event.isSecret,
-      revealAt: event.revealAt ? new Date(event.revealAt).toISOString().slice(0, 16) : "",
+      revealAt: event.revealAt ? formatDateForInput(event.revealAt) : "",
     });
     setImageFile(null);
     setImagePreview(imgUrl || null);
@@ -233,7 +245,7 @@ export default function AdminEventsPage() {
         body: JSON.stringify({
           title: formData.title,
           description: formData.description,
-          date: new Date(formData.date).toISOString(),
+          date: formData.date + ":00.000Z", // Dodaj sekundy i Z (UTC) do formatu datetime-local
           location: formData.location,
           capacity: parseInt(formData.capacity),
           price: parseFloat(formData.price),
@@ -241,7 +253,7 @@ export default function AdminEventsPage() {
           diamondLogesAvailable: parseInt(formData.diamondLogesAvailable) || 0,
           image: imageUrl || null,
           isSecret: formData.isSecret,
-          revealAt: formData.isSecret && formData.revealAt ? new Date(formData.revealAt).toISOString() : null,
+          revealAt: formData.isSecret && formData.revealAt ? formData.revealAt + ":00.000Z" : null,
         }),
       });
 

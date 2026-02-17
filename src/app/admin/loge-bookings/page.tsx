@@ -7,6 +7,10 @@ interface LogeBooking {
   logeType: string;
   alcoholType: string;
   alcoholPrice: number;
+  bottleQuantity?: number;
+  totalAlcoholPrice?: number;
+  securityIncluded?: boolean;
+  securityPrice?: number;
   totalPrice: number;
   status: string;
   qrCode: string;
@@ -308,29 +312,31 @@ export default function AdminLogeBookingsPage() {
                   <div>
                     <div className='text-white/40 mb-1'>Cena loży</div>
                     <div className='text-white/80'>
-                      {(
-                        Number(selectedBooking.totalPrice) -
-                        Number(selectedBooking.alcoholPrice)
-                      ).toFixed(0)}{" "}
-                      PLN
+                      {selectedBooking.logeType === "GOLD" ? "700" : "1400"} PLN
                     </div>
                   </div>
                   <div>
                     <div className='text-white/40 mb-1'>Alkohole</div>
                     <div className='text-white/80'>
-                      {Number(selectedBooking.alcoholPrice).toFixed(0)} PLN
+                      {selectedBooking.bottleQuantity || 1}x {selectedBooking.alcoholType} = {Number(selectedBooking.totalAlcoholPrice || selectedBooking.alcoholPrice).toFixed(0)} PLN
                     </div>
                   </div>
-                </div>
-              </div>
-
-              {/* Alcohol */}
-              <div className='space-y-3 pt-6 border-t border-white/10'>
-                <div className='text-xs text-white/40 tracking-wider'>
-                  WYBRANE ALKOHOLE
-                </div>
-                <div className='text-white/80'>
-                  {selectedBooking.alcoholType}
+                  {selectedBooking.securityIncluded && (
+                    <>
+                      <div>
+                        <div className='text-white/40 mb-1'>Ochrona VIP 24/7</div>
+                        <div className='text-amber-400 font-semibold'>
+                          ✓ TAK
+                        </div>
+                      </div>
+                      <div>
+                        <div className='text-white/40 mb-1'>Cena ochrony</div>
+                        <div className='text-white/80'>
+                          {Number(selectedBooking.securityPrice || 800).toFixed(0)} PLN
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 

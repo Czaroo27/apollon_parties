@@ -19,6 +19,7 @@ export async function GET() {
       tickets,
       totalUsers,
       users,
+      logeBookings,
     ] = await Promise.all([
       prisma.event.count(),
       prisma.event.count({ where: { status: "UPCOMING" } }),
@@ -40,6 +41,15 @@ export async function GET() {
           createdAt: true,
         },
       }),
+      prisma.logeBooking.findMany({
+        select: {
+          totalAlcoholPrice: true,
+          logeType: true,
+          securityIncluded: true,
+          securityPrice: true,
+          status: true,
+        },
+      }),
     ]);
 
     const activeTickets = tickets.filter((t) => t.status === "ACTIVE").length;
@@ -48,9 +58,27 @@ export async function GET() {
       (t) => t.status === "CANCELLED",
     ).length;
 
-    const totalRevenue = tickets
+    // Przychód z biletów
+    const ticketsRevenue = tickets
       .filter((t) => t.status !== "CANCELLED")
       .reduce((sum, ticket) => sum + Number(ticket.event.price), 0);
+
+    // Przychód z lóż (bez alkoholu, ale z ochroną)
+    const logesRevenue = logeBookings
+      .filter((b) => b.status !== "CANCELLED")
+      .reduce((sum, booking) => {
+        const logePrice = booking.logeType === "GOLD" ? 700 : 1400;
+        const securityPrice = booking.securityIncluded ? Number(booking.securityPrice || 800) : 0;
+        return sum + logePrice + securityPrice;
+      }, 0);
+
+    // Całkowity przychód (bilety + loże z ochroną, bez alkoholu)
+    const totalRevenue = ticketsRevenue + logesRevenue;
+
+    // Przychód z alkoholu z lóż VIP (osobno)
+    const bottleRevenue = logeBookings
+      .filter((b) => b.status !== "CANCELLED")
+      .reduce((sum, booking) => sum + Number(booking.totalAlcoholPrice), 0);
 
     // Sales over time (last 30 days)
     const thirtyDaysAgo = new Date();
@@ -119,6 +147,7 @@ export async function GET() {
       cancelledTickets,
       totalUsers,
       totalRevenue,
+      bottleRevenue,
       salesOverTime,
       topEvents,
     });

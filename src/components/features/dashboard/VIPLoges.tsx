@@ -57,7 +57,7 @@ const loges = [
       { label: "Pojemność", value: "14 osób" },
       { label: "Minimalna konsumpcja", value: "1 butelka" },
       { label: "Lokalizacja", value: "Strefa prywatna" },
-      { label: "Security", value: "Ochrona VIP 24/7" },
+      { label: "Obsługa", value: "Dedykowany personel" },
     ],
   },
 ];
@@ -70,6 +70,8 @@ export const VIPLoges = () => {
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedLoge, setSelectedLoge] = useState<LogeType | null>(null);
   const [selectedAlcohol, setSelectedAlcohol] = useState<string>("");
+  const [bottleQuantity, setBottleQuantity] = useState<number>(1);
+  const [securityIncluded, setSecurityIncluded] = useState<boolean>(false);
   const [showEventModal, setShowEventModal] = useState(false);
   const [booking, setBooking] = useState(false);
   const [attendees, setAttendees] = useState<
@@ -129,6 +131,8 @@ export const VIPLoges = () => {
   const handleBookLoge = (logeType: LogeType) => {
     setSelectedLoge(logeType);
     setSelectedAlcohol(alcoholOptions[0].name);
+    setBottleQuantity(1);
+    setSecurityIncluded(false);
     setShowEventModal(true);
   };
 
@@ -167,6 +171,8 @@ export const VIPLoges = () => {
           logeType: selectedLoge,
           alcoholType: selectedAlcohol,
           alcoholPrice: selectedAlcoholObj?.price || 0,
+          bottleQuantity: bottleQuantity,
+          securityIncluded: securityIncluded,
           attendees: attendees.slice(0, numberOfPeople),
         }),
       });
@@ -482,6 +488,36 @@ export const VIPLoges = () => {
                 </div>
               )}
 
+              {/* Bottle Quantity */}
+              {selectedEvent && selectedAlcohol && (
+                <div>
+                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
+                    Liczba butelek
+                  </label>
+                  <div className='flex items-center justify-center gap-6 p-6 border border-white/10'>
+                    <button
+                      onClick={() => setBottleQuantity(Math.max(1, bottleQuantity - 1))}
+                      disabled={bottleQuantity <= 1}
+                      className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-2xl font-light'
+                    >
+                      −
+                    </button>
+                    <div className='text-4xl font-light w-20 text-center'>
+                      {bottleQuantity}
+                    </div>
+                    <button
+                      onClick={() => setBottleQuantity(bottleQuantity + 1)}
+                      className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors text-2xl font-light'
+                    >
+                      +
+                    </button>
+                  </div>
+                  <p className='text-xs text-white/40 text-center mt-2'>
+                    Minimalna konsumpcja: 1 butelka
+                  </p>
+                </div>
+              )}
+
               {/* Number of People */}
               {selectedEvent && (
                 <div>
@@ -571,6 +607,43 @@ export const VIPLoges = () => {
                 </div>
               )}
 
+              {/* Security Option (tylko dla DIAMOND) */}
+              {selectedEvent && selectedLoge === "DIAMOND" && (
+                <div>
+                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
+                    Dodatkowe opcje
+                  </label>
+                  <button
+                    onClick={() => setSecurityIncluded(!securityIncluded)}
+                    className={`w-full p-4 border transition-all text-left ${
+                      securityIncluded
+                        ? "bg-white text-black border-white"
+                        : "bg-transparent text-white border-white/10 hover:border-white/30"
+                    }`}
+                  >
+                    <div className='flex items-center justify-between'>
+                      <div className='flex items-center gap-3'>
+                        <div className={`w-5 h-5 border-2 flex items-center justify-center ${
+                          securityIncluded ? "border-black bg-black" : "border-white/40"
+                        }`}>
+                          {securityIncluded && (
+                            <svg className='w-3 h-3 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={3} d='M5 13l4 4L19 7' />
+                            </svg>
+                          )}
+                        </div>
+                        <span className='font-light tracking-wide text-sm'>
+                          Ochrona VIP 24/7
+                        </span>
+                      </div>
+                      <span className='text-lg font-light'>
+                        800 PLN
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              )}
+
               {/* Price Summary */}
               {selectedEvent && selectedAlcohol && numberOfPeople > 0 && (
                 <div className='pt-6 border-t border-white/10 space-y-4'>
@@ -579,14 +652,21 @@ export const VIPLoges = () => {
                     <span>{selectedLogeData.price} PLN</span>
                   </div>
                   <div className='flex justify-between text-white/50'>
-                    <span>Alkohol ({selectedAlcohol})</span>
-                    <span>{selectedAlcoholData?.price} PLN</span>
+                    <span>Alkohol ({selectedAlcohol} x{bottleQuantity})</span>
+                    <span>{(selectedAlcoholData?.price || 0) * bottleQuantity} PLN</span>
                   </div>
+                  {securityIncluded && (
+                    <div className='flex justify-between text-white/50'>
+                      <span>Ochrona VIP 24/7</span>
+                      <span>800 PLN</span>
+                    </div>
+                  )}
                   <div className='flex justify-between text-2xl font-light pt-4 border-t border-white/10'>
                     <span>Razem</span>
                     <span>
                       {selectedLogeData.price +
-                        (selectedAlcoholData?.price || 0)}{" "}
+                        (selectedAlcoholData?.price || 0) * bottleQuantity +
+                        (securityIncluded ? 800 : 0)}{" "}
                       PLN
                     </span>
                   </div>
