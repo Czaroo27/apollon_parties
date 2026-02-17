@@ -120,9 +120,10 @@ model LogeBooking {
   userId            String
   eventId           String
   logeType          LogeType
-  alcoholType       String
-  alcoholPrice      Decimal      @db.Decimal(10, 2)
-  bottleQuantity    Int          @default(1)
+  alcoholType       String       @default("") // Legacy field, kept for old records
+  alcoholPrice      Decimal      @default(0) @db.Decimal(10, 2) // Legacy field
+  bottleQuantity    Int          @default(1) // Legacy field
+  alcoholList       String       @default("[]") @db.Text // JSON array of {name, price, quantity}
   totalAlcoholPrice Decimal      @default(0) @db.Decimal(10, 2)
   securityIncluded  Boolean      @default(false)
   securityPrice     Decimal      @default(0) @db.Decimal(10, 2)

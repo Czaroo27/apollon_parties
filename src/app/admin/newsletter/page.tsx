@@ -10,19 +10,28 @@ interface User {
   role: string;
 }
 
+interface Event {
+  id: string;
+  title: string;
+  date: string;
+}
+
 export default function AdminNewsletterPage() {
   const { showToast } = useToast();
   const [users, setUsers] = useState<User[]>([]);
+  const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   
-  const [recipientType, setRecipientType] = useState<"ALL" | "SPECIFIC" | "VIP" | "ADMIN">("ALL");
+  const [recipientType, setRecipientType] = useState<"ALL" | "SPECIFIC" | "VIP" | "ADMIN" | "EXCLUDE_EVENT">("ALL");
   const [selectedUserId, setSelectedUserId] = useState<string>("");
+  const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     fetchUsers();
+    fetchEvents();
   }, []);
 
   const fetchUsers = async () => {
@@ -39,6 +48,18 @@ export default function AdminNewsletterPage() {
     }
   };
 
+  const fetchEvents = async () => {
+    try {
+      const res = await fetch("/api/events");
+      if (res.ok) {
+        const data = await res.json();
+        setEvents(data);
+      }
+    } catch (error) {
+      console.error("Error fetching events:", error);
+    }
+  };
+
   const handleSend = async () => {
     if (!subject.trim() || !message.trim()) {
       showToast("Wypełnij tytuł i treść wiadomości", "error");
@@ -50,16 +71,25 @@ export default function AdminNewsletterPage() {
       return;
     }
 
-    const recipientCount = 
-      recipientType === "ALL" 
-        ? users.length
-        : recipientType === "SPECIFIC"
-          ? 1
-          : recipientType === "VIP"
-            ? users.filter(u => u.role === "VIP").length
-            : users.filter(u => u.role === "ADMIN").length;
+    if (recipientType === "EXCLUDE_EVENT" && !selectedEventId) {
+      showToast("Wybierz wydarzenie", "error");
+      return;
+    }
 
-    if (!confirm(`Czy na pewno wysłać wiadomość do ${recipientCount} osób?`)) {
+    let recipientCount = 0;
+    if (recipientType === "ALL") {
+      recipientCount = users.length;
+    } else if (recipientType === "SPECIFIC") {
+      recipientCount = 1;
+    } else if (recipientType === "VIP") {
+      recipientCount = users.filter(u => u.role === "VIP").length;
+    } else if (recipientType === "ADMIN") {
+      recipientCount = users.filter(u => u.role === "ADMIN").length;
+    } else if (recipientType === "EXCLUDE_EVENT") {
+      recipientCount = users.length; // Przybliżona wartość, dokładna policzona na backendzie
+    }
+
+    if (!confirm(`Czy na pewno wysłać wiadomość do ~${recipientCount} osób?`)) {
       return;
     }
 
@@ -71,6 +101,7 @@ export default function AdminNewsletterPage() {
         body: JSON.stringify({
           recipientType,
           userId: selectedUserId || undefined,
+          eventId: selectedEventId || undefined,
           subject,
           message,
         }),
@@ -123,11 +154,12 @@ export default function AdminNewsletterPage() {
           <label className='block text-white/80 mb-3 text-sm tracking-wider'>
             ODBIORCY
           </label>
-          <div className='grid grid-cols-2 md:grid-cols-4 gap-3'>
+          <div className='grid grid-cols-2 md:grid-cols-3 gap-3'>
             {[
               { value: "ALL", label: "Wszyscy", count: users.length },
               { value: "VIP", label: "Tylko VIP", count: users.filter(u => u.role === "VIP").length },
               { value: "ADMIN", label: "Tylko Admini", count: users.filter(u => u.role === "ADMIN").length },
+              { value: "EXCLUDE_EVENT", label: "Wszyscy oprócz wydarzenia", count: null },
               { value: "SPECIFIC", label: "Konkretny użytkownik", count: 1 },
             ].map((option) => (
               <button
@@ -142,7 +174,7 @@ export default function AdminNewsletterPage() {
                 <div className='font-light tracking-wide text-sm mb-1'>
                   {option.label}
                 </div>
-                {option.value !== "SPECIFIC" && (
+                {option.count !== null && option.value !== "SPECIFIC" && (
                   <div className='text-xs opacity-60'>
                     {option.count} osób
                   </div>
@@ -170,6 +202,30 @@ export default function AdminNewsletterPage() {
                 </option>
               ))}
             </select>
+          </div>
+        )}
+
+        {/* Event Exclusion Selector */}
+        {recipientType === "EXCLUDE_EVENT" && (
+          <div>
+            <label className='block text-white/80 mb-3 text-sm tracking-wider'>
+              WYBIERZ WYDARZENIE (DO WYKLUCZENIA)
+            </label>
+            <select
+              value={selectedEventId}
+              onChange={(e) => setSelectedEventId(e.target.value)}
+              className='w-full bg-black border border-white/20 px-4 py-3 text-white focus:outline-none focus:border-white/40'
+            >
+              <option value=''>-- Wybierz wydarzenie --</option>
+              {events.map((event) => (
+                <option key={event.id} value={event.id}>
+                  {event.title} - {new Date(event.date).toLocaleDateString("pl-PL")}
+                </option>
+              ))}
+            </select>
+            <p className='text-xs text-white/40 mt-2'>
+              Newsletter zostanie wysłany do wszystkich, którzy NIE kupili biletu na to wydarzenie
+            </p>
           </div>
         )}
 

@@ -69,8 +69,7 @@ export const VIPLoges = () => {
   const [loading, setLoading] = useState(true);
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedLoge, setSelectedLoge] = useState<LogeType | null>(null);
-  const [selectedAlcohol, setSelectedAlcohol] = useState<string>("");
-  const [bottleQuantity, setBottleQuantity] = useState<number>(1);
+  const [alcoholList, setAlcoholList] = useState<Array<{ name: string; price: number; quantity: number }>>([]);
   const [securityIncluded, setSecurityIncluded] = useState<boolean>(false);
   const [showEventModal, setShowEventModal] = useState(false);
   const [booking, setBooking] = useState(false);
@@ -130,19 +129,39 @@ export const VIPLoges = () => {
 
   const handleBookLoge = (logeType: LogeType) => {
     setSelectedLoge(logeType);
-    setSelectedAlcohol(alcoholOptions[0].name);
-    setBottleQuantity(1);
+    setAlcoholList([{ name: alcoholOptions[0].name, price: alcoholOptions[0].price, quantity: 1 }]);
     setSecurityIncluded(false);
     setShowEventModal(true);
   };
 
-  const selectedAlcoholData = alcoholOptions.find(
-    (a) => a.name === selectedAlcohol,
-  );
   const selectedLogeData = loges.find((l) => l.id === selectedLoge);
+  
+  const addAlcohol = () => {
+    setAlcoholList([...alcoholList, { name: alcoholOptions[0].name, price: alcoholOptions[0].price, quantity: 1 }]);
+  };
+  
+  const removeAlcohol = (index: number) => {
+    setAlcoholList(alcoholList.filter((_, i) => i !== index));
+  };
+  
+  const updateAlcohol = (index: number, field: 'name' | 'quantity', value: string | number) => {
+    const newList = [...alcoholList];
+    if (field === 'name') {
+      const selectedOption = alcoholOptions.find(opt => opt.name === value);
+      if (selectedOption) {
+        newList[index].name = selectedOption.name;
+        newList[index].price = selectedOption.price;
+      }
+    } else {
+      newList[index].quantity = Number(value);
+    }
+    setAlcoholList(newList);
+  };
+  
+  const totalAlcoholPrice = alcoholList.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
   const handleBooking = async () => {
-    if (!selectedEvent || !selectedLoge || !selectedAlcohol) return;
+    if (!selectedEvent || !selectedLoge || alcoholList.length === 0) return;
 
     // Walidacja - sprawdź czy wszystkie pola są wypełnione
     if (numberOfPeople === 0) {
@@ -160,18 +179,14 @@ export const VIPLoges = () => {
 
     setBooking(true);
     try {
-      const selectedAlcoholObj = alcoholOptions.find(
-        (a) => a.name === selectedAlcohol,
-      );
       const res = await fetch("/api/checkout/loge", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventId: selectedEvent.id,
           logeType: selectedLoge,
-          alcoholType: selectedAlcohol,
-          alcoholPrice: selectedAlcoholObj?.price || 0,
-          bottleQuantity: bottleQuantity,
+          alcoholList: alcoholList,
+          totalAlcoholPrice: totalAlcoholPrice,
           securityIncluded: securityIncluded,
           attendees: attendees.slice(0, numberOfPeople),
         }),
@@ -457,64 +472,69 @@ export const VIPLoges = () => {
                 )}
               </div>
 
-              {/* Alcohol Selector */}
+              {/* Alcohol List */}
               {selectedEvent && (
                 <div>
-                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
-                    Wybierz alkohol (obowiązkowy)
-                  </label>
-                  <div className='grid md:grid-cols-2 gap-3'>
-                    {alcoholOptions.map((alcohol) => (
-                      <button
-                        key={alcohol.name}
-                        onClick={() => setSelectedAlcohol(alcohol.name)}
-                        className={`p-4 border transition-all text-left ${
-                          selectedAlcohol === alcohol.name
-                            ? "bg-white text-black border-white"
-                            : "bg-transparent text-white border-white/10 hover:border-white/30"
-                        }`}
-                      >
-                        <div className='flex items-center justify-between'>
-                          <span className='font-light tracking-wide text-sm'>
-                            {alcohol.name}
-                          </span>
-                          <span className='text-lg font-light'>
-                            {alcohol.price} PLN
-                          </span>
+                  <div className='flex items-center justify-between mb-4'>
+                    <label className='block text-sm tracking-wider text-white/50 uppercase'>
+                      Wybierz alkohole (min. 1)
+                    </label>
+                    <button
+                      onClick={addAlcohol}
+                      className='px-4 py-2 bg-white text-black text-xs tracking-wider hover:bg-white/90 transition-colors'
+                    >
+                      + DODAJ ALKOHOL
+                    </button>
+                  </div>
+                  <div className='space-y-3'>
+                    {alcoholList.map((item, index) => (
+                      <div key={index} className='border border-white/10 p-4'>
+                        <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
+                          <select
+                            value={item.name}
+                            onChange={(e) => updateAlcohol(index, 'name', e.target.value)}
+                            className='bg-black border border-white/20 px-3 py-2 text-white text-sm focus:outline-none focus:border-white/40'
+                          >
+                            {alcoholOptions.map((opt) => (
+                              <option key={opt.name} value={opt.name}>
+                                {opt.name} - {opt.price} PLN
+                              </option>
+                            ))}
+                          </select>
+                          <div className='flex items-center gap-2'>
+                            <button
+                              onClick={() => updateAlcohol(index, 'quantity', Math.max(1, item.quantity - 1))}
+                              className='w-10 h-10 border border-white/20 hover:border-white/40 transition-colors text-lg'
+                            >
+                              −
+                            </button>
+                            <div className='flex-1 text-center text-2xl font-light'>
+                              {item.quantity}
+                            </div>
+                            <button
+                              onClick={() => updateAlcohol(index, 'quantity', item.quantity + 1)}
+                              className='w-10 h-10 border border-white/20 hover:border-white/40 transition-colors text-lg'
+                            >
+                              +
+                            </button>
+                          </div>
+                          <div className='flex items-center justify-between'>
+                            <span className='text-white/60 text-sm'>
+                              = {(item.price * item.quantity).toFixed(0)} PLN
+                            </span>
+                            {alcoholList.length > 1 && (
+                              <button
+                                onClick={() => removeAlcohol(index)}
+                                className='px-3 py-2 text-red-400 hover:text-red-300 text-xs transition-colors'
+                              >
+                                USUŃ
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </button>
+                      </div>
                     ))}
                   </div>
-                </div>
-              )}
-
-              {/* Bottle Quantity */}
-              {selectedEvent && selectedAlcohol && (
-                <div>
-                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
-                    Liczba butelek
-                  </label>
-                  <div className='flex items-center justify-center gap-6 p-6 border border-white/10'>
-                    <button
-                      onClick={() => setBottleQuantity(Math.max(1, bottleQuantity - 1))}
-                      disabled={bottleQuantity <= 1}
-                      className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-2xl font-light'
-                    >
-                      −
-                    </button>
-                    <div className='text-4xl font-light w-20 text-center'>
-                      {bottleQuantity}
-                    </div>
-                    <button
-                      onClick={() => setBottleQuantity(bottleQuantity + 1)}
-                      className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors text-2xl font-light'
-                    >
-                      +
-                    </button>
-                  </div>
-                  <p className='text-xs text-white/40 text-center mt-2'>
-                    Minimalna konsumpcja: 1 butelka
-                  </p>
                 </div>
               )}
 
@@ -645,15 +665,19 @@ export const VIPLoges = () => {
               )}
 
               {/* Price Summary */}
-              {selectedEvent && selectedAlcohol && numberOfPeople > 0 && (
+              {selectedEvent && alcoholList.length > 0 && numberOfPeople > 0 && (
                 <div className='pt-6 border-t border-white/10 space-y-4'>
                   <div className='flex justify-between text-white/50'>
                     <span>Cena loży</span>
                     <span>{selectedLogeData.price} PLN</span>
                   </div>
-                  <div className='flex justify-between text-white/50'>
-                    <span>Alkohol ({selectedAlcohol} x{bottleQuantity})</span>
-                    <span>{(selectedAlcoholData?.price || 0) * bottleQuantity} PLN</span>
+                  <div className='space-y-2'>
+                    {alcoholList.map((item, index) => (
+                      <div key={index} className='flex justify-between text-white/50 text-sm'>
+                        <span>{item.quantity}x {item.name}</span>
+                        <span>{(item.price * item.quantity).toFixed(0)} PLN</span>
+                      </div>
+                    ))}
                   </div>
                   {securityIncluded && (
                     <div className='flex justify-between text-white/50'>
@@ -665,7 +689,7 @@ export const VIPLoges = () => {
                     <span>Razem</span>
                     <span>
                       {selectedLogeData.price +
-                        (selectedAlcoholData?.price || 0) * bottleQuantity +
+                        totalAlcoholPrice +
                         (securityIncluded ? 800 : 0)}{" "}
                       PLN
                     </span>

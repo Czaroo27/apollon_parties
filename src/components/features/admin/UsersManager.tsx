@@ -171,6 +171,7 @@ export const UsersManager = () => {
             <option value='USER'>USER</option>
             <option value='VIP'>VIP</option>
             <option value='ADMIN'>ADMIN</option>
+            <option value='BOUNCER'>BOUNCER (Bramkarz)</option>
           </select>
 
           {/* Status Filter */}

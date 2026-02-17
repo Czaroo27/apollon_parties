@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 interface LogeBooking {
   id: string;
   logeType: string;
-  alcoholType: string;
-  alcoholPrice: number;
+  alcoholType?: string;
+  alcoholPrice?: number;
   bottleQuantity?: number;
+  alcoholList?: string;
   totalAlcoholPrice?: number;
   securityIncluded?: boolean;
   securityPrice?: number;
@@ -62,6 +63,15 @@ export default function AdminLogeBookingsPage() {
   const parseAttendees = (attendeesJson: string) => {
     try {
       return JSON.parse(attendeesJson);
+    } catch {
+      return [];
+    }
+  };
+
+  const parseAlcoholList = (alcoholListJson?: string) => {
+    if (!alcoholListJson) return [];
+    try {
+      return JSON.parse(alcoholListJson);
     } catch {
       return [];
     }
@@ -308,7 +318,7 @@ export default function AdminLogeBookingsPage() {
                 <div className='text-2xl font-light'>
                   {selectedBooking.logeType} LOGE
                 </div>
-                <div className='grid grid-cols-2 gap-4 text-sm'>
+                <div className='space-y-4 text-sm'>
                   <div>
                     <div className='text-white/40 mb-1'>Cena loży</div>
                     <div className='text-white/80'>
@@ -316,23 +326,30 @@ export default function AdminLogeBookingsPage() {
                     </div>
                   </div>
                   <div>
-                    <div className='text-white/40 mb-1'>Alkohole</div>
-                    <div className='text-white/80'>
-                      {selectedBooking.bottleQuantity || 1}x {selectedBooking.alcoholType} = {Number(selectedBooking.totalAlcoholPrice || selectedBooking.alcoholPrice).toFixed(0)} PLN
-                    </div>
+                    <div className='text-white/40 mb-2'>Alkohole</div>
+                    {parseAlcoholList(selectedBooking.alcoholList).length > 0 ? (
+                      <div className='space-y-1'>
+                        {parseAlcoholList(selectedBooking.alcoholList).map((item: any, idx: number) => (
+                          <div key={idx} className='text-white/80'>
+                            {item.quantity}x {item.name} = {(item.price * item.quantity).toFixed(0)} PLN
+                          </div>
+                        ))}
+                        <div className='text-white font-semibold mt-2 pt-2 border-t border-white/10'>
+                          Razem: {Number(selectedBooking.totalAlcoholPrice || 0).toFixed(0)} PLN
+                        </div>
+                      </div>
+                    ) : (
+                      <div className='text-white/80'>
+                        {selectedBooking.bottleQuantity || 1}x {selectedBooking.alcoholType} = {Number(selectedBooking.totalAlcoholPrice || selectedBooking.alcoholPrice || 0).toFixed(0)} PLN
+                      </div>
+                    )}
                   </div>
                   {selectedBooking.securityIncluded && (
                     <>
                       <div>
                         <div className='text-white/40 mb-1'>Ochrona VIP 24/7</div>
                         <div className='text-amber-400 font-semibold'>
-                          ✓ TAK
-                        </div>
-                      </div>
-                      <div>
-                        <div className='text-white/40 mb-1'>Cena ochrony</div>
-                        <div className='text-white/80'>
-                          {Number(selectedBooking.securityPrice || 800).toFixed(0)} PLN
+                          ✓ TAK ({Number(selectedBooking.securityPrice || 800).toFixed(0)} PLN)
                         </div>
                       </div>
                     </>

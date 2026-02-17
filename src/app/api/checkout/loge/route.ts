@@ -25,11 +25,11 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { eventId, logeType, alcoholType, alcoholPrice, bottleQuantity, securityIncluded, attendees, comment } =
+    const { eventId, logeType, alcoholList, totalAlcoholPrice, securityIncluded, attendees, comment } =
       body;
 
     // Walidacja
-    if (!eventId || !logeType || !alcoholType || !alcoholPrice || !bottleQuantity) {
+    if (!eventId || !logeType || !alcoholList || !Array.isArray(alcoholList) || alcoholList.length === 0) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 },
@@ -95,9 +95,9 @@ export async function POST(req: NextRequest) {
 
     // Oblicz całkowitą cenę
     const logePrice = logeType === "GOLD" ? 700 : 1400;
-    const totalAlcoholPrice = Number(alcoholPrice) * Number(bottleQuantity);
+    const alcoholPrice = Number(totalAlcoholPrice || 0);
     const securityPrice = securityIncluded ? 800 : 0;
-    const totalPrice = logePrice + totalAlcoholPrice + securityPrice;
+    const totalPrice = logePrice + alcoholPrice + securityPrice;
 
     // Utwórz sesję płatności Stripe
     const checkoutSession = await stripe.checkout.sessions.create({
@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
             currency: "pln",
             product_data: {
               name: `${event.title} - Loża VIP ${logeType}`,
-              description: `Loża ${logeType} + ${bottleQuantity}x ${alcoholType}${securityIncluded ? " + Ochrona VIP" : ""}`,
+              description: `Loża ${logeType} + alkohole${securityIncluded ? " + Ochrona VIP" : ""}`,
             },
             unit_amount: totalPrice * 100, // w groszach
           },
@@ -123,10 +123,8 @@ export async function POST(req: NextRequest) {
         userId: user.id,
         eventId: eventId,
         logeType: logeType,
-        alcoholType: alcoholType,
-        alcoholPrice: alcoholPrice.toString(),
-        bottleQuantity: bottleQuantity.toString(),
-        totalAlcoholPrice: totalAlcoholPrice.toString(),
+        alcoholList: JSON.stringify(alcoholList),
+        totalAlcoholPrice: alcoholPrice.toString(),
         securityIncluded: securityIncluded ? "true" : "false",
         securityPrice: securityPrice.toString(),
         totalPrice: totalPrice.toString(),

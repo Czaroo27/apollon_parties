@@ -6,8 +6,9 @@ import { sendEmail } from "@/lib/email";
 import { z } from "zod";
 
 const newsletterSchema = z.object({
-  recipientType: z.enum(["ALL", "SPECIFIC", "VIP", "ADMIN"]),
+  recipientType: z.enum(["ALL", "SPECIFIC", "VIP", "ADMIN", "EXCLUDE_EVENT"]),
   userId: z.string().optional(),
+  eventId: z.string().optional(),
   subject: z.string().min(1),
   message: z.string().min(1),
 });
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { recipientType, userId, subject, message } = newsletterSchema.parse(body);
+    const { recipientType, userId, eventId, subject, message } = newsletterSchema.parse(body);
 
     // Pobierz listę odbiorców
     let recipients: { email: string; name: string | null }[] = [];
@@ -59,6 +60,31 @@ export async function POST(req: NextRequest) {
     } else if (recipientType === "ADMIN") {
       recipients = await prisma.user.findMany({
         where: { role: "ADMIN" },
+        select: { email: true, name: true },
+      });
+    } else if (recipientType === "EXCLUDE_EVENT") {
+      if (!eventId) {
+        return NextResponse.json(
+          { error: "Event ID required for event exclusion" },
+          { status: 400 }
+        );
+      }
+
+      // Znajdź użytkowników, którzy NIE mają biletu na to wydarzenie
+      const usersWithTickets = await prisma.ticket.findMany({
+        where: { eventId: eventId },
+        select: { userId: true },
+        distinct: ['userId'],
+      });
+
+      const excludedUserIds = usersWithTickets.map(t => t.userId);
+
+      recipients = await prisma.user.findMany({
+        where: {
+          id: {
+            notIn: excludedUserIds,
+          },
+        },
         select: { email: true, name: true },
       });
     }

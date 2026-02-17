@@ -105,15 +105,15 @@ export async function POST(req: NextRequest) {
 
         // Utwórz rezerwację loży
         console.log("🏆 Creating loge booking in database...");
+        const alcoholListData = metadata.alcoholList ? JSON.parse(metadata.alcoholList) : [];
+        
         await prisma.logeBooking.create({
           data: {
             userId: metadata.userId,
             eventId: metadata.eventId,
             logeType: metadata.logeType as "GOLD" | "DIAMOND",
-            alcoholType: metadata.alcoholType,
-            alcoholPrice: Number(metadata.alcoholPrice),
-            bottleQuantity: Number(metadata.bottleQuantity || 1),
-            totalAlcoholPrice: Number(metadata.totalAlcoholPrice || metadata.alcoholPrice),
+            alcoholList: metadata.alcoholList || "[]",
+            totalAlcoholPrice: Number(metadata.totalAlcoholPrice || 0),
             securityIncluded: metadata.securityIncluded === "true",
             securityPrice: Number(metadata.securityPrice || 0),
             totalPrice: Number(metadata.totalPrice),
