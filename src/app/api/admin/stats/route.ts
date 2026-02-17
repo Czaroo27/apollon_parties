@@ -75,10 +75,25 @@ export async function GET() {
     // Całkowity przychód (bilety + loże z ochroną, bez alkoholu)
     const totalRevenue = ticketsRevenue + logesRevenue;
 
-    // Przychód z alkoholu z lóż VIP (osobno)
-    const bottleRevenue = logeBookings
+    // Przychód z alkoholu z lóż VIP
+    const logeBottleRevenue = logeBookings
       .filter((b) => b.status !== "CANCELLED")
       .reduce((sum, booking) => sum + Number(booking.totalAlcoholPrice), 0);
+
+    // Przychód z osobnej sprzedaży alkoholu (dodane ręcznie przez admina)
+    const manualAlcoholSales = await prisma.alcoholSale.findMany({
+      select: {
+        totalValue: true,
+      },
+    });
+
+    const manualAlcoholRevenue = manualAlcoholSales.reduce(
+      (sum, sale) => sum + Number(sale.totalValue),
+      0
+    );
+
+    // Całkowity przychód z alkoholu
+    const bottleRevenue = logeBottleRevenue + manualAlcoholRevenue;
 
     // Sales over time (last 30 days)
     const thirtyDaysAgo = new Date();

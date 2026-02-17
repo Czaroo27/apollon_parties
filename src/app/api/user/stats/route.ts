@@ -109,6 +109,19 @@ export async function GET(req: NextRequest) {
       },
     });
 
+    // Pobierz też sprzedaż alkoholu z tego miesiąca
+    const monthlyAlcoholSales = await prisma.alcoholSale.findMany({
+      where: {
+        userId,
+        createdAt: {
+          gte: firstDayOfMonth,
+        },
+      },
+      select: {
+        totalValue: true,
+      },
+    });
+
     // Pobierz rezerwacje lóż z tego miesiąca
     const monthlyLoges = await prisma.logeBooking.findMany({
       where: {
@@ -141,13 +154,19 @@ export async function GET(req: NextRequest) {
       0,
     );
 
+    // Oblicz wydatki ze sprzedaży alkoholu (osobne wpisy admina)
+    const alcoholSalesSpending = monthlyAlcoholSales.reduce(
+      (sum, sale) => sum + Number(sale.totalValue || 0),
+      0,
+    );
+
     // Oblicz wydatki z lóż - używamy totalPrice z bazy (to jest pełna cena: loża + alkohol + ochrona)
     const logesSpending = monthlyLoges.reduce(
       (sum, loge) => sum + Number(loge.totalPrice || 0),
       0,
     );
 
-    const monthlySpending = ticketsSpending + freeTicketsAlcoholSpending + logesSpending;
+    const monthlySpending = ticketsSpending + freeTicketsAlcoholSpending + alcoholSalesSpending + logesSpending;
 
     return NextResponse.json({
       activeTickets,
