@@ -107,22 +107,20 @@ export async function GET(req: NextRequest) {
         logeType: true,
         securityIncluded: true,
         securityPrice: true,
+        totalAlcoholPrice: true,
+        totalPrice: true,
       },
     });
 
-    // Oblicz wydatki - bilety + loże (bez alkoholu) + ochrona
+    // Oblicz wydatki z biletów (bez darmowych)
     const ticketsSpending = monthlyTickets.reduce(
       (sum, ticket) => sum + Number(ticket.event.price),
       0,
     );
 
-    // Cena loży + ochrona (bez alkoholu): GOLD = 700 PLN, DIAMOND = 1400 PLN
+    // Oblicz wydatki z lóż - używamy totalPrice z bazy (to jest pełna cena: loża + alkohol + ochrona)
     const logesSpending = monthlyLoges.reduce(
-      (sum, loge) => {
-        const logePrice = loge.logeType === "GOLD" ? 700 : 1400;
-        const securityPrice = loge.securityIncluded ? Number(loge.securityPrice || 800) : 0;
-        return sum + logePrice + securityPrice;
-      },
+      (sum, loge) => sum + Number(loge.totalPrice || 0),
       0,
     );
 

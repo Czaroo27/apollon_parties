@@ -167,6 +167,90 @@ export async function POST(request: Request) {
           message: `Przyznano ${validatedTicket.quantity} darmowych biletów`,
         });
 
+      case "giveFreeLoge":
+        const logeSchema = z.object({
+          eventId: z.string(),
+          logeType: z.enum(["GOLD", "DIAMOND"]),
+          attendees: z.array(z.object({
+            firstName: z.string().min(1),
+            lastName: z.string().min(1),
+          })).min(1),
+        });
+        const validatedLoge = logeSchema.parse(data);
+
+        // Sprawdź czy event istnieje
+        const logeEvent = await prisma.event.findUnique({
+          where: { id: validatedLoge.eventId },
+        });
+
+        if (!logeEvent) {
+          return NextResponse.json(
+            { error: "Wydarzenie nie istnieje" },
+            { status: 404 },
+          );
+        }
+
+        const { randomBytes: logeRandomBytes } = await import("crypto");
+        const logePurchaseId = logeRandomBytes(8).toString("hex");
+        const logeQrCode = logeRandomBytes(16).toString("hex");
+
+        // Utwórz rezerwację loży (darmową)
+        await prisma.logeBooking.create({
+          data: {
+            userId,
+            eventId: validatedLoge.eventId,
+            logeType: validatedLoge.logeType,
+            alcoholList: "[]",
+            totalAlcoholPrice: 0,
+            securityIncluded: false,
+            securityPrice: 0,
+            totalPrice: 0, // Darmowa loża
+            qrCode: logeQrCode,
+            attendees: JSON.stringify(validatedLoge.attendees),
+            status: "ACTIVE",
+          },
+        });
+
+        // Utwórz bilety VIP dla każdego uczestnika
+        for (const attendee of validatedLoge.attendees) {
+          await prisma.ticket.create({
+            data: {
+              userId,
+              eventId: validatedLoge.eventId,
+              logeType: validatedLoge.logeType,
+              status: "ACTIVE",
+              qrCode: logeRandomBytes(16).toString("hex"),
+              purchaseId: logePurchaseId,
+              attendeeFirstName: attendee.firstName,
+              attendeeLastName: attendee.lastName,
+              isFree: true,
+            },
+          });
+        }
+
+        // Dodaj punkty VIP
+        await prisma.user.update({
+          where: { id: userId },
+          data: { vipPoints: { increment: 15 } },
+        });
+
+        // Zmniejsz dostępność lóż
+        if (validatedLoge.logeType === "GOLD") {
+          await prisma.event.update({
+            where: { id: validatedLoge.eventId },
+            data: { goldLogesAvailable: { decrement: 1 } },
+          });
+        } else {
+          await prisma.event.update({
+            where: { id: validatedLoge.eventId },
+            data: { diamondLogesAvailable: { decrement: 1 } },
+          });
+        }
+
+        return NextResponse.json({
+          message: `Przyznano darmową lożę ${validatedLoge.logeType} z ${validatedLoge.attendees.length} biletami`,
+        });
+
       case "edit":
         const editSchema = z.object({
           name: z.string().min(1).max(100).optional(),

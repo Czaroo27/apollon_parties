@@ -42,6 +42,11 @@ export const UsersManager = () => {
     attendeeLastName: "",
     isFree: true
   });
+  const [logeData, setLogeData] = useState({
+    eventId: "",
+    logeType: "GOLD" as "GOLD" | "DIAMOND",
+    attendees: [] as Array<{ firstName: string; lastName: string }>,
+  });
   const [editData, setEditData] = useState({
     name: "",
     email: "",
@@ -124,6 +129,15 @@ export const UsersManager = () => {
         attendeeFirstName: nameParts[0] || "",
         attendeeLastName: nameParts.slice(1).join(" ") || "",
         isFree: true
+      });
+    }
+    
+    if (action === "giveFreeLoge") {
+      const nameParts = (user.name || "").split(" ");
+      setLogeData({
+        eventId: "",
+        logeType: "GOLD",
+        attendees: [{ firstName: nameParts[0] || "", lastName: nameParts.slice(1).join(" ") || "" }],
       });
     }
   };
@@ -327,6 +341,27 @@ export const UsersManager = () => {
                       </svg>
                     </button>
 
+                    {/* Give Free Loge */}
+                    <button
+                      onClick={() => openModal(user, "giveFreeLoge")}
+                      className='p-2 hover:bg-yellow-500/20 text-yellow-400 rounded transition-colors'
+                      title='Daj lożę VIP'
+                    >
+                      <svg
+                        className='w-5 h-5'
+                        fill='none'
+                        viewBox='0 0 24 24'
+                        stroke='currentColor'
+                      >
+                        <path
+                          strokeLinecap='round'
+                          strokeLinejoin='round'
+                          strokeWidth={2}
+                          d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'
+                        />
+                      </svg>
+                    </button>
+
                     {/* Login As User */}
                     <button
                       onClick={async () => {
@@ -469,6 +504,7 @@ export const UsersManager = () => {
           <div className='bg-black border border-white/20 rounded-lg max-w-md w-full p-6 space-y-4'>
             <h3 className='text-xl font-bold text-white'>
               {modalAction === "giveFreeTicket" && "Przyznaj darmowy bilet"}
+              {modalAction === "giveFreeLoge" && "Przyznaj darmową lożę VIP"}
               {modalAction === "changeRole" && "Zmień rolę użytkownika"}
               {modalAction === "edit" && "Edytuj dane użytkownika"}
               {modalAction === "block" && "Zablokuj użytkownika"}
@@ -563,6 +599,118 @@ export const UsersManager = () => {
                     Bilet darmowy (nie wlicza się do statystyk wydanych PLN)
                   </span>
                 </label>
+              </div>
+            )}
+
+            {modalAction === "giveFreeLoge" && (
+              <div className='space-y-4'>
+                <div>
+                  <label className='block text-white/80 mb-2'>
+                    Wybierz wydarzenie
+                  </label>
+                  <select
+                    value={logeData.eventId}
+                    onChange={(e) =>
+                      setLogeData({ ...logeData, eventId: e.target.value })
+                    }
+                    className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/30'
+                  >
+                    <option value=''>Wybierz wydarzenie</option>
+                    {events.map((event) => (
+                      <option key={event.id} value={event.id}>
+                        {event.title} - {new Date(event.date).toLocaleDateString("pl-PL")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className='block text-white/80 mb-2'>
+                    Typ loży
+                  </label>
+                  <div className='grid grid-cols-2 gap-3'>
+                    <button
+                      onClick={() => setLogeData({ ...logeData, logeType: "GOLD" })}
+                      className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                        logeData.logeType === "GOLD"
+                          ? "bg-yellow-500 text-black"
+                          : "bg-white/10 text-white hover:bg-white/20"
+                      }`}
+                    >
+                      GOLD (700 PLN)
+                    </button>
+                    <button
+                      onClick={() => setLogeData({ ...logeData, logeType: "DIAMOND" })}
+                      className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
+                        logeData.logeType === "DIAMOND"
+                          ? "bg-cyan-500 text-black"
+                          : "bg-white/10 text-white hover:bg-white/20"
+                      }`}
+                    >
+                      DIAMOND (1400 PLN)
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className='block text-white/80 mb-2'>
+                    Liczba osób ({logeData.logeType === "GOLD" ? "max 7" : "max 14"})
+                  </label>
+                  <div className='flex items-center gap-2 mb-3'>
+                    <button
+                      onClick={() => {
+                        if (logeData.attendees.length > 1) {
+                          setLogeData({ ...logeData, attendees: logeData.attendees.slice(0, -1) });
+                        }
+                      }}
+                      disabled={logeData.attendees.length <= 1}
+                      className='px-4 py-2 bg-white/10 text-white rounded hover:bg-white/20 disabled:opacity-30'
+                    >
+                      -
+                    </button>
+                    <span className='text-white text-lg font-semibold flex-1 text-center'>
+                      {logeData.attendees.length} osób
+                    </span>
+                    <button
+                      onClick={() => {
+                        const maxCapacity = logeData.logeType === "GOLD" ? 7 : 14;
+                        if (logeData.attendees.length < maxCapacity) {
+                          setLogeData({ ...logeData, attendees: [...logeData.attendees, { firstName: "", lastName: "" }] });
+                        }
+                      }}
+                      disabled={logeData.attendees.length >= (logeData.logeType === "GOLD" ? 7 : 14)}
+                      className='px-4 py-2 bg-white/10 text-white rounded hover:bg-white/20 disabled:opacity-30'
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className='space-y-2 max-h-60 overflow-y-auto'>
+                    {logeData.attendees.map((attendee, idx) => (
+                      <div key={idx} className='grid grid-cols-2 gap-2'>
+                        <input
+                          type='text'
+                          placeholder={`Imię osoby ${idx + 1}`}
+                          value={attendee.firstName}
+                          onChange={(e) => {
+                            const newAttendees = [...logeData.attendees];
+                            newAttendees[idx].firstName = e.target.value;
+                            setLogeData({ ...logeData, attendees: newAttendees });
+                          }}
+                          className='px-3 py-2 bg-white/5 border border-white/10 rounded text-white text-sm placeholder:text-white/30'
+                        />
+                        <input
+                          type='text'
+                          placeholder={`Nazwisko osoby ${idx + 1}`}
+                          value={attendee.lastName}
+                          onChange={(e) => {
+                            const newAttendees = [...logeData.attendees];
+                            newAttendees[idx].lastName = e.target.value;
+                            setLogeData({ ...logeData, attendees: newAttendees });
+                          }}
+                          className='px-3 py-2 bg-white/5 border border-white/10 rounded text-white text-sm placeholder:text-white/30'
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -673,6 +821,17 @@ export const UsersManager = () => {
                   className='flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                 >
                   Przyznaj
+                </button>
+              )}
+              {modalAction === "giveFreeLoge" && (
+                <button
+                  onClick={() =>
+                    performAction("giveFreeLoge", selectedUser.id, logeData)
+                  }
+                  disabled={!logeData.eventId || logeData.attendees.some(a => !a.firstName.trim() || !a.lastName.trim())}
+                  className='flex-1 px-4 py-2 bg-yellow-500 text-black rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+                >
+                  Przyznaj lożę
                 </button>
               )}
               {modalAction === "edit" && (
