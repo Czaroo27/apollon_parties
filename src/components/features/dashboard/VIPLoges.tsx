@@ -382,7 +382,7 @@ export const VIPLoges = () => {
                     setShowEventModal(false);
                     setSelectedEvent(null);
                     setSelectedLoge(null);
-                    setSelectedAlcohol("");
+                    setAlcoholList([]);
                   }}
                   className='text-white/50 hover:text-white transition-colors'
                 >
