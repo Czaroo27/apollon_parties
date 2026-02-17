@@ -153,6 +153,8 @@ model Ticket {
   purchaseId String? // Links tickets bought together
   stripeSessionId String? // Stripe Checkout session id
   isFree    Boolean  @default(false) // Darmowy bilet (nie wlicza się do statystyk)
+  alcoholList String? @db.Text // JSON array of {name, price, quantity} for VIP tickets
+  alcoholValue Decimal @default(0) @db.Decimal(10, 2) // Total value of alcohol for stats
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

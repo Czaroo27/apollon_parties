@@ -92,6 +92,23 @@ export async function GET(req: NextRequest) {
       },
     });
 
+    // Pobierz też bilety darmowe z alkoholem (alkohol się wlicza!)
+    const monthlyFreeTicketsWithAlcohol = await prisma.ticket.findMany({
+      where: {
+        userId,
+        createdAt: {
+          gte: firstDayOfMonth,
+        },
+        isFree: true,
+        alcoholValue: {
+          gt: 0,
+        },
+      },
+      select: {
+        alcoholValue: true,
+      },
+    });
+
     // Pobierz rezerwacje lóż z tego miesiąca
     const monthlyLoges = await prisma.logeBooking.findMany({
       where: {
@@ -118,13 +135,19 @@ export async function GET(req: NextRequest) {
       0,
     );
 
+    // Oblicz wydatki z darmowych biletów VIP (tylko alkohol)
+    const freeTicketsAlcoholSpending = monthlyFreeTicketsWithAlcohol.reduce(
+      (sum, ticket) => sum + Number(ticket.alcoholValue || 0),
+      0,
+    );
+
     // Oblicz wydatki z lóż - używamy totalPrice z bazy (to jest pełna cena: loża + alkohol + ochrona)
     const logesSpending = monthlyLoges.reduce(
       (sum, loge) => sum + Number(loge.totalPrice || 0),
       0,
     );
 
-    const monthlySpending = ticketsSpending + logesSpending;
+    const monthlySpending = ticketsSpending + freeTicketsAlcoholSpending + logesSpending;
 
     return NextResponse.json({
       activeTickets,

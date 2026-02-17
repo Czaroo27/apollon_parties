@@ -42,10 +42,12 @@ export const UsersManager = () => {
     attendeeLastName: "",
     isFree: true
   });
-  const [logeData, setLogeData] = useState({
+  const [vipTicketData, setVipTicketData] = useState({
     eventId: "",
     logeType: "GOLD" as "GOLD" | "DIAMOND",
-    attendees: [] as Array<{ firstName: string; lastName: string }>,
+    attendeeFirstName: "",
+    attendeeLastName: "",
+    alcoholList: [] as Array<{ name: string; price: number; quantity: number }>,
   });
   const [editData, setEditData] = useState({
     name: "",
@@ -132,12 +134,14 @@ export const UsersManager = () => {
       });
     }
     
-    if (action === "giveFreeLoge") {
+    if (action === "giveVIPTicket") {
       const nameParts = (user.name || "").split(" ");
-      setLogeData({
+      setVipTicketData({
         eventId: "",
         logeType: "GOLD",
-        attendees: [{ firstName: nameParts[0] || "", lastName: nameParts.slice(1).join(" ") || "" }],
+        attendeeFirstName: nameParts[0] || "",
+        attendeeLastName: nameParts.slice(1).join(" ") || "",
+        alcoholList: [],
       });
     }
   };
@@ -341,11 +345,11 @@ export const UsersManager = () => {
                       </svg>
                     </button>
 
-                    {/* Give Free Loge */}
+                    {/* Give VIP Ticket */}
                     <button
-                      onClick={() => openModal(user, "giveFreeLoge")}
+                      onClick={() => openModal(user, "giveVIPTicket")}
                       className='p-2 hover:bg-yellow-500/20 text-yellow-400 rounded transition-colors'
-                      title='Daj lożę VIP'
+                      title='Daj bilet VIP (loża)'
                     >
                       <svg
                         className='w-5 h-5'
@@ -357,7 +361,7 @@ export const UsersManager = () => {
                           strokeLinecap='round'
                           strokeLinejoin='round'
                           strokeWidth={2}
-                          d='M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4'
+                          d='M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z'
                         />
                       </svg>
                     </button>
@@ -504,7 +508,7 @@ export const UsersManager = () => {
           <div className='bg-black border border-white/20 rounded-lg max-w-md w-full p-6 space-y-4'>
             <h3 className='text-xl font-bold text-white'>
               {modalAction === "giveFreeTicket" && "Przyznaj darmowy bilet"}
-              {modalAction === "giveFreeLoge" && "Przyznaj darmową lożę VIP"}
+              {modalAction === "giveVIPTicket" && "Przyznaj bilet VIP (loża)"}
               {modalAction === "changeRole" && "Zmień rolę użytkownika"}
               {modalAction === "edit" && "Edytuj dane użytkownika"}
               {modalAction === "block" && "Zablokuj użytkownika"}
@@ -602,16 +606,16 @@ export const UsersManager = () => {
               </div>
             )}
 
-            {modalAction === "giveFreeLoge" && (
+            {modalAction === "giveVIPTicket" && (
               <div className='space-y-4'>
                 <div>
                   <label className='block text-white/80 mb-2'>
                     Wybierz wydarzenie
                   </label>
                   <select
-                    value={logeData.eventId}
+                    value={vipTicketData.eventId}
                     onChange={(e) =>
-                      setLogeData({ ...logeData, eventId: e.target.value })
+                      setVipTicketData({ ...vipTicketData, eventId: e.target.value })
                     }
                     className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-white/30'
                   >
@@ -625,91 +629,136 @@ export const UsersManager = () => {
                 </div>
                 <div>
                   <label className='block text-white/80 mb-2'>
-                    Typ loży
+                    Typ biletu VIP (loża)
                   </label>
                   <div className='grid grid-cols-2 gap-3'>
                     <button
-                      onClick={() => setLogeData({ ...logeData, logeType: "GOLD" })}
+                      onClick={() => setVipTicketData({ ...vipTicketData, logeType: "GOLD" })}
                       className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
-                        logeData.logeType === "GOLD"
+                        vipTicketData.logeType === "GOLD"
                           ? "bg-yellow-500 text-black"
                           : "bg-white/10 text-white hover:bg-white/20"
                       }`}
                     >
-                      GOLD (700 PLN)
+                      GOLD
                     </button>
                     <button
-                      onClick={() => setLogeData({ ...logeData, logeType: "DIAMOND" })}
+                      onClick={() => setVipTicketData({ ...vipTicketData, logeType: "DIAMOND" })}
                       className={`px-4 py-2 rounded-lg font-semibold transition-colors ${
-                        logeData.logeType === "DIAMOND"
+                        vipTicketData.logeType === "DIAMOND"
                           ? "bg-cyan-500 text-black"
                           : "bg-white/10 text-white hover:bg-white/20"
                       }`}
                     >
-                      DIAMOND (1400 PLN)
+                      DIAMOND
                     </button>
+                  </div>
+                </div>
+                <div className='grid grid-cols-2 gap-3'>
+                  <div>
+                    <label className='block text-white/80 mb-2'>Imię</label>
+                    <input
+                      type='text'
+                      placeholder='Imię'
+                      value={vipTicketData.attendeeFirstName}
+                      onChange={(e) =>
+                        setVipTicketData({ ...vipTicketData, attendeeFirstName: e.target.value })
+                      }
+                      className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/30 focus:outline-none focus:border-white/30'
+                    />
+                  </div>
+                  <div>
+                    <label className='block text-white/80 mb-2'>Nazwisko</label>
+                    <input
+                      type='text'
+                      placeholder='Nazwisko'
+                      value={vipTicketData.attendeeLastName}
+                      onChange={(e) =>
+                        setVipTicketData({ ...vipTicketData, attendeeLastName: e.target.value })
+                      }
+                      className='w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/30 focus:outline-none focus:border-white/30'
+                    />
                   </div>
                 </div>
                 <div>
                   <label className='block text-white/80 mb-2'>
-                    Liczba osób ({logeData.logeType === "GOLD" ? "max 7" : "max 14"})
+                    Alkohole (opcjonalnie, wliczą się do wydatków użytkownika)
                   </label>
-                  <div className='flex items-center gap-2 mb-3'>
-                    <button
-                      onClick={() => {
-                        if (logeData.attendees.length > 1) {
-                          setLogeData({ ...logeData, attendees: logeData.attendees.slice(0, -1) });
-                        }
-                      }}
-                      disabled={logeData.attendees.length <= 1}
-                      className='px-4 py-2 bg-white/10 text-white rounded hover:bg-white/20 disabled:opacity-30'
-                    >
-                      -
-                    </button>
-                    <span className='text-white text-lg font-semibold flex-1 text-center'>
-                      {logeData.attendees.length} osób
-                    </span>
-                    <button
-                      onClick={() => {
-                        const maxCapacity = logeData.logeType === "GOLD" ? 7 : 14;
-                        if (logeData.attendees.length < maxCapacity) {
-                          setLogeData({ ...logeData, attendees: [...logeData.attendees, { firstName: "", lastName: "" }] });
-                        }
-                      }}
-                      disabled={logeData.attendees.length >= (logeData.logeType === "GOLD" ? 7 : 14)}
-                      className='px-4 py-2 bg-white/10 text-white rounded hover:bg-white/20 disabled:opacity-30'
-                    >
-                      +
-                    </button>
-                  </div>
-                  <div className='space-y-2 max-h-60 overflow-y-auto'>
-                    {logeData.attendees.map((attendee, idx) => (
-                      <div key={idx} className='grid grid-cols-2 gap-2'>
-                        <input
-                          type='text'
-                          placeholder={`Imię osoby ${idx + 1}`}
-                          value={attendee.firstName}
-                          onChange={(e) => {
-                            const newAttendees = [...logeData.attendees];
-                            newAttendees[idx].firstName = e.target.value;
-                            setLogeData({ ...logeData, attendees: newAttendees });
-                          }}
-                          className='px-3 py-2 bg-white/5 border border-white/10 rounded text-white text-sm placeholder:text-white/30'
-                        />
-                        <input
-                          type='text'
-                          placeholder={`Nazwisko osoby ${idx + 1}`}
-                          value={attendee.lastName}
-                          onChange={(e) => {
-                            const newAttendees = [...logeData.attendees];
-                            newAttendees[idx].lastName = e.target.value;
-                            setLogeData({ ...logeData, attendees: newAttendees });
-                          }}
-                          className='px-3 py-2 bg-white/5 border border-white/10 rounded text-white text-sm placeholder:text-white/30'
-                        />
+                  <button
+                    onClick={() => {
+                      setVipTicketData({
+                        ...vipTicketData,
+                        alcoholList: [...vipTicketData.alcoholList, { name: "Belvedere", price: 500, quantity: 1 }]
+                      });
+                    }}
+                    className='w-full px-3 py-2 bg-white/5 border border-white/10 text-white/60 hover:text-white hover:border-white/20 text-sm transition-colors mb-2'
+                  >
+                    + Dodaj alkohol
+                  </button>
+                  {vipTicketData.alcoholList.length > 0 && (
+                    <div className='space-y-2 max-h-40 overflow-y-auto'>
+                      {vipTicketData.alcoholList.map((item, idx) => (
+                        <div key={idx} className='flex items-center gap-2 bg-white/5 p-2 rounded'>
+                          <select
+                            value={item.name}
+                            onChange={(e) => {
+                              const newList = [...vipTicketData.alcoholList];
+                              const option = [
+                                { name: "Belvedere", price: 500 },
+                                { name: "Belvedere Chrome", price: 900 },
+                                { name: "Tequila Olmeca", price: 490 },
+                                { name: "Whisky Jack Daniels", price: 440 },
+                                { name: "Moet Brut 0.75L", price: 600 },
+                                { name: "Moet Ice 0.75L", price: 700 },
+                                { name: "Dom Perignon Green Led", price: 2200 },
+                              ].find(o => o.name === e.target.value);
+                              if (option) {
+                                newList[idx] = { ...option, quantity: item.quantity };
+                                setVipTicketData({ ...vipTicketData, alcoholList: newList });
+                              }
+                            }}
+                            className='flex-1 px-2 py-1 bg-black border border-white/10 text-white text-xs'
+                          >
+                            <option value="Belvedere">Belvedere (500 PLN)</option>
+                            <option value="Belvedere Chrome">Belvedere Chrome (900 PLN)</option>
+                            <option value="Tequila Olmeca">Tequila Olmeca (490 PLN)</option>
+                            <option value="Whisky Jack Daniels">Whisky Jack Daniels (440 PLN)</option>
+                            <option value="Moet Brut 0.75L">Moet Brut 0.75L (600 PLN)</option>
+                            <option value="Moet Ice 0.75L">Moet Ice 0.75L (700 PLN)</option>
+                            <option value="Dom Perignon Green Led">Dom Perignon (2200 PLN)</option>
+                          </select>
+                          <input
+                            type='number'
+                            min='1'
+                            value={item.quantity}
+                            onChange={(e) => {
+                              const newList = [...vipTicketData.alcoholList];
+                              newList[idx].quantity = parseInt(e.target.value) || 1;
+                              setVipTicketData({ ...vipTicketData, alcoholList: newList });
+                            }}
+                            className='w-16 px-2 py-1 bg-black border border-white/10 text-white text-xs text-center'
+                          />
+                          <span className='text-white/60 text-xs w-20 text-right'>
+                            {(item.price * item.quantity).toFixed(0)} PLN
+                          </span>
+                          <button
+                            onClick={() => {
+                              setVipTicketData({
+                                ...vipTicketData,
+                                alcoholList: vipTicketData.alcoholList.filter((_, i) => i !== idx)
+                              });
+                            }}
+                            className='px-2 py-1 text-red-400 hover:text-red-300'
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                      <div className='text-right text-white font-semibold pt-2 border-t border-white/10'>
+                        Suma alkoholi: {vipTicketData.alcoholList.reduce((sum, item) => sum + (item.price * item.quantity), 0).toFixed(0)} PLN
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -823,15 +872,15 @@ export const UsersManager = () => {
                   Przyznaj
                 </button>
               )}
-              {modalAction === "giveFreeLoge" && (
+              {modalAction === "giveVIPTicket" && (
                 <button
                   onClick={() =>
-                    performAction("giveFreeLoge", selectedUser.id, logeData)
+                    performAction("giveVIPTicket", selectedUser.id, vipTicketData)
                   }
-                  disabled={!logeData.eventId || logeData.attendees.some(a => !a.firstName.trim() || !a.lastName.trim())}
+                  disabled={!vipTicketData.eventId || !vipTicketData.attendeeFirstName.trim() || !vipTicketData.attendeeLastName.trim()}
                   className='flex-1 px-4 py-2 bg-yellow-500 text-black rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
                 >
-                  Przyznaj lożę
+                  Przyznaj bilet VIP
                 </button>
               )}
               {modalAction === "edit" && (
