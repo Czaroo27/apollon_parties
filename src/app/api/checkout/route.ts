@@ -38,6 +38,53 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Walidacja kodu promocyjnego (jeśli podany)
+    let promoCodeData = null;
+    if (data.promoCodeId && data.discountAmount) {
+      const promoCode = await prisma.promoCode.findUnique({
+        where: { id: data.promoCodeId },
+        include: {
+          usages: {
+            where: { userId: user.id },
+          },
+        },
+      });
+
+      if (!promoCode || !promoCode.isActive) {
+        return NextResponse.json(
+          { error: "Nieprawidłowy kod promocyjny" },
+          { status: 400 }
+        );
+      }
+
+      if (promoCode.expiresAt && new Date(promoCode.expiresAt) < new Date()) {
+        return NextResponse.json(
+          { error: "Kod promocyjny wygasł" },
+          { status: 400 }
+        );
+      }
+
+      if (promoCode.usages.length > 0) {
+        return NextResponse.json(
+          { error: "Już wykorzystałeś ten kod" },
+          { status: 400 }
+        );
+      }
+
+      if (promoCode.maxUses !== null && promoCode.usedCount >= promoCode.maxUses) {
+        return NextResponse.json(
+          { error: "Kod został już w pełni wykorzystany" },
+          { status: 400 }
+        );
+      }
+
+      promoCodeData = {
+        id: promoCode.id,
+        code: promoCode.code,
+        discountAmount: data.discountAmount,
+      };
+    }
+
     // Walidacja attendees
     if (
       !data.attendees ||
@@ -98,7 +145,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Konwertuj Decimal na number dla Stripe
-    const unitAmount = Number(event.price) * 100; // w groszach
+    let baseAmount = Number(event.price) * data.quantity;
+    let finalAmount = baseAmount;
+
+    // Zastosuj zniżkę jeśli jest kod promocyjny
+    if (promoCodeData) {
+      finalAmount = Math.max(0, baseAmount - promoCodeData.discountAmount);
+    }
+
+    const unitAmount = Math.round((finalAmount / data.quantity) * 100); // w groszach na bilet
 
     // Utwórz sesję płatności Stripe
     const checkoutSession = await stripe.checkout.sessions.create({
@@ -110,7 +165,9 @@ export async function POST(req: NextRequest) {
             currency: "pln",
             product_data: {
               name: `${event.title} - Bilet`,
-              description: `${data.quantity}x Bilet na event: ${event.title}`,
+              description: promoCodeData 
+                ? `${data.quantity}x Bilet (kod: ${promoCodeData.code}, zniżka: -${promoCodeData.discountAmount} PLN)`
+                : `${data.quantity}x Bilet na event: ${event.title}`,
             },
             unit_amount: unitAmount,
           },
@@ -125,6 +182,9 @@ export async function POST(req: NextRequest) {
         eventId: data.eventId,
         quantity: data.quantity.toString(),
         attendees: JSON.stringify(data.attendees),
+        promoCodeId: promoCodeData?.id || "",
+        promoCodeCode: promoCodeData?.code || "",
+        discountAmount: promoCodeData?.discountAmount.toString() || "0",
       },
     });
 

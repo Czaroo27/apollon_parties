@@ -31,6 +31,14 @@ export default function BuyTicketPage() {
   const [attendees, setAttendees] = useState<
     Array<{ firstName: string; lastName: string }>
   >([{ firstName: "", lastName: "" }]);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoValidation, setPromoValidation] = useState<{
+    valid: boolean;
+    promoCodeId?: string;
+    discountAmount?: number;
+    finalAmount?: number;
+  } | null>(null);
+  const [validatingPromo, setValidatingPromo] = useState(false);
 
   useEffect(() => {
     if (session?.user?.name) {
@@ -99,6 +107,40 @@ export default function BuyTicketPage() {
     }
   };
 
+  const validatePromoCode = async () => {
+    if (!promoCode.trim()) {
+      setPromoValidation(null);
+      return;
+    }
+
+    setValidatingPromo(true);
+    try {
+      const res = await fetch("/api/promo-codes/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: promoCode,
+          amount: totalPrice,
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setPromoValidation(data);
+        showToast("Kod promocyjny zastosowany!", "success");
+      } else {
+        const error = await res.json();
+        showToast(error.error || "Nieprawidłowy kod", "error");
+        setPromoValidation(null);
+      }
+    } catch (error) {
+      showToast("Błąd podczas walidacji kodu", "error");
+      setPromoValidation(null);
+    } finally {
+      setValidatingPromo(false);
+    }
+  };
+
   const handlePurchase = async () => {
     if (!event) return;
 
@@ -121,6 +163,8 @@ export default function BuyTicketPage() {
           eventId: event.id,
           quantity: quantity,
           attendees: attendees,
+          promoCodeId: promoValidation?.promoCodeId,
+          discountAmount: promoValidation?.discountAmount,
         }),
       });
 
@@ -319,15 +363,64 @@ export default function BuyTicketPage() {
                 </div>
               </div>
 
+              {/* Promo Code */}
+              <div className='space-y-3 pt-4 border-t border-white/10'>
+                <div className='text-white/30 text-xs tracking-[0.2em] text-center'>
+                  KOD PROMOCYJNY (OPCJONALNIE)
+                </div>
+                <div className='flex gap-2'>
+                  <input
+                    type='text'
+                    placeholder='Wprowadź kod'
+                    value={promoCode}
+                    onChange={(e) => {
+                      setPromoCode(e.target.value.toUpperCase());
+                      setPromoValidation(null);
+                    }}
+                    disabled={validatingPromo}
+                    className='flex-1 bg-black border border-white/20 px-4 py-3 text-sm text-white font-mono tracking-wider placeholder:text-white/30 focus:outline-none focus:border-white/40 disabled:opacity-50'
+                  />
+                  <button
+                    onClick={validatePromoCode}
+                    disabled={!promoCode.trim() || validatingPromo}
+                    className='px-6 py-3 bg-white/10 border border-white/20 hover:bg-white/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs tracking-wider'
+                  >
+                    {validatingPromo ? "..." : "ZASTOSUJ"}
+                  </button>
+                </div>
+                {promoValidation?.valid && (
+                  <div className='flex items-center gap-2 text-green-400 text-xs tracking-wide bg-green-500/10 px-3 py-2 border border-green-500/20'>
+                    <svg className='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                      <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
+                    </svg>
+                    <span>Zniżka: -{promoValidation.discountAmount} PLN</span>
+                  </div>
+                )}
+              </div>
+
               {/* Total */}
               <div className='py-6 border-y border-white/10'>
-                <div className='flex items-end justify-between'>
-                  <div className='text-white/30 text-xs tracking-[0.2em]'>
-                    SUMA
-                  </div>
-                  <div className='text-4xl font-light tracking-tight'>
-                    {totalPrice}
-                    <span className='text-xl text-white/40 ml-2'>PLN</span>
+                <div className='space-y-3'>
+                  {promoValidation?.valid && (
+                    <>
+                      <div className='flex items-center justify-between text-sm text-white/40'>
+                        <span>Przed zniżką</span>
+                        <span>{totalPrice} PLN</span>
+                      </div>
+                      <div className='flex items-center justify-between text-sm text-green-400'>
+                        <span>Zniżka</span>
+                        <span>-{promoValidation.discountAmount} PLN</span>
+                      </div>
+                    </>
+                  )}
+                  <div className='flex items-end justify-between'>
+                    <div className='text-white/30 text-xs tracking-[0.2em]'>
+                      SUMA
+                    </div>
+                    <div className='text-4xl font-light tracking-tight'>
+                      {promoValidation?.valid ? promoValidation.finalAmount : totalPrice}
+                      <span className='text-xl text-white/40 ml-2'>PLN</span>
+                    </div>
                   </div>
                 </div>
               </div>

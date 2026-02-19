@@ -125,6 +125,29 @@ export async function POST(req: NextRequest) {
 
         console.log("✅ Loge booking created");
 
+        // Obsługa kodu promocyjnego
+        if (metadata.promoCodeId && metadata.discountAmount) {
+          console.log("🎁 Processing promo code usage...");
+          try {
+            await prisma.promoCodeUsage.create({
+              data: {
+                promoCodeId: metadata.promoCodeId,
+                userId: metadata.userId,
+                discountAmount: Number(metadata.discountAmount),
+              },
+            });
+
+            await prisma.promoCode.update({
+              where: { id: metadata.promoCodeId },
+              data: { usedCount: { increment: 1 } },
+            });
+
+            console.log(`✅ Promo code ${metadata.promoCodeCode} usage recorded`);
+          } catch (promoError) {
+            console.error("❌ Error recording promo code usage:", promoError);
+          }
+        }
+
         // Dodaj 15 punktów VIP za loże
         console.log("🌟 Adding VIP points for loge...");
         await prisma.user.update({
@@ -269,6 +292,29 @@ export async function POST(req: NextRequest) {
         console.log(
           `✅ All ${tickets.length} tickets created for event ${eventId} (Payment ID: ${session.payment_intent})`,
         );
+
+        // Obsługa kodu promocyjnego
+        if (metadata.promoCodeId && metadata.discountAmount) {
+          console.log("🎁 Processing promo code usage...");
+          try {
+            await prisma.promoCodeUsage.create({
+              data: {
+                promoCodeId: metadata.promoCodeId,
+                userId: userId,
+                discountAmount: Number(metadata.discountAmount),
+              },
+            });
+
+            await prisma.promoCode.update({
+              where: { id: metadata.promoCodeId },
+              data: { usedCount: { increment: 1 } },
+            });
+
+            console.log(`✅ Promo code ${metadata.promoCodeCode} usage recorded`);
+          } catch (promoError) {
+            console.error("❌ Error recording promo code usage:", promoError);
+          }
+        }
 
         // Dodaj 5 punktów VIP za każdy bilet
         console.log("🌟 Adding VIP points...");

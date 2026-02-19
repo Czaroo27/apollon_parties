@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { eventId, logeType, alcoholList, totalAlcoholPrice, securityIncluded, attendees, comment } =
+    const { eventId, logeType, alcoholList, totalAlcoholPrice, securityIncluded, attendees, comment, promoCodeId, discountAmount } =
       body;
 
     // Walidacja
@@ -34,6 +34,53 @@ export async function POST(req: NextRequest) {
         { error: "Missing required fields" },
         { status: 400 },
       );
+    }
+
+    // Walidacja kodu promocyjnego (jeśli podany)
+    let promoCodeData = null;
+    if (promoCodeId && discountAmount) {
+      const promoCode = await prisma.promoCode.findUnique({
+        where: { id: promoCodeId },
+        include: {
+          usages: {
+            where: { userId: user.id },
+          },
+        },
+      });
+
+      if (!promoCode || !promoCode.isActive) {
+        return NextResponse.json(
+          { error: "Nieprawidłowy kod promocyjny" },
+          { status: 400 }
+        );
+      }
+
+      if (promoCode.expiresAt && new Date(promoCode.expiresAt) < new Date()) {
+        return NextResponse.json(
+          { error: "Kod promocyjny wygasł" },
+          { status: 400 }
+        );
+      }
+
+      if (promoCode.usages.length > 0) {
+        return NextResponse.json(
+          { error: "Już wykorzystałeś ten kod" },
+          { status: 400 }
+        );
+      }
+
+      if (promoCode.maxUses !== null && promoCode.usedCount >= promoCode.maxUses) {
+        return NextResponse.json(
+          { error: "Kod został już w pełni wykorzystany" },
+          { status: 400 }
+        );
+      }
+
+      promoCodeData = {
+        id: promoCode.id,
+        code: promoCode.code,
+        discountAmount: discountAmount,
+      };
     }
 
     // Walidacja attendees
@@ -97,7 +144,12 @@ export async function POST(req: NextRequest) {
     const logePrice = logeType === "GOLD" ? 700 : 1400;
     const alcoholPrice = Number(totalAlcoholPrice || 0);
     const securityPrice = securityIncluded ? 800 : 0;
-    const totalPrice = logePrice + alcoholPrice + securityPrice;
+    let totalPrice = logePrice + alcoholPrice + securityPrice;
+
+    // Zastosuj zniżkę jeśli jest kod promocyjny
+    if (promoCodeData) {
+      totalPrice = Math.max(0, totalPrice - promoCodeData.discountAmount);
+    }
 
     // Utwórz sesję płatności Stripe
     const checkoutSession = await stripe.checkout.sessions.create({
@@ -109,7 +161,9 @@ export async function POST(req: NextRequest) {
             currency: "pln",
             product_data: {
               name: `${event.title} - Loża VIP ${logeType}`,
-              description: `Loża ${logeType} + alkohole${securityIncluded ? " + Ochrona VIP" : ""}`,
+              description: promoCodeData
+                ? `Loża ${logeType} + alkohole${securityIncluded ? " + Ochrona VIP" : ""} (kod: ${promoCodeData.code}, zniżka: -${promoCodeData.discountAmount} PLN)`
+                : `Loża ${logeType} + alkohole${securityIncluded ? " + Ochrona VIP" : ""}`,
             },
             unit_amount: totalPrice * 100, // w groszach
           },
@@ -131,6 +185,9 @@ export async function POST(req: NextRequest) {
         attendees: JSON.stringify(attendees),
         comment: comment?.trim() || "",
         type: "loge",
+        promoCodeId: promoCodeData?.id || "",
+        promoCodeCode: promoCodeData?.code || "",
+        discountAmount: promoCodeData?.discountAmount.toString() || "0",
       },
     });
 

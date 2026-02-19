@@ -46,6 +46,11 @@ const navItems = [
     href: "/admin/alcohol-sales",
   },
   {
+    id: "promo-codes",
+    label: "KODY PROMOCYJNE",
+    href: "/admin/promo-codes",
+  },
+  {
     id: "newsletter",
     label: "NEWSLETTER",
     href: "/admin/newsletter",

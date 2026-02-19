@@ -16,9 +16,13 @@ interface AlcoholSale {
   quantity: number;
   totalValue: number;
   createdAt: string;
+  source: "MANUAL" | "LOGE";
   user: {
     name: string | null;
     email: string;
+  };
+  event?: {
+    title: string;
   };
 }
 
@@ -177,12 +181,24 @@ export default function AlcoholSalesPage() {
           >
             <div className='flex items-center justify-between'>
               <div className='flex-1'>
-                <div className='text-white font-light mb-1'>
-                  {sale.user.name || sale.user.email}
+                <div className='flex items-center gap-3 mb-1'>
+                  <div className='text-white font-light'>
+                    {sale.user.name || sale.user.email}
+                  </div>
+                  {sale.source === "LOGE" && (
+                    <span className='px-2 py-0.5 bg-yellow-500/20 text-yellow-400 text-xs tracking-wider'>
+                      Z LOŻY
+                    </span>
+                  )}
                 </div>
                 <div className='text-sm text-white/60'>
                   {sale.quantity}x {sale.alcoholName}
                 </div>
+                {sale.event && (
+                  <div className='text-xs text-white/40 mt-1'>
+                    Wydarzenie: {sale.event.title}
+                  </div>
+                )}
               </div>
               <div className='flex items-center gap-6'>
                 <div className='text-right'>
@@ -193,12 +209,14 @@ export default function AlcoholSalesPage() {
                     {new Date(sale.createdAt).toLocaleDateString("pl-PL")}
                   </div>
                 </div>
-                <button
-                  onClick={() => handleDelete(sale.id)}
-                  className='px-3 py-1 text-xs border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-colors'
-                >
-                  Usuń
-                </button>
+                {sale.source === "MANUAL" && (
+                  <button
+                    onClick={() => handleDelete(sale.id)}
+                    className='px-3 py-1 text-xs border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white transition-colors'
+                  >
+                    Usuń
+                  </button>
+                )}
               </div>
             </div>
           </div>

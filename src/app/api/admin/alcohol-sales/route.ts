@@ -20,7 +20,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const sales = await prisma.alcoholSale.findMany({
+    // Pobierz ręczne wpisy sprzedaży
+    const manualSales = await prisma.alcoholSale.findMany({
       include: {
         user: {
           select: {
@@ -29,12 +30,70 @@ export async function GET(req: NextRequest) {
           },
         },
       },
-      orderBy: {
-        createdAt: "desc",
+    });
+
+    // Pobierz alkohole z lóż
+    const logeBookings = await prisma.logeBooking.findMany({
+      where: {
+        alcoholList: {
+          not: "[]",
+        },
+      },
+      include: {
+        user: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+        event: {
+          select: {
+            title: true,
+          },
+        },
       },
     });
 
-    return NextResponse.json(sales);
+    // Przekształć wpisy na wspólny format
+    const allSales: any[] = [
+      ...manualSales.map((sale) => ({
+        id: sale.id,
+        alcoholName: sale.alcoholName,
+        price: Number(sale.price),
+        quantity: sale.quantity,
+        totalValue: Number(sale.totalValue),
+        createdAt: sale.createdAt,
+        source: "MANUAL",
+        user: sale.user,
+      })),
+    ];
+
+    // Dodaj alkohole z lóż
+    for (const booking of logeBookings) {
+      try {
+        const alcoholList = JSON.parse(booking.alcoholList || "[]");
+        for (const alcohol of alcoholList) {
+          allSales.push({
+            id: `loge-${booking.id}-${alcohol.name}`,
+            alcoholName: alcohol.name,
+            price: alcohol.price,
+            quantity: alcohol.quantity,
+            totalValue: alcohol.price * alcohol.quantity,
+            createdAt: booking.createdAt,
+            source: "LOGE",
+            user: booking.user,
+            event: booking.event,
+          });
+        }
+      } catch (e) {
+        console.error("Error parsing alcohol list:", e);
+      }
+    }
+
+    // Sortuj po dacie (najnowsze najpierw)
+    allSales.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    return NextResponse.json(allSales);
   } catch (error) {
     console.error("Error fetching alcohol sales:", error);
     return NextResponse.json(

@@ -32,6 +32,7 @@ model User {
   logeBookings  LogeBooking[]
   emailVerifications EmailVerification[]
   alcoholSales  AlcoholSale[]
+  promoCodeUsages PromoCodeUsage[]
 
   @@map("users")
 }
@@ -218,6 +219,36 @@ model AlcoholSale {
   @@map("alcohol_sales")
 }
 
+model PromoCode {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  discountType  DiscountType
+  discountValue Decimal  @db.Decimal(10, 2)
+  maxUses       Int?     // null = unlimited
+  usedCount     Int      @default(0)
+  isActive      Boolean  @default(true)
+  expiresAt     DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  usages PromoCodeUsage[]
+
+  @@map("promo_codes")
+}
+
+model PromoCodeUsage {
+  id          String   @id @default(cuid())
+  promoCodeId String
+  userId      String
+  discountAmount Decimal @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+
+  promoCode PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("promo_code_usages")
+}
+
 enum UserRole {
   USER
   VIP
@@ -248,4 +279,9 @@ enum EditRequestStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
 }

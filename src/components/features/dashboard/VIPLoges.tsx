@@ -77,6 +77,14 @@ export const VIPLoges = () => {
     Array<{ firstName: string; lastName: string }>
   >([]);
   const [numberOfPeople, setNumberOfPeople] = useState<number>(0);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoValidation, setPromoValidation] = useState<{
+    valid: boolean;
+    promoCodeId?: string;
+    discountAmount?: number;
+    finalAmount?: number;
+  } | null>(null);
+  const [validatingPromo, setValidatingPromo] = useState(false);
 
   // Ustawianie domyślnych danych właściciela
   useEffect(() => {
@@ -160,6 +168,42 @@ export const VIPLoges = () => {
   
   const totalAlcoholPrice = alcoholList.reduce((sum, item) => sum + (item.price * item.quantity), 0);
 
+  const validatePromoCode = async () => {
+    if (!promoCode.trim() || !selectedLogeData) {
+      setPromoValidation(null);
+      return;
+    }
+
+    const baseAmount = selectedLogeData.price + totalAlcoholPrice + (securityIncluded ? 800 : 0);
+
+    setValidatingPromo(true);
+    try {
+      const res = await fetch("/api/promo-codes/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: promoCode,
+          amount: baseAmount,
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setPromoValidation(data);
+        showToast("Kod promocyjny zastosowany!", "success");
+      } else {
+        const error = await res.json();
+        showToast(error.error || "Nieprawidłowy kod", "error");
+        setPromoValidation(null);
+      }
+    } catch (error) {
+      showToast("Błąd podczas walidacji kodu", "error");
+      setPromoValidation(null);
+    } finally {
+      setValidatingPromo(false);
+    }
+  };
+
   const handleBooking = async () => {
     if (!selectedEvent || !selectedLoge || alcoholList.length === 0) return;
 
@@ -189,6 +233,8 @@ export const VIPLoges = () => {
           totalAlcoholPrice: totalAlcoholPrice,
           securityIncluded: securityIncluded,
           attendees: attendees.slice(0, numberOfPeople),
+          promoCodeId: promoValidation?.promoCodeId,
+          discountAmount: promoValidation?.discountAmount,
         }),
       });
 
@@ -208,174 +254,131 @@ export const VIPLoges = () => {
   };
 
   return (
-    <div className='space-y-12'>
-      {/* Hero Section */}
-      <div className='relative h-[400px] rounded-2xl overflow-hidden'>
-        <div
-          className='absolute inset-0 bg-cover bg-center'
-          style={{
-            backgroundImage:
-              "url('https://images.unsplash.com/photo-1615887727750-3dfdabd0ba8c?q=80&w=2400')",
-          }}
-        >
-          <div className='absolute inset-0 bg-black/70' />
+    <div className='space-y-16'>
+      {/* Minimalist Header */}
+      <div className='text-center space-y-6 py-12 border-b border-white/10'>
+        <div className='inline-block px-6 py-2 border border-white/20'>
+          <span className='text-xs tracking-[0.3em] font-light text-white/60'>
+            EXCLUSIVE ACCESS
+          </span>
         </div>
-
-        <div className='relative z-10 h-full flex items-center justify-center text-center px-4'>
-          <div>
-            <div className='inline-block px-6 py-2 border border-white/20 backdrop-blur-sm mb-6'>
-              <span className='text-xs tracking-[0.3em] font-light'>
-                EXCLUSIVE ACCESS
-              </span>
-            </div>
-            <h1 className='text-5xl md:text-7xl font-light tracking-[0.2em] mb-6 font-[family-name:var(--font-heading)]'>
-              VIP LOUNGE
-            </h1>
-            <p className='text-lg md:text-xl font-light text-white/70 max-w-2xl mx-auto leading-relaxed'>
-              Prywatne loże zaprojektowane dla tych, którzy cenią wyjątkowość,
-              intymność i najwyższy standard obsługi
-            </p>
-          </div>
-        </div>
+        <h1 className='text-5xl md:text-7xl font-light tracking-[0.2em] font-[family-name:var(--font-heading)]'>
+          VIP LOUNGE
+        </h1>
+        <p className='text-lg font-light text-white/50 max-w-2xl mx-auto leading-relaxed'>
+          Prywatne loże zaprojektowane dla tych, którzy cenią wyjątkowość,
+          intymność i najwyższy standard obsługi
+        </p>
       </div>
 
-      {/* Loges Cards */}
-      <div className='space-y-16'>
-        {loges.map((loge, index) => (
-          <div
+      {/* Loges Selection - Minimalist Style */}
+      <div className='grid md:grid-cols-2 gap-8 max-w-6xl mx-auto'>
+        {loges.map((loge) => (
+          <button
             key={loge.id}
-            className='bg-zinc-950 rounded-2xl overflow-hidden border border-white/5'
+            onClick={() => handleBookLoge(loge.id)}
+            className='group relative p-12 border border-white/10 hover:border-white/30 transition-all duration-500 text-left'
           >
-            <div
-              className={`grid md:grid-cols-2 gap-0 ${
-                index % 2 === 1 ? "md:flex-row-reverse" : ""
-              }`}
-            >
-              {/* Image */}
-              <div
-                className={`relative aspect-[4/3] md:aspect-auto ${
-                  index % 2 === 1 ? "md:order-2" : ""
-                }`}
-              >
-                <div
-                  className='absolute inset-0 bg-cover bg-center grayscale hover:grayscale-0 transition-all duration-700'
-                  style={{ backgroundImage: `url('${loge.image}')` }}
-                >
-                  <div className='absolute inset-0 bg-black/30' />
+            <div className='space-y-8'>
+              {/* Header */}
+              <div>
+                <div className='text-xs tracking-[0.3em] text-white/40 mb-4'>
+                  {loge.subtitle}
                 </div>
-                <div className='absolute top-6 right-6 px-6 py-3 bg-black/80 backdrop-blur-sm border border-white/10'>
-                  <div className='text-3xl font-light'>{loge.capacity}</div>
-                  <div className='text-xs tracking-wider text-white/50'>
-                    OSÓB
-                  </div>
-                </div>
+                <h3 className='text-4xl md:text-5xl font-light tracking-wider'>
+                  {loge.name}
+                </h3>
               </div>
 
-              {/* Content */}
-              <div
-                className={`flex flex-col justify-center p-8 md:p-12 ${
-                  index % 2 === 1 ? "md:order-1" : ""
-                }`}
-              >
-                <div className='space-y-6'>
-                  <div>
-                    <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
-                      {loge.subtitle}
-                    </div>
-                    <h3 className='text-4xl md:text-5xl font-light tracking-wider mb-6'>
-                      {loge.name}
-                    </h3>
+              {/* Features */}
+              <div className='space-y-4'>
+                {loge.features.map((feature, i) => (
+                  <div
+                    key={i}
+                    className='flex justify-between items-baseline pb-4 border-b border-white/5'
+                  >
+                    <span className='text-sm tracking-wide text-white/40 uppercase'>
+                      {feature.label}
+                    </span>
+                    <span className='text-base text-white/80 font-light'>
+                      {feature.value}
+                    </span>
                   </div>
+                ))}
+              </div>
 
-                  {/* Features */}
-                  <div className='space-y-4'>
-                    {loge.features.map((feature, i) => (
-                      <div
-                        key={i}
-                        className='flex justify-between items-baseline pb-3 border-b border-white/10'
-                      >
-                        <span className='text-sm tracking-wide text-white/50 uppercase'>
-                          {feature.label}
-                        </span>
-                        <span className='text-base text-white font-light'>
-                          {feature.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+              {/* Price */}
+              <div className='pt-6 flex items-baseline gap-3 border-t border-white/10'>
+                <span className='text-6xl font-light'>{loge.price}</span>
+                <span className='text-2xl text-white/40'>PLN</span>
+              </div>
 
-                  {/* Price & CTA */}
-                  <div className='pt-6'>
-                    <div className='flex items-baseline gap-2 mb-6'>
-                      <span className='text-5xl font-light'>{loge.price}</span>
-                      <span className='text-xl text-white/50'>PLN</span>
-                    </div>
-                    <button
-                      onClick={() => handleBookLoge(loge.id)}
-                      className='w-full text-center py-4 bg-white text-black hover:bg-white/90 transition-all duration-300 tracking-[0.2em] text-sm font-medium cursor-pointer'
-                    >
-                      ZAREZERWUJ TERAZ
-                    </button>
-                  </div>
-                </div>
+              {/* Hover Effect */}
+              <div className='mt-6 flex items-center gap-2 text-sm tracking-wider text-white/60 group-hover:text-white transition-colors'>
+                <span>WYBIERZ LOŻĘ</span>
+                <svg className='w-4 h-4 transform group-hover:translate-x-1 transition-transform' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 5l7 7-7 7' />
+                </svg>
               </div>
             </div>
-          </div>
+          </button>
         ))}
       </div>
 
-      {/* Benefits */}
-      <div className='bg-zinc-950 rounded-2xl p-8 md:p-12 border border-white/5'>
-        <h3 className='text-3xl md:text-4xl font-light tracking-wide mb-12 text-center'>
-          CO ZYSKUJESZ
-        </h3>
-        <div className='grid md:grid-cols-3 gap-8'>
-          <div className='text-center space-y-4'>
-            <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-6' />
-            <h4 className='text-xl font-light tracking-wide'>
+      {/* Benefits - Minimal */}
+      <div className='max-w-4xl mx-auto py-16 border-t border-white/5'>
+        <div className='text-center mb-12'>
+          <h3 className='text-3xl font-light tracking-wide text-white/80'>
+            CO ZYSKUJESZ
+          </h3>
+        </div>
+        <div className='grid md:grid-cols-3 gap-12'>
+          <div className='text-center space-y-3'>
+            <div className='w-px h-12 bg-gradient-to-b from-white/30 to-transparent mx-auto mb-4' />
+            <h4 className='text-lg font-light tracking-wide text-white/80'>
               Priorytetowe wejście
             </h4>
-            <p className='text-white/50 leading-relaxed text-sm'>
-              Omiń kolejki i wejdź bezpośrednio do swojej prywatnej strefy
+            <p className='text-white/40 leading-relaxed text-sm'>
+              Omiń kolejki i wejdź bezpośrednio do prywatnej strefy
             </p>
           </div>
 
-          <div className='text-center space-y-4'>
-            <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-6' />
-            <h4 className='text-xl font-light tracking-wide'>
+          <div className='text-center space-y-3'>
+            <div className='w-px h-12 bg-gradient-to-b from-white/30 to-transparent mx-auto mb-4' />
+            <h4 className='text-lg font-light tracking-wide text-white/80'>
               Dedykowany personel
             </h4>
-            <p className='text-white/50 leading-relaxed text-sm'>
-              Profesjonalny kelner i host dostępny przez cały wieczór
+            <p className='text-white/40 leading-relaxed text-sm'>
+              Profesjonalny kelner dostępny przez cały wieczór
             </p>
           </div>
 
-          <div className='text-center space-y-4'>
-            <div className='w-px h-16 bg-gradient-to-b from-white/50 to-transparent mx-auto mb-6' />
-            <h4 className='text-xl font-light tracking-wide'>
+          <div className='text-center space-y-3'>
+            <div className='w-px h-12 bg-gradient-to-b from-white/30 to-transparent mx-auto mb-4' />
+            <h4 className='text-lg font-light tracking-wide text-white/80'>
               Premium drinks menu
             </h4>
-            <p className='text-white/50 leading-relaxed text-sm'>
-              Ekskluzywna karta napojów i serwis kelnerski przy stoliku
+            <p className='text-white/40 leading-relaxed text-sm'>
+              Ekskluzywna karta napojów i serwis przy stoliku
             </p>
           </div>
         </div>
       </div>
 
-      {/* Events Modal */}
+      {/* Booking Form - Fullscreen */}
       {showEventModal && selectedLogeData && (
-        <div className='fixed inset-0 bg-black/90 backdrop-blur-sm z-50 flex items-center justify-center p-4'>
-          <div className='bg-zinc-950 border border-white/10 max-w-3xl w-full max-h-[90vh] overflow-y-auto rounded-xl'>
-            {/* Header */}
-            <div className='p-6 md:p-8 border-b border-white/10'>
-              <div className='flex items-start justify-between'>
+        <div className='fixed inset-0 bg-black z-50 overflow-y-auto'>
+          <div className='min-h-screen p-6 md:p-12'>
+            {/* Minimalist Header */}
+            <div className='max-w-4xl mx-auto mb-16'>
+              <div className='flex items-center justify-between'>
                 <div>
-                  <h3 className='text-2xl md:text-3xl font-light tracking-wide mb-2'>
+                  <div className='text-xs tracking-[0.3em] text-white/40 mb-3'>
+                    REZERWACJA
+                  </div>
+                  <h3 className='text-4xl font-light tracking-wide'>
                     {selectedLogeData.name}
                   </h3>
-                  <p className='text-white/50 text-sm tracking-wider'>
-                    Wybierz wydarzenie i alkohol
-                  </p>
                 </div>
                 <button
                   onClick={() => {
@@ -383,43 +386,40 @@ export const VIPLoges = () => {
                     setSelectedEvent(null);
                     setSelectedLoge(null);
                     setAlcoholList([]);
+                    setPromoCode("");
+                    setPromoValidation(null);
                   }}
-                  className='text-white/50 hover:text-white transition-colors'
+                  className='text-white/40 hover:text-white transition-colors'
                 >
-                  <svg
-                    className='w-6 h-6'
-                    fill='none'
-                    stroke='currentColor'
-                    viewBox='0 0 24 24'
-                  >
-                    <path
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                      strokeWidth={1.5}
-                      d='M6 18L18 6M6 6l12 12'
-                    />
+                  <svg className='w-7 h-7' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={1.5} d='M6 18L18 6M6 6l12 12' />
                   </svg>
                 </button>
               </div>
             </div>
 
             {/* Content */}
-            <div className='p-6 md:p-8 space-y-8'>
-              {/* Event Selector */}
-              <div>
-                <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
-                  Wybierz wydarzenie
-                </label>
+            <div className='max-w-4xl mx-auto space-y-12'>
+              {/* Step 1: Event Selector */}
+              <div className='pb-8 border-b border-white/10'>
+                <div className='text-center mb-8'>
+                  <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
+                    KROK 1
+                  </div>
+                  <h4 className='text-2xl font-light tracking-wide'>
+                    Wybierz wydarzenie
+                  </h4>
+                </div>
                 {loading ? (
-                  <div className='py-8 text-center text-white/50'>
+                  <div className='py-12 text-center text-white/40'>
                     Ładowanie wydarzeń...
                   </div>
                 ) : events.length === 0 ? (
-                  <div className='py-8 text-center text-white/50'>
+                  <div className='py-12 text-center text-white/40'>
                     Brak dostępnych wydarzeń
                   </div>
                 ) : (
-                  <div className='space-y-3'>
+                  <div className='space-y-2'>
                     {events.map((ev) => {
                       const available =
                         selectedLoge === "GOLD"
@@ -432,20 +432,20 @@ export const VIPLoges = () => {
                           key={ev.id}
                           onClick={() => !isDisabled && setSelectedEvent(ev)}
                           disabled={isDisabled}
-                          className={`w-full p-4 border transition-all text-left ${
+                          className={`w-full p-5 border transition-all text-left ${
                             selectedEvent?.id === ev.id
                               ? "bg-white text-black border-white"
                               : isDisabled
-                                ? "bg-transparent text-white/30 border-white/5 cursor-not-allowed"
-                                : "bg-transparent text-white border-white/10 hover:border-white/30"
+                                ? "bg-transparent text-white/20 border-white/5 cursor-not-allowed"
+                                : "bg-transparent text-white/80 border-white/10 hover:border-white/30"
                           }`}
                         >
                           <div className='flex items-center justify-between'>
                             <div>
-                              <div className='font-light tracking-wide mb-1'>
+                              <div className='font-light tracking-wide text-lg mb-1'>
                                 {ev.title}
                               </div>
-                              <div className='text-sm opacity-60'>
+                              <div className='text-sm opacity-50'>
                                 {new Date(ev.date).toLocaleDateString("pl-PL", {
                                   day: "numeric",
                                   month: "long",
@@ -455,11 +455,11 @@ export const VIPLoges = () => {
                             </div>
                             <div className='text-sm'>
                               {isDisabled ? (
-                                <span className='text-red-400'>
+                                <span className={selectedEvent?.id === ev.id ? 'text-red-600' : 'text-red-400'}>
                                   Brak miejsc
                                 </span>
                               ) : (
-                                <span className='opacity-60'>
+                                <span className='opacity-50'>
                                   {available} dostępne
                                 </span>
                               )}
@@ -472,60 +472,65 @@ export const VIPLoges = () => {
                 )}
               </div>
 
-              {/* Alcohol List */}
+              {/* Step 2: Alcohol Selection */}
               {selectedEvent && (
-                <div>
-                  <div className='flex items-center justify-between mb-4'>
-                    <label className='block text-sm tracking-wider text-white/50 uppercase'>
-                      Wybierz alkohole (min. 1)
-                    </label>
+                <div className='pb-8 border-b border-white/10'>
+                  <div className='text-center mb-8'>
+                    <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
+                      KROK 2
+                    </div>
+                    <h4 className='text-2xl font-light tracking-wide mb-6'>
+                      Wybierz alkohole
+                    </h4>
                     <button
                       onClick={addAlcohol}
-                      className='px-4 py-2 bg-white text-black text-xs tracking-wider hover:bg-white/90 transition-colors'
+                      className='px-8 py-3 border border-white/20 hover:border-white/40 text-xs tracking-wider transition-colors'
                     >
                       + DODAJ ALKOHOL
                     </button>
                   </div>
                   <div className='space-y-3'>
                     {alcoholList.map((item, index) => (
-                      <div key={index} className='border border-white/10 p-4'>
-                        <div className='grid grid-cols-1 md:grid-cols-3 gap-3'>
-                          <select
-                            value={item.name}
-                            onChange={(e) => updateAlcohol(index, 'name', e.target.value)}
-                            className='bg-black border border-white/20 px-3 py-2 text-white text-sm focus:outline-none focus:border-white/40'
-                          >
-                            {alcoholOptions.map((opt) => (
-                              <option key={opt.name} value={opt.name}>
-                                {opt.name} - {opt.price} PLN
-                              </option>
-                            ))}
-                          </select>
-                          <div className='flex items-center gap-2'>
+                      <div key={index} className='border border-white/5 p-6'>
+                        <div className='flex flex-col md:flex-row md:items-center gap-4'>
+                          <div className='flex-1'>
+                            <select
+                              value={item.name}
+                              onChange={(e) => updateAlcohol(index, 'name', e.target.value)}
+                              className='w-full bg-black border border-white/20 px-4 py-3 text-white focus:outline-none focus:border-white/40'
+                            >
+                              {alcoholOptions.map((opt) => (
+                                <option key={opt.name} value={opt.name}>
+                                  {opt.name} - {opt.price} PLN
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className='flex items-center gap-3'>
                             <button
                               onClick={() => updateAlcohol(index, 'quantity', Math.max(1, item.quantity - 1))}
-                              className='w-10 h-10 border border-white/20 hover:border-white/40 transition-colors text-lg'
+                              className='w-10 h-10 border border-white/20 hover:border-white/40 transition-colors'
                             >
                               −
                             </button>
-                            <div className='flex-1 text-center text-2xl font-light'>
+                            <div className='text-3xl font-light w-16 text-center'>
                               {item.quantity}
                             </div>
                             <button
                               onClick={() => updateAlcohol(index, 'quantity', item.quantity + 1)}
-                              className='w-10 h-10 border border-white/20 hover:border-white/40 transition-colors text-lg'
+                              className='w-10 h-10 border border-white/20 hover:border-white/40 transition-colors'
                             >
                               +
                             </button>
                           </div>
-                          <div className='flex items-center justify-between'>
-                            <span className='text-white/60 text-sm'>
-                              = {(item.price * item.quantity).toFixed(0)} PLN
+                          <div className='flex items-center justify-between md:justify-end gap-4 md:w-48'>
+                            <span className='text-white/60 text-lg font-light'>
+                              {(item.price * item.quantity).toFixed(0)} PLN
                             </span>
                             {alcoholList.length > 1 && (
                               <button
                                 onClick={() => removeAlcohol(index)}
-                                className='px-3 py-2 text-red-400 hover:text-red-300 text-xs transition-colors'
+                                className='text-red-400/60 hover:text-red-400 text-xs transition-colors'
                               >
                                 USUŃ
                               </button>
@@ -538,23 +543,31 @@ export const VIPLoges = () => {
                 </div>
               )}
 
-              {/* Number of People */}
+              {/* Step 3: Number of People */}
               {selectedEvent && (
-                <div>
-                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
-                    Liczba osób
-                  </label>
-                  <div className='flex items-center justify-center gap-6 p-6 border border-white/10'>
+                <div className='pb-8 border-b border-white/10'>
+                  <div className='text-center mb-8'>
+                    <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
+                      KROK 3
+                    </div>
+                    <h4 className='text-2xl font-light tracking-wide mb-2'>
+                      Liczba osób
+                    </h4>
+                    <p className='text-white/40 text-sm'>
+                      Maksymalnie {selectedLogeData.capacity} osób
+                    </p>
+                  </div>
+                  <div className='flex items-center justify-center gap-8'>
                     <button
                       onClick={() =>
                         setNumberOfPeople(Math.max(1, numberOfPeople - 1))
                       }
                       disabled={numberOfPeople <= 1}
-                      className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-2xl font-light'
+                      className='w-14 h-14 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-3xl font-light'
                     >
                       −
                     </button>
-                    <div className='text-4xl font-light w-20 text-center'>
+                    <div className='text-6xl font-light w-28 text-center'>
                       {numberOfPeople}
                     </div>
                     <button
@@ -567,37 +580,42 @@ export const VIPLoges = () => {
                         )
                       }
                       disabled={numberOfPeople >= selectedLogeData.capacity}
-                      className='w-12 h-12 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-2xl font-light'
+                      className='w-14 h-14 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-3xl font-light'
                     >
                       +
                     </button>
                   </div>
-                  <p className='text-xs text-white/40 text-center mt-2'>
-                    Maksymalnie {selectedLogeData.capacity} osób
-                  </p>
                 </div>
               )}
 
-              {/* Attendees Names */}
+              {/* Step 4: Attendees Names */}
               {selectedEvent && numberOfPeople > 0 && (
-                <div>
-                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
-                    Dane uczestników
-                  </label>
-                  <div className='space-y-3 max-h-[300px] overflow-y-auto pr-2'>
+                <div className='pb-8 border-b border-white/10'>
+                  <div className='text-center mb-8'>
+                    <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
+                      KROK 4
+                    </div>
+                    <h4 className='text-2xl font-light tracking-wide mb-2'>
+                      Dane uczestników
+                    </h4>
+                    <p className='text-white/40 text-sm'>
+                      Wymagane imię i nazwisko każdej osoby
+                    </p>
+                  </div>
+                  <div className='space-y-3 max-h-[400px] overflow-y-auto pr-2'>
                     {attendees
                       .slice(0, numberOfPeople)
                       .map((attendee, index) => (
                         <div
                           key={index}
-                          className='space-y-2 p-4 border border-white/10'
+                          className='space-y-3 p-5 border border-white/5'
                         >
-                          <div className='text-white/40 text-xs tracking-wider'>
+                          <div className='text-white/30 text-xs tracking-wider'>
                             {index === 0
                               ? "TY (WŁAŚCICIEL REZERWACJI)"
                               : `OSOBA ${index + 1}`}
                           </div>
-                          <div className='grid grid-cols-2 gap-2'>
+                          <div className='grid grid-cols-2 gap-3'>
                             <input
                               type='text'
                               placeholder='Imię'
@@ -607,7 +625,7 @@ export const VIPLoges = () => {
                                 newAttendees[index].firstName = e.target.value;
                                 setAttendees(newAttendees);
                               }}
-                              className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                              className='bg-black border border-white/20 px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
                             />
                             <input
                               type='text'
@@ -618,7 +636,7 @@ export const VIPLoges = () => {
                                 newAttendees[index].lastName = e.target.value;
                                 setAttendees(newAttendees);
                               }}
-                              className='bg-black border border-white/20 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
+                              className='bg-black border border-white/20 px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-white/40'
                             />
                           </div>
                         </div>
@@ -627,36 +645,41 @@ export const VIPLoges = () => {
                 </div>
               )}
 
-              {/* Security Option (tylko dla DIAMOND) */}
+              {/* Step 5: Additional Options */}
               {selectedEvent && selectedLoge === "DIAMOND" && (
-                <div>
-                  <label className='block text-sm tracking-wider text-white/50 uppercase mb-4'>
-                    Dodatkowe opcje
-                  </label>
+                <div className='pb-8 border-b border-white/10'>
+                  <div className='text-center mb-8'>
+                    <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
+                      KROK 5
+                    </div>
+                    <h4 className='text-2xl font-light tracking-wide'>
+                      Dodatkowe opcje
+                    </h4>
+                  </div>
                   <button
                     onClick={() => setSecurityIncluded(!securityIncluded)}
-                    className={`w-full p-4 border transition-all text-left ${
+                    className={`w-full p-6 border transition-all text-left ${
                       securityIncluded
                         ? "bg-white text-black border-white"
-                        : "bg-transparent text-white border-white/10 hover:border-white/30"
+                        : "bg-transparent text-white/80 border-white/10 hover:border-white/30"
                     }`}
                   >
                     <div className='flex items-center justify-between'>
-                      <div className='flex items-center gap-3'>
-                        <div className={`w-5 h-5 border-2 flex items-center justify-center ${
+                      <div className='flex items-center gap-4'>
+                        <div className={`w-6 h-6 border-2 flex items-center justify-center ${
                           securityIncluded ? "border-black bg-black" : "border-white/40"
                         }`}>
                           {securityIncluded && (
-                            <svg className='w-3 h-3 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                            <svg className='w-4 h-4 text-white' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
                               <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={3} d='M5 13l4 4L19 7' />
                             </svg>
                           )}
                         </div>
-                        <span className='font-light tracking-wide text-sm'>
+                        <span className='font-light tracking-wide text-lg'>
                           Ochrona VIP 24/7
                         </span>
                       </div>
-                      <span className='text-lg font-light'>
+                      <span className='text-2xl font-light'>
                         800 PLN
                       </span>
                     </div>
@@ -664,45 +687,118 @@ export const VIPLoges = () => {
                 </div>
               )}
 
-              {/* Price Summary */}
-              {selectedEvent && alcoholList.length > 0 && numberOfPeople > 0 && (
-                <div className='pt-6 border-t border-white/10 space-y-4'>
-                  <div className='flex justify-between text-white/50'>
-                    <span>Cena loży</span>
-                    <span>{selectedLogeData.price} PLN</span>
+              {/* Step 6: Promo Code */}
+              {selectedEvent && (
+                <div className='pb-8 border-b border-white/10'>
+                  <div className='text-center mb-8'>
+                    <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
+                      {selectedLoge === "DIAMOND" ? "KROK 6" : "KROK 5"}
+                    </div>
+                    <h4 className='text-2xl font-light tracking-wide mb-2'>
+                      Kod promocyjny
+                    </h4>
+                    <p className='text-white/40 text-sm'>
+                      Opcjonalnie
+                    </p>
                   </div>
-                  <div className='space-y-2'>
-                    {alcoholList.map((item, index) => (
-                      <div key={index} className='flex justify-between text-white/50 text-sm'>
-                        <span>{item.quantity}x {item.name}</span>
-                        <span>{(item.price * item.quantity).toFixed(0)} PLN</span>
-                      </div>
-                    ))}
+                  <div className='flex gap-3 max-w-xl mx-auto'>
+                    <input
+                      type='text'
+                      placeholder='Wprowadź kod promocyjny'
+                      value={promoCode}
+                      onChange={(e) => {
+                        setPromoCode(e.target.value.toUpperCase());
+                        setPromoValidation(null);
+                      }}
+                      disabled={validatingPromo}
+                      className='flex-1 bg-black border border-white/20 px-5 py-4 text-white font-mono tracking-wider text-center placeholder:text-white/30 focus:outline-none focus:border-white/40 disabled:opacity-50'
+                    />
+                    <button
+                      onClick={validatePromoCode}
+                      disabled={!promoCode.trim() || validatingPromo}
+                      className='px-8 py-4 border border-white/20 hover:border-white/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed text-xs tracking-wider'
+                    >
+                      {validatingPromo ? "..." : "ZASTOSUJ"}
+                    </button>
                   </div>
-                  {securityIncluded && (
-                    <div className='flex justify-between text-white/50'>
-                      <span>Ochrona VIP 24/7</span>
-                      <span>800 PLN</span>
+                  {promoValidation?.valid && (
+                    <div className='flex items-center justify-center gap-2 text-green-400 text-sm tracking-wide bg-green-500/10 px-4 py-3 border border-green-500/20 mt-4 max-w-xl mx-auto'>
+                      <svg className='w-5 h-5' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                        <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' />
+                      </svg>
+                      <span>Zniżka zastosowana: -{promoValidation.discountAmount} PLN</span>
                     </div>
                   )}
-                  <div className='flex justify-between text-2xl font-light pt-4 border-t border-white/10'>
-                    <span>Razem</span>
-                    <span>
-                      {selectedLogeData.price +
-                        totalAlcoholPrice +
-                        (securityIncluded ? 800 : 0)}{" "}
-                      PLN
-                    </span>
+                </div>
+              )}
+
+              {/* Final Summary & Checkout */}
+              {selectedEvent && alcoholList.length > 0 && numberOfPeople > 0 && (
+                <div className='pt-12'>
+                  <div className='text-center mb-8'>
+                    <div className='text-xs tracking-[0.3em] text-white/40 mb-2'>
+                      PODSUMOWANIE
+                    </div>
+                    <h4 className='text-2xl font-light tracking-wide'>
+                      Twoja rezerwacja
+                    </h4>
                   </div>
 
-                  {/* Action Button */}
-                  <button
-                    onClick={handleBooking}
-                    disabled={booking}
-                    className='w-full text-center py-4 bg-white text-black hover:bg-white/90 transition-all tracking-[0.2em] text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
-                  >
-                    {booking ? "PRZETWARZANIE..." : "POTWIERDŹ REZERWACJĘ"}
-                  </button>
+                  <div className='max-w-xl mx-auto space-y-6'>
+                    {/* Items breakdown */}
+                    <div className='space-y-3 pb-6 border-b border-white/10'>
+                      <div className='flex justify-between text-white/50'>
+                        <span>Loża {selectedLogeData.name}</span>
+                        <span className='font-light'>{selectedLogeData.price} PLN</span>
+                      </div>
+                      {alcoholList.map((item, index) => (
+                        <div key={index} className='flex justify-between text-white/50'>
+                          <span>{item.quantity}× {item.name}</span>
+                          <span className='font-light'>{(item.price * item.quantity).toFixed(0)} PLN</span>
+                        </div>
+                      ))}
+                      {securityIncluded && (
+                        <div className='flex justify-between text-white/50'>
+                          <span>Ochrona VIP 24/7</span>
+                          <span className='font-light'>800 PLN</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Discount */}
+                    {promoValidation?.valid && (
+                      <div className='pb-6 border-b border-white/10 space-y-3'>
+                        <div className='flex justify-between text-white/40'>
+                          <span>Przed zniżką</span>
+                          <span>{selectedLogeData.price + totalAlcoholPrice + (securityIncluded ? 800 : 0)} PLN</span>
+                        </div>
+                        <div className='flex justify-between text-green-400 font-light'>
+                          <span>Kod: {promoCode}</span>
+                          <span>-{promoValidation.discountAmount} PLN</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Total */}
+                    <div className='flex justify-between items-baseline pt-6 border-t border-white/10'>
+                      <span className='text-xl tracking-wide text-white/60'>RAZEM</span>
+                      <span className='text-5xl font-light'>
+                        {promoValidation?.valid 
+                          ? promoValidation.finalAmount
+                          : selectedLogeData.price + totalAlcoholPrice + (securityIncluded ? 800 : 0)}
+                        <span className='text-2xl text-white/40 ml-2'>PLN</span>
+                      </span>
+                    </div>
+
+                    {/* Action Button */}
+                    <button
+                      onClick={handleBooking}
+                      disabled={booking}
+                      className='w-full text-center py-6 bg-white text-black hover:bg-white/90 transition-all tracking-[0.25em] text-sm font-light disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-8'
+                    >
+                      {booking ? "PRZETWARZANIE..." : "POTWIERDŹ REZERWACJĘ"}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
