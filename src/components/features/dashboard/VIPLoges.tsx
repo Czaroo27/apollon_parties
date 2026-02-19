@@ -21,6 +21,7 @@ interface Event {
 
 const alcoholOptions = [
   { name: "Belvedere", price: 500 },
+  { name: "Belvedere 1.75L", price: 1400 },
   { name: "Belvedere Chrome", price: 900 },
   { name: "Tequila Olmeca", price: 490 },
   { name: "Whisky Jack Daniels", price: 440 },
