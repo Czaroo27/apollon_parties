@@ -214,10 +214,10 @@ export default function BuyTicketPage() {
     !isEventStarted && event.salesEnabled && availableTickets > 0;
 
   return (
-    <div className='min-h-screen bg-black text-white flex flex-col'>
+    <div className='min-h-screen w-full min-w-0 bg-black text-white flex flex-col overflow-x-hidden'>
       {/* Header */}
-      <div className='border-b border-white/10'>
-        <div className='max-w-7xl mx-auto px-6 py-6'>
+      <div className='border-b border-white/10 flex-shrink-0'>
+        <div className='w-full max-w-7xl mx-auto px-4 sm:px-6 py-6'>
           <div className='flex items-center justify-between'>
             <button
               onClick={() => router.back()}
@@ -234,13 +234,13 @@ export default function BuyTicketPage() {
       </div>
 
       {/* Content */}
-      <div className='flex-1 max-w-7xl w-full mx-auto px-6 py-12'>
-        <div className='grid lg:grid-cols-2 gap-12 h-full'>
+      <div className='flex-1 w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12'>
+        <div className='grid lg:grid-cols-2 gap-8 lg:gap-12 min-w-0'>
           {/* Left: Image & Details */}
-          <div className='flex flex-col gap-8'>
+          <div className='flex flex-col gap-6 lg:gap-8 min-w-0'>
             {/* Image */}
             {event.image && (
-              <div className='relative h-[300px] lg:h-[400px] overflow-hidden'>
+              <div className='relative w-full h-[240px] sm:h-[300px] lg:h-[400px] overflow-hidden rounded-none'>
                 <div
                   className='absolute inset-0 bg-cover bg-center'
                   style={{ backgroundImage: `url(${event.image})` }}
@@ -250,7 +250,7 @@ export default function BuyTicketPage() {
             )}
 
             {/* Info */}
-            <div className='space-y-6'>
+            <div className='space-y-6 min-w-0'>
               <div>
                 <div className='text-white/30 text-xs tracking-[0.2em] mb-4'>
                   {formattedDate} • {formattedTime}
@@ -263,28 +263,23 @@ export default function BuyTicketPage() {
                 </p>
               </div>
 
-              <div className='grid grid-cols-2 gap-6 pt-6 border-t border-white/10'>
-                <div>
+              <div className='grid grid-cols-2 gap-4 sm:gap-6 pt-6 border-t border-white/10'>
+                <div className='min-w-0'>
                   <div className='text-white/30 text-xs tracking-[0.2em] mb-2'>
                     LOKALIZACJA
                   </div>
-                  <div className='text-white/80 text-sm'>{event.location}</div>
+                  <div className='text-white/80 text-sm break-words'>{event.location}</div>
                 </div>
                 <div>
-                  {/* <div className='text-white/30 text-xs tracking-[0.2em] mb-2'>
-                    DOSTĘPNOŚĆ
-                  </div>
-                  <div className='text-white/80 text-sm'>
-                    {availableTickets} / {event.capacity}
-                  </div> */}
+                  {/* placeholder for alignment */}
                 </div>
               </div>
             </div>
           </div>
 
           {/* Right: Purchase Form */}
-          <div className='flex items-center'>
-            <div className='border border-white/10 p-10 w-full space-y-8'>
+          <div className='flex items-center min-w-0'>
+            <div className='border border-white/10 p-6 sm:p-10 w-full min-w-0 space-y-6 sm:space-y-8'>
               <div className='text-center pb-6 border-b border-white/10'>
                 <div className='text-white/30 text-xs tracking-[0.3em] mb-4'>
                   CENA BILETU
@@ -368,7 +363,7 @@ export default function BuyTicketPage() {
                 <div className='text-white/30 text-xs tracking-[0.2em] text-center'>
                   KOD PROMOCYJNY (OPCJONALNIE)
                 </div>
-                <div className='flex gap-2'>
+                <div className='flex gap-2 min-w-0'>
                   <input
                     type='text'
                     placeholder='Wprowadź kod'
@@ -378,7 +373,7 @@ export default function BuyTicketPage() {
                       setPromoValidation(null);
                     }}
                     disabled={validatingPromo}
-                    className='flex-1 bg-black border border-white/20 px-4 py-3 text-sm text-white font-mono tracking-wider placeholder:text-white/30 focus:outline-none focus:border-white/40 disabled:opacity-50'
+                    className='flex-1 min-w-0 bg-black border border-white/20 px-4 py-3 text-sm text-white font-mono tracking-wider placeholder:text-white/30 focus:outline-none focus:border-white/40 disabled:opacity-50'
                   />
                   <button
                     onClick={validatePromoCode}

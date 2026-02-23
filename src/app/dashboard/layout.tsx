@@ -79,7 +79,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className='min-h-screen bg-black'>
+    <div className='min-h-screen w-full min-w-0 bg-black overflow-x-hidden'>
       {/* Impersonation Banner */}
       {impersonatedUser && (
         <div className='bg-cyan-500/20 border-b border-cyan-500/30 py-3'>
@@ -102,8 +102,8 @@ export default function DashboardLayout({
         </div>
       )}
       
-      <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8'>
-        <div className='flex gap-4 md:gap-8 relative'>
+      <div className='w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8 min-w-0'>
+        <div className='flex gap-4 md:gap-8 relative min-w-0'>
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}

@@ -161,8 +161,6 @@ export const EventsSection = () => {
                     description={event.description}
                     time={formatTime(event.date)}
                     price={`Od ${event.price} PLN`}
-                    isSecret={event.isSecret}
-                    revealAt={event.revealAt}
                   />
                 </motion.div>
               ))}

@@ -4,6 +4,12 @@ interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
+  /** Wersja tekstowa – zmniejsza ryzyko spamu i poprawia dostarczalność */
+  text?: string;
+  /** Adres odpowiedzi (np. info@domena.pl) */
+  replyTo?: string;
+  /** URL rezygnacji z newslettera – silnie poprawia dostarczalność */
+  listUnsubscribe?: string;
 }
 
 function createTransporter() {
@@ -30,12 +36,23 @@ function createTransporter() {
   });
 }
 
-export async function sendEmail({ to, subject, html }: SendEmailParams) {
+/** Usuwa tagi HTML i zwraca wersję tekstową (dla multipart/alternative – mniej spamu). */
+export function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>/gi, "\n")
+    .replace(/<\/div>/gi, "\n")
+    .replace(/<li>/gi, "• ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export async function sendEmail({ to, subject, html, text, replyTo, listUnsubscribe }: SendEmailParams) {
   console.log("📧 sendEmail called - to:", to, "subject:", subject);
 
   const transporter = createTransporter();
 
-  // Verify SMTP connection first
   try {
     await transporter.verify();
     console.log("📧 SMTP connection verified OK");
@@ -46,13 +63,28 @@ export async function sendEmail({ to, subject, html }: SendEmailParams) {
 
   try {
     const fromAddress = process.env.EMAIL_SERVER_USER || "info@apollonparties.pl";
+    const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.pl";
 
-    const info = await transporter.sendMail({
+    const mailOptions: Parameters<ReturnType<typeof createTransporter>["sendMail"]>[0] = {
       from: `"Apollon Parties" <${fromAddress}>`,
       to,
       subject,
       html,
-    });
+      replyTo: replyTo || fromAddress,
+      headers: {
+        "X-Mailer": "Apollon-Parties",
+        "List-Unsubscribe": listUnsubscribe
+          ? `<${listUnsubscribe}>`
+          : `<${baseUrl}/dashboard>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
+    };
+
+    if (text) {
+      mailOptions.text = text;
+    }
+
+    const info = await transporter.sendMail(mailOptions);
 
     console.log("✅ Email SENT! MessageID:", info.messageId, "Response:", info.response);
     return { success: true, messageId: info.messageId };
