@@ -151,7 +151,26 @@ export async function POST(req: NextRequest) {
       totalPrice = Math.max(0, totalPrice - promoCodeData.discountAmount);
     }
 
-    // Utwórz sesję płatności Stripe
+    // Stripe metadata ma limit 500 znaków na wartość – zapisujemy pełne dane w DB
+    const pending = await prisma.logePendingCheckout.create({
+      data: {
+        userId: user.id,
+        eventId: eventId,
+        logeType: logeType,
+        alcoholList: JSON.stringify(alcoholList),
+        totalAlcoholPrice: alcoholPrice,
+        securityIncluded: !!securityIncluded,
+        securityPrice: securityPrice,
+        totalPrice: totalPrice,
+        attendees: JSON.stringify(attendees),
+        comment: comment?.trim() || null,
+        promoCodeId: promoCodeData?.id || null,
+        promoCodeCode: promoCodeData?.code || null,
+        discountAmount: promoCodeData?.discountAmount ?? 0,
+      },
+    });
+
+    // Utwórz sesję płatności Stripe – metadata zawiera tylko krótki pendingId
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card", "blik"],
@@ -174,20 +193,8 @@ export async function POST(req: NextRequest) {
       cancel_url: `${process.env.NEXTAUTH_URL}/dashboard/vip?canceled=true`,
       customer_email: user.email,
       metadata: {
-        userId: user.id,
-        eventId: eventId,
-        logeType: logeType,
-        alcoholList: JSON.stringify(alcoholList),
-        totalAlcoholPrice: alcoholPrice.toString(),
-        securityIncluded: securityIncluded ? "true" : "false",
-        securityPrice: securityPrice.toString(),
-        totalPrice: totalPrice.toString(),
-        attendees: JSON.stringify(attendees),
-        comment: comment?.trim() || "",
         type: "loge",
-        promoCodeId: promoCodeData?.id || "",
-        promoCodeCode: promoCodeData?.code || "",
-        discountAmount: promoCodeData?.discountAmount.toString() || "0",
+        pendingId: pending.id,
       },
     });
 

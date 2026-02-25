@@ -118,6 +118,26 @@ model Event {
   @@map("events")
 }
 
+model LogePendingCheckout {
+  id                String   @id @default(cuid())
+  userId            String
+  eventId           String
+  logeType          LogeType
+  alcoholList       String   @db.Text
+  totalAlcoholPrice Decimal  @db.Decimal(10, 2)
+  securityIncluded  Boolean  @default(false)
+  securityPrice     Decimal  @default(0) @db.Decimal(10, 2)
+  totalPrice        Decimal  @db.Decimal(10, 2)
+  attendees         String   @db.Text
+  comment           String?  @db.Text
+  promoCodeId       String?  @default("")
+  promoCodeCode     String?  @default("")
+  discountAmount    Decimal  @default(0) @db.Decimal(10, 2)
+  createdAt         DateTime @default(now())
+
+  @@map("loge_pending_checkouts")
+}
+
 model LogeBooking {
   id                String       @id @default(cuid())
   userId            String

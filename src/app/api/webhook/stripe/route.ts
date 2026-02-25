@@ -75,14 +75,27 @@ export async function POST(req: NextRequest) {
       const metadata = session.metadata!;
 
       if (metadata.type === "loge") {
-        // Rezerwacja loży VIP
-        const attendees = JSON.parse(metadata.attendees);
+        // Rezerwacja loży VIP – dane z LogePendingCheckout (limit Stripe metadata 500 znaków)
+        const pendingId = metadata.pendingId;
+        if (!pendingId) {
+          throw new Error("Missing pendingId in loge metadata");
+        }
+
+        const pending = await prisma.logePendingCheckout.findUnique({
+          where: { id: pendingId },
+        });
+
+        if (!pending) {
+          console.error("❌ Loge pending checkout not found:", pendingId);
+          throw new Error("Loge pending checkout not found");
+        }
+
+        const attendees = JSON.parse(pending.attendees) as Array<{ firstName: string; lastName: string }>;
         const qrCode = randomBytes(16).toString("hex");
         const purchaseId = randomBytes(8).toString("hex");
 
-        // Pobierz dane eventu i użytkownika
-        const event = await prisma.event.findUnique({
-          where: { id: metadata.eventId },
+        const eventData = await prisma.event.findUnique({
+          where: { id: pending.eventId },
           select: {
             title: true,
             date: true,
@@ -92,80 +105,74 @@ export async function POST(req: NextRequest) {
         });
 
         const user = await prisma.user.findUnique({
-          where: { id: metadata.userId },
+          where: { id: pending.userId },
           select: { email: true },
         });
 
-        if (!event || !user) {
+        if (!eventData || !user) {
           console.error("❌ Event or user not found for loge!");
           throw new Error("Event or user not found");
         }
-        
+
         console.log("✅ Event and user found for loge");
         console.log("📧 User email:", user.email);
 
-        // Utwórz rezerwację loży
         console.log("🏆 Creating loge booking in database...");
-        const alcoholListData = metadata.alcoholList ? JSON.parse(metadata.alcoholList) : [];
-        
         const logeBooking = await prisma.logeBooking.create({
           data: {
-            userId: metadata.userId,
-            eventId: metadata.eventId,
-            logeType: metadata.logeType as "GOLD" | "DIAMOND",
-            alcoholList: metadata.alcoholList || "[]",
-            totalAlcoholPrice: Number(metadata.totalAlcoholPrice || 0),
-            securityIncluded: metadata.securityIncluded === "true",
-            securityPrice: Number(metadata.securityPrice || 0),
-            totalPrice: Number(metadata.totalPrice),
+            userId: pending.userId,
+            eventId: pending.eventId,
+            logeType: pending.logeType,
+            alcoholList: pending.alcoholList,
+            totalAlcoholPrice: pending.totalAlcoholPrice,
+            securityIncluded: pending.securityIncluded,
+            securityPrice: pending.securityPrice,
+            totalPrice: pending.totalPrice,
             qrCode: qrCode,
-            attendees: JSON.stringify(attendees),
-            comment: metadata.comment || undefined,
+            attendees: pending.attendees,
+            comment: pending.comment || undefined,
           } as any,
         });
 
         console.log("✅ Loge booking created");
 
-        // Obsługa kodu promocyjnego
-        if (metadata.promoCodeId && metadata.discountAmount) {
+        if (pending.promoCodeId && Number(pending.discountAmount) > 0) {
           console.log("🎁 Processing promo code usage...");
           try {
             await prisma.promoCodeUsage.create({
               data: {
-                promoCodeId: metadata.promoCodeId,
-                userId: metadata.userId,
-                discountAmount: Number(metadata.discountAmount),
+                promoCodeId: pending.promoCodeId,
+                userId: pending.userId,
+                discountAmount: pending.discountAmount,
               },
             });
 
             await prisma.promoCode.update({
-              where: { id: metadata.promoCodeId },
+              where: { id: pending.promoCodeId },
               data: { usedCount: { increment: 1 } },
             });
 
-            console.log(`✅ Promo code ${metadata.promoCodeCode} usage recorded`);
+            console.log(`✅ Promo code ${pending.promoCodeCode} usage recorded`);
           } catch (promoError) {
             console.error("❌ Error recording promo code usage:", promoError);
           }
         }
 
-        // Dodaj 15 punktów VIP za loże
         console.log("🌟 Adding VIP points for loge...");
         await prisma.user.update({
-          where: { id: metadata.userId },
+          where: { id: pending.userId },
           data: { vipPoints: { increment: 15 } },
         });
         console.log("✅ Added 15 VIP points");
 
-        // Utwórz bilety VIP dla każdego uczestnika
         console.log(`🎫 Creating ${attendees.length} VIP tickets...`);
         for (const attendee of attendees) {
           const ticketQrCode = randomBytes(16).toString("hex");
           await prisma.ticket.create({
             data: {
-              userId: metadata.userId,
-              eventId: metadata.eventId,
-              logeType: metadata.logeType as "GOLD" | "DIAMOND",
+              userId: pending.userId,
+              eventId: pending.eventId,
+              logeType: pending.logeType,
               qrCode: ticketQrCode,
               status: "ACTIVE",
               attendeeFirstName: attendee.firstName,
@@ -176,46 +183,44 @@ export async function POST(req: NextRequest) {
             },
           });
         }
-        
+
         console.log(`✅ Created ${attendees.length} VIP tickets grouped by purchaseId: ${purchaseId}`);
 
-        // Zmniejsz dostępność lóż
         console.log("📉 Decreasing loge availability...");
-        if (metadata.logeType === "GOLD") {
+        if (pending.logeType === "GOLD") {
           await prisma.event.update({
-            where: { id: metadata.eventId },
+            where: { id: pending.eventId },
             data: { goldLogesAvailable: { decrement: 1 } },
           });
-          console.log("✅ Decreased GOLD loge availability");
         } else {
           await prisma.event.update({
-            where: { id: metadata.eventId },
+            where: { id: pending.eventId },
             data: { diamondLogesAvailable: { decrement: 1 } },
           });
-          console.log("✅ Decreased DIAMOND loge availability");
         }
 
+        await prisma.logePendingCheckout.delete({ where: { id: pendingId } });
+
         console.log(
-          `✅ Created loge booking ${metadata.logeType} for event ${metadata.eventId} (Payment ID: ${session.payment_intent})`,
+          `✅ Created loge booking ${pending.logeType} for event ${pending.eventId} (Payment ID: ${session.payment_intent})`,
         );
 
-        // Wyślij email potwierdzający loże VIP
         try {
           console.log("📧 Sending VIP loge confirmation email to:", user.email);
-          
+
           const emailHtml = getTicketPurchaseEmailTemplate({
-            eventTitle: event.title,
+            eventTitle: eventData.title,
             ticketCount: attendees.length,
-            totalPrice: metadata.totalPrice,
-            eventDate: event.date,
-            eventLocation: event.location,
+            totalPrice: String(pending.totalPrice),
+            eventDate: eventData.date,
+            eventLocation: eventData.location,
             attendees: attendees,
-            logeType: metadata.logeType,
+            logeType: pending.logeType,
           });
 
           await sendEmail({
             to: user.email!,
-            subject: `Potwierdzenie zakupu - Loza ${metadata.logeType} - ${event.title}`,
+            subject: `Potwierdzenie zakupu - Loza ${pending.logeType} - ${eventData.title}`,
             html: emailHtml,
           });
 
