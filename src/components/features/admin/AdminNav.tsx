@@ -41,6 +41,11 @@ const navItems = [
     href: "/admin/users",
   },
   {
+    id: "phone-calls",
+    label: "DZWONIENIE",
+    href: "/admin/phone-calls",
+  },
+  {
     id: "alcohol-sales",
     label: "SPRZEDAŻ ALKOHOLU",
     href: "/admin/alcohol-sales",

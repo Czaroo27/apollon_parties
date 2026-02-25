@@ -264,8 +264,7 @@ export function getVerificationEmailTemplate(
                     <!-- Address -->
                     <p style="margin: 0 0 24px; font-size: 12px; line-height: 1.5; color: #666666;">
                       Apollon Parties Club<br>
-                      ul. Ekskluzywna 1<br>
-                      00-001 Warszawa, Polska
+                     
                     </p>
 
                     <!-- Copyright -->

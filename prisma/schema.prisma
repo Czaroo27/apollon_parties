@@ -22,6 +22,7 @@ model User {
   isVerified    Boolean   @default(false)
   isBlocked     Boolean   @default(false)
   vipPoints     Int       @default(0)
+  lastCallAt    DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
