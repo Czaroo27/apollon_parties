@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import PDFKit from "pdfkit";
+import { jsPDF } from "jspdf";
 
 export interface TicketData {
   id: string;
@@ -14,187 +14,118 @@ export interface TicketData {
 }
 
 export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
-  return new Promise(async (resolve, reject) => {
-    try {
-      console.log("📄 Generating PDF for ticket:", ticket.id);
-      
-      // Generate QR code as buffer (nie data URL!)
-      console.log("📄 Generating QR code...");
-      const qrCodeBuffer = await QRCode.toBuffer(ticket.qrCode, {
-        type: 'png',
-        width: 300,
-        margin: 2,
-        color: {
-          dark: "#000000",
-          light: "#FFFFFF",
-        },
-        errorCorrectionLevel: 'H',
-      });
-      console.log("✅ QR code generated, size:", qrCodeBuffer.length, "bytes");
+  try {
+    console.log("📄 Generating PDF for ticket:", ticket.id);
 
-      // Create PDF document
-      console.log("📄 Creating PDF document...");
-      const doc = new PDFKit({
-        size: "A4",
-        margin: 60,
-      });
+    const qrDataUrl = await QRCode.toDataURL(ticket.qrCode, {
+      type: "image/png",
+      width: 300,
+      margin: 2,
+      color: { dark: "#000000", light: "#FFFFFF" },
+      errorCorrectionLevel: "H",
+    });
 
-      const chunks: Buffer[] = [];
+    const doc = new jsPDF({ format: "a4", unit: "mm" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 20;
+    let y = 25;
 
-      doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-      doc.on("end", () => {
-        console.log("✅ PDF document generated successfully");
-        resolve(Buffer.concat(chunks));
-      });
-      doc.on("error", (err) => {
-        console.error("❌ PDF generation error:", err);
-        reject(err);
-      });
+    doc.setFillColor(0, 0, 0);
+    doc.rect(0, 0, pageWidth, pageHeight, "F");
 
-      // Set background to black
-      doc.rect(0, 0, doc.page.width, doc.page.height).fill("#000000");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(28);
+    doc.text("BILET WSTEPU", pageWidth / 2, y, { align: "center" });
+    y += 15;
 
-      // Title
-      doc
-        .font("Helvetica")
-        .fontSize(32)
-        .fillColor("#FFFFFF")
-        .text("BILET WSTĘPU", { align: "center", characterSpacing: 8 });
+    doc.setFontSize(18);
+    doc.text(ticket.eventTitle, pageWidth / 2, y, { align: "center" });
+    y += 10;
 
-      doc.moveDown(1.5);
-
-      // Event title
-      doc
-        .font("Helvetica")
-        .fontSize(24)
-        .fillColor("#FFFFFF")
-        .text(ticket.eventTitle, { align: "center" });
-
-      // Loge type if exists
-      if (ticket.logeType) {
-        doc.moveDown(0.3);
-        const logeColor = ticket.logeType === "GOLD" ? "#FFD700" : "#9370DB";
-        doc
-          .font("Helvetica")
-          .fontSize(16)
-          .fillColor(logeColor)
-          .text(`Loża ${ticket.logeType}`, { align: "center" });
-      }
-
-      doc.moveDown(2);
-
-      // QR Code
-      const qrSize = 280;
-      const qrX = (doc.page.width - qrSize) / 2;
-      const qrY = doc.y;
-      
-      console.log("📄 Adding QR code to PDF at position:", qrX, qrY);
-      doc.image(qrCodeBuffer, qrX, qrY, {
-        width: qrSize,
-        height: qrSize,
-        align: 'center',
-      });
-
-      // Przesuń kursor poniżej QR kodu
-      doc.y = qrY + qrSize + 30;
-
-      // Event details
-      const eventDate = new Date(ticket.eventDate);
-      const formattedDate = eventDate.toLocaleDateString("pl-PL", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      });
-      const formattedTime = eventDate.toLocaleTimeString("pl-PL", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-
-      const leftMargin = 60;
-      const lineHeight = 30;
-      let currentY = doc.y;
-
-      if (ticket.attendeeFirstName && ticket.attendeeLastName) {
-        doc
-          .font("Helvetica")
-          .fontSize(16)
-          .fillColor("#999999")
-          .text("Należy do: ", leftMargin, currentY, { continued: true })
-          .fillColor("#FFFFFF")
-          .text(`${ticket.attendeeFirstName} ${ticket.attendeeLastName}`);
-        currentY += lineHeight;
-      }
-
-      doc
-        .font("Helvetica")
-        .fontSize(16)
-        .fillColor("#999999")
-        .text("Data: ", leftMargin, currentY, { continued: true })
-        .fillColor("#FFFFFF")
-        .text(formattedDate);
-      currentY += lineHeight;
-
-      doc
-        .font("Helvetica")
-        .fontSize(16)
-        .fillColor("#999999")
-        .text("Godzina: ", leftMargin, currentY, { continued: true })
-        .fillColor("#FFFFFF")
-        .text(formattedTime);
-      currentY += lineHeight;
-
-      doc
-        .font("Helvetica")
-        .fontSize(16)
-        .fillColor("#999999")
-        .text("Miejsce: ", leftMargin, currentY, { continued: true })
-        .fillColor("#FFFFFF")
-        .text(ticket.eventLocation);
-      currentY += lineHeight;
-
-      doc
-        .font("Helvetica")
-        .fontSize(16)
-        .fillColor("#999999")
-        .text("Numer biletu: ", leftMargin, currentY, { continued: true })
-        .font("Courier")
-        .fillColor("#FFFFFF")
-        .text(`#${ticket.id.slice(0, 8).toUpperCase()}`);
-      currentY += lineHeight;
-
-      if (!ticket.logeType) {
-        doc
-          .font("Helvetica")
-          .fontSize(16)
-          .fillColor("#999999")
-          .text("Cena: ", leftMargin, currentY, { continued: true })
-          .fillColor("#FFFFFF")
-          .text(`${ticket.eventPrice} PLN`);
-        currentY += lineHeight;
-      }
-
-      // Footer
-      doc.moveDown(4);
-      doc
-        .font("Helvetica")
-        .fontSize(12)
-        .fillColor("#666666")
-        .text("Pokaż ten bilet przy wejściu na wydarzenie", {
-          align: "center",
-        });
-
-      console.log("📄 Finalizing PDF...");
-      doc.end();
-    } catch (error) {
-      console.error("❌ Error in PDF generation:");
-      console.error(error);
-      if (error instanceof Error) {
-        console.error("Error message:", error.message);
-        console.error("Error stack:", error.stack);
-      }
-      reject(error);
+    if (ticket.logeType) {
+      const [r, g, b] = ticket.logeType === "GOLD" ? [255, 215, 0] : [147, 112, 219];
+      doc.setTextColor(r, g, b);
+      doc.setFontSize(14);
+      doc.text(`Loza ${ticket.logeType}`, pageWidth / 2, y, { align: "center" });
+      doc.setTextColor(255, 255, 255);
+      y += 12;
+    } else {
+      y += 5;
     }
-  });
+
+    const qrSize = 75;
+    const qrX = (pageWidth - qrSize) / 2;
+    doc.addImage(qrDataUrl, "PNG", qrX, y, qrSize, qrSize);
+    y += qrSize + 15;
+
+    const eventDate = new Date(ticket.eventDate);
+    const formattedDate = eventDate.toLocaleDateString("pl-PL", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+    const formattedTime = eventDate.toLocaleTimeString("pl-PL", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    doc.setFontSize(11);
+    const lineH = 8;
+
+    if (ticket.attendeeFirstName && ticket.attendeeLastName) {
+      doc.setTextColor(153, 153, 153);
+      doc.text("Nalezy do: ", margin, y);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`${ticket.attendeeFirstName} ${ticket.attendeeLastName}`, margin + 28, y);
+      y += lineH;
+    }
+
+    doc.setTextColor(153, 153, 153);
+    doc.text("Data: ", margin, y);
+    doc.setTextColor(255, 255, 255);
+    doc.text(formattedDate, margin + 18, y);
+    y += lineH;
+
+    doc.setTextColor(153, 153, 153);
+    doc.text("Godzina: ", margin, y);
+    doc.setTextColor(255, 255, 255);
+    doc.text(formattedTime, margin + 28, y);
+    y += lineH;
+
+    doc.setTextColor(153, 153, 153);
+    doc.text("Miejsce: ", margin, y);
+    doc.setTextColor(255, 255, 255);
+    doc.text(ticket.eventLocation, margin + 28, y);
+    y += lineH;
+
+    doc.setTextColor(153, 153, 153);
+    doc.text("Numer biletu: ", margin, y);
+    doc.setTextColor(255, 255, 255);
+    doc.text(`#${ticket.id.slice(0, 8).toUpperCase()}`, margin + 38, y);
+    y += lineH;
+
+    if (!ticket.logeType) {
+      doc.setTextColor(153, 153, 153);
+      doc.text("Cena: ", margin, y);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`${ticket.eventPrice} PLN`, margin + 20, y);
+      y += lineH;
+    }
+
+    y = pageHeight - 25;
+    doc.setFontSize(10);
+    doc.setTextColor(102, 102, 102);
+    doc.text("Pokaz ten bilet przy wejsciu na wydarzenie", pageWidth / 2, y, { align: "center" });
+
+    const pdfOutput = doc.output("arraybuffer");
+    const buffer = Buffer.from(pdfOutput);
+    console.log("✅ PDF generated successfully");
+    return buffer;
+  } catch (error) {
+    console.error("❌ PDF generation error:", error);
+    throw error;
+  }
 }
 
 export function getTicketFileName(
@@ -202,7 +133,6 @@ export function getTicketFileName(
   firstName: string,
   lastName: string,
 ): string {
-  // Format: [impreza]_[imie]_[nazwisko].pdf
   const sanitize = (str: string) =>
     str
       .replace(/[^a-zA-Z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, "_")
