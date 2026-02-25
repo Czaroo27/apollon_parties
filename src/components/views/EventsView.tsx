@@ -239,7 +239,7 @@ export default function EventsView() {
                           </div>
                           {event.salesEnabled ? (
                             <Link
-                              href={`/loges/`}
+                              href={`/dashboard/vip`}
                               className='px-4 md:px-6 py-1.5 md:py-2 bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all duration-300'
                             >
                               <span className='text-[10px] md:text-xs tracking-[0.15em] md:tracking-[0.2em]'>
