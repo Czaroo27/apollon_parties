@@ -3,7 +3,7 @@
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { QRScanner } from "@/components/features/scanner/QRScanner";
+import ScannerView from "@/components/views/ScannerView";
 
 export default function ScannerPage() {
   const { data: session, status } = useSession();
@@ -32,27 +32,16 @@ export default function ScannerPage() {
 
   if (status === "loading" || !userRole) {
     return (
-      <div className='min-h-screen bg-black flex items-center justify-center'>
-        <div className='text-white text-xl'>Ładowanie...</div>
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-white text-xl">Ładowanie...</div>
       </div>
     );
   }
 
   return (
-    <div className='min-h-screen bg-black'>
-      {/* Header */}
-      <div className='border-b border-white/10 py-4'>
-        <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between'>
-          <div className='flex items-center gap-4'>
-            <h1 className='text-xl md:text-2xl font-light tracking-[0.15em] text-white'>
-              SKANER QR
-            </h1>
-            {userRole === "BOUNCER" && (
-              <span className='px-3 py-1 bg-cyan-500/20 border border-cyan-500/30 text-cyan-400 text-xs tracking-wider'>
-                BRAMKARZ
-              </span>
-            )}
-          </div>
+    <div className="min-h-screen bg-black">
+      <div className="border-b border-white/10 py-4">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-end">
           <button
             onClick={() => {
               if (userRole === "ADMIN") {
@@ -61,16 +50,14 @@ export default function ScannerPage() {
                 window.location.href = "/api/auth/signout";
               }
             }}
-            className='px-4 py-2 border border-white/20 text-white/60 hover:text-white hover:border-white/40 text-sm transition-colors'
+            className="px-4 py-2 border border-white/20 text-white/60 hover:text-white hover:border-white/40 text-sm transition-colors"
           >
             {userRole === "ADMIN" ? "Panel Admin" : "Wyloguj"}
           </button>
         </div>
       </div>
-
-      {/* Scanner */}
-      <div className='max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
-        <QRScanner />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
+        <ScannerView headerBadge={userRole === "BOUNCER" ? "BRAMKARZ" : "ADMIN"} />
       </div>
     </div>
   );
