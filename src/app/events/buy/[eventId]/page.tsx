@@ -29,6 +29,14 @@ export default function GuestBuyPage() {
     firstName: "",
     lastName: "",
   });
+  const [promoCode, setPromoCode] = useState("");
+  const [promoValidation, setPromoValidation] = useState<{
+    valid: boolean;
+    promoCodeId?: string;
+    discountAmount?: number;
+    finalAmount?: number;
+  } | null>(null);
+  const [validatingPromo, setValidatingPromo] = useState(false);
 
   useEffect(() => {
     if (params.eventId) {
@@ -52,6 +60,37 @@ export default function GuestBuyPage() {
     }
   };
 
+  const validatePromoCode = async () => {
+    if (!promoCode.trim() || !form.email.trim()) {
+      setPromoValidation(null);
+      return;
+    }
+    setValidatingPromo(true);
+    try {
+      const res = await fetch("/api/promo-codes/validate-guest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: promoCode,
+          amount: Number(event?.price || 0),
+          email: form.email.trim(),
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPromoValidation(data);
+      } else {
+        const err = await res.json();
+        setError(err.error || "Nieprawidłowy kod");
+        setPromoValidation(null);
+      }
+    } catch {
+      setPromoValidation(null);
+    } finally {
+      setValidatingPromo(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -69,6 +108,8 @@ export default function GuestBuyPage() {
           email: form.email.trim(),
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
+          promoCodeId: promoValidation?.promoCodeId,
+          discountAmount: promoValidation?.discountAmount,
         }),
       });
       const data = await res.json();
@@ -130,7 +171,15 @@ export default function GuestBuyPage() {
             <p className="text-white/60 mt-2">{formattedDate}</p>
             <p className="text-white/50 text-sm mt-1">{event.location}</p>
             <div className="text-2xl font-light mt-6">
-              {Number(event.price).toFixed(0)} <span className="text-white/50 text-lg">PLN</span>
+              {promoValidation?.valid
+                ? `${promoValidation.finalAmount?.toFixed(0)}`
+                : Number(event.price).toFixed(0)}{" "}
+              <span className="text-white/50 text-lg">PLN</span>
+              {promoValidation?.valid && (
+                <span className="block text-sm text-green-400 mt-1">
+                  zniżka: -{promoValidation.discountAmount} PLN
+                </span>
+              )}
             </div>
           </div>
 
@@ -172,6 +221,40 @@ export default function GuestBuyPage() {
                   className="w-full bg-black border border-white/20 px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-white/40"
                   placeholder="Kowalski"
                 />
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-white/10">
+                <label className="block text-white/50 text-xs tracking-wider">KOD PROMOCYJNY (OPCJONALNIE)</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Wprowadź kod"
+                    value={promoCode}
+                    onChange={(e) => {
+                      setPromoCode(e.target.value.toUpperCase());
+                      setPromoValidation(null);
+                      setError("");
+                    }}
+                    disabled={validatingPromo}
+                    className="flex-1 bg-black border border-white/20 px-4 py-3 text-sm text-white font-mono tracking-wider placeholder:text-white/30 focus:outline-none focus:border-white/40"
+                  />
+                  <button
+                    type="button"
+                    onClick={validatePromoCode}
+                    disabled={!promoCode.trim() || !form.email.trim() || validatingPromo}
+                    className="px-5 py-3 bg-white/10 border border-white/20 hover:bg-white/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-xs tracking-wider"
+                  >
+                    {validatingPromo ? "..." : "ZASTOSUJ"}
+                  </button>
+                </div>
+                {promoValidation?.valid && (
+                  <div className="flex items-center gap-2 text-green-400 text-xs bg-green-500/10 px-3 py-2 border border-green-500/20">
+                    <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Zniżka: -{promoValidation.discountAmount} PLN</span>
+                  </div>
+                )}
               </div>
 
               {error && (

@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { eventId, email, firstName, lastName } = data;
+    const { eventId, email, firstName, lastName, promoCodeId, discountAmount } = data;
     const attendees = [{ firstName: firstName.trim(), lastName: lastName.trim() }];
 
     // Sprawdź czy event istnieje
@@ -68,7 +68,27 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const amount = Math.round(Number(event.price) * 100);
+    let baseAmount = Number(event.price);
+    let finalAmount = baseAmount;
+    let promoCodeData: { id: string; code: string; discountAmount: number } | null = null;
+
+    if (promoCodeId && discountAmount != null && discountAmount > 0) {
+      const promoCode = await prisma.promoCode.findUnique({
+        where: { id: promoCodeId },
+        include: { usages: { where: { userId: user.id } } },
+      });
+      if (promoCode?.isActive && promoCode.usages.length === 0) {
+        const discount = Math.min(Number(discountAmount), baseAmount);
+        finalAmount = Math.max(0, baseAmount - discount);
+        promoCodeData = {
+          id: promoCode.id,
+          code: promoCode.code,
+          discountAmount: discount,
+        };
+      }
+    }
+
+    const amountInGrosze = Math.round(finalAmount * 100);
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card", "blik"],
@@ -78,9 +98,11 @@ export async function POST(req: NextRequest) {
             currency: "pln",
             product_data: {
               name: `${event.title} - Bilet (gość)`,
-              description: `1x Bilet na: ${event.title}`,
+              description: promoCodeData
+                ? `1x Bilet (kod: ${promoCodeData.code}, zniżka: -${promoCodeData.discountAmount} PLN)`
+                : `1x Bilet na: ${event.title}`,
             },
-            unit_amount: amount,
+            unit_amount: amountInGrosze,
           },
           quantity: 1,
         },
@@ -94,6 +116,9 @@ export async function POST(req: NextRequest) {
         quantity: "1",
         attendees: JSON.stringify(attendees),
         isGuest: "true",
+        promoCodeId: promoCodeData?.id || "",
+        promoCodeCode: promoCodeData?.code || "",
+        discountAmount: promoCodeData?.discountAmount.toString() || "0",
       },
     });
 

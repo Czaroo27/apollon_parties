@@ -328,7 +328,8 @@ export async function POST(req: NextRequest) {
 
         // Wyślij email potwierdzający (z załącznikami PDF dla gości)
         try {
-          const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
+          const discount = Number(metadata.discountAmount || 0);
+          const totalPrice = (Number(event.price) * tickets.length - discount).toFixed(2);
           const isGuest = metadata.isGuest === "true";
           console.log("📧 Sending confirmation email to:", user.email, isGuest ? "(guest - with PDF)" : "");
           
