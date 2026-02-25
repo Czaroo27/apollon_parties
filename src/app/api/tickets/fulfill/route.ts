@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
         throw new Error("Event or user not found");
       }
 
-      await prisma.logeBooking.create({
+      const logeBooking = await prisma.logeBooking.create({
         data: {
           userId: metadata.userId,
           eventId: metadata.eventId,
@@ -109,6 +109,7 @@ export async function POST(req: NextRequest) {
           attendeeFirstName: attendees[0].firstName,
           attendeeLastName: attendees[0].lastName,
           stripeSessionId: stripeSession.id,
+          logeBookingId: logeBooking.id,
         },
       });
 

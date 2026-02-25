@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
 import Stripe from "stripe";
 import { sendEmail, getTicketPurchaseEmailTemplate } from "@/lib/email";
+import { generateTicketPDF, getTicketFileName } from "@/lib/pdf-generator";
 
 export async function POST(req: NextRequest) {
   const startTime = Date.now();
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
         console.log("🏆 Creating loge booking in database...");
         const alcoholListData = metadata.alcoholList ? JSON.parse(metadata.alcoholList) : [];
         
-        await prisma.logeBooking.create({
+        const logeBooking = await prisma.logeBooking.create({
           data: {
             userId: metadata.userId,
             eventId: metadata.eventId,
@@ -171,6 +172,7 @@ export async function POST(req: NextRequest) {
               attendeeLastName: attendee.lastName,
               purchaseId: purchaseId,
               stripeSessionId: session.id,
+              logeBookingId: logeBooking.id,
             },
           });
         }
@@ -324,10 +326,11 @@ export async function POST(req: NextRequest) {
         });
         console.log(`✅ Added ${5 * tickets.length} VIP points`);
 
-        // Wyślij email potwierdzający
+        // Wyślij email potwierdzający (z załącznikami PDF dla gości)
         try {
           const totalPrice = (Number(event.price) * tickets.length).toFixed(2);
-          console.log("📧 Sending confirmation email to:", user.email);
+          const isGuest = metadata.isGuest === "true";
+          console.log("📧 Sending confirmation email to:", user.email, isGuest ? "(guest - with PDF)" : "");
           
           const emailHtml = getTicketPurchaseEmailTemplate({
             eventTitle: event.title,
@@ -336,13 +339,40 @@ export async function POST(req: NextRequest) {
             eventDate: event.date,
             eventLocation: event.location,
             attendees: parsedAttendees,
+            isGuest,
           });
 
-          await sendEmail({
+          const emailPayload: Parameters<typeof sendEmail>[0] = {
             to: user.email!,
             subject: `Potwierdzenie zakupu - ${event.title} - Apollon Parties`,
             html: emailHtml,
-          });
+          };
+
+          if (isGuest && tickets.length > 0) {
+            const attachments = [];
+            for (let i = 0; i < tickets.length; i++) {
+              const t = tickets[i];
+              const pdfBuffer = await generateTicketPDF({
+                id: t.id,
+                qrCode: t.qrCode,
+                eventTitle: event.title,
+                eventDate: event.date,
+                eventLocation: event.location,
+                eventPrice: String(event.price),
+                attendeeFirstName: t.attendeeFirstName ?? undefined,
+                attendeeLastName: t.attendeeLastName ?? undefined,
+              });
+              const fileName = getTicketFileName(
+                event.title,
+                t.attendeeFirstName || "Bilet",
+                t.attendeeLastName || `${i + 1}`,
+              );
+              attachments.push({ filename: fileName, content: pdfBuffer });
+            }
+            emailPayload.attachments = attachments;
+          }
+
+          await sendEmail(emailPayload);
 
           console.log(`✅ Confirmation email sent to ${user.email}`);
         } catch (emailError) {

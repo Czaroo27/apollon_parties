@@ -141,6 +141,8 @@ model LogeBooking {
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
+  tickets Ticket[]
+
   @@map("loge_bookings")
 }
 
@@ -161,12 +163,15 @@ model Ticket {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  logeBookingId String?
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  logeBooking LogeBooking? @relation(fields: [logeBookingId], references: [id], onDelete: Cascade)
 
   editRequests TicketEditRequest[]
 
   @@index([purchaseId])
+  @@index([logeBookingId])
   @@map("tickets")
 }
 

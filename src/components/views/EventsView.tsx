@@ -256,18 +256,35 @@ export default function EventsView() {
                         </div>
 
                         {event.salesEnabled ? (
-                          <Link
-                            href={
-                              session?.user
-                                ? `/dashboard/buy/${event.id}`
-                                : `/login?callbackUrl=/dashboard/buy/${event.id}`
-                            }
-                            className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-white/30 hover:bg-white hover:text-black transition-all duration-300'
-                          >
-                            <span className='text-xs tracking-[0.2em]'>
-                              KUP BILET
-                            </span>
-                          </Link>
+                          session?.user ? (
+                            <Link
+                              href={`/dashboard/buy/${event.id}`}
+                              className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-white/30 hover:bg-white hover:text-black transition-all duration-300'
+                            >
+                              <span className='text-xs tracking-[0.2em]'>
+                                KUP BILET
+                              </span>
+                            </Link>
+                          ) : (
+                            <div className='flex flex-col gap-2'>
+                              <Link
+                                href={`/login?callbackUrl=/dashboard/buy/${event.id}`}
+                                className='block w-full py-2 md:py-2.5 text-center bg-black/80 backdrop-blur-sm border border-white/30 hover:bg-white hover:text-black transition-all duration-300'
+                              >
+                                <span className='text-[10px] md:text-xs tracking-[0.15em]'>
+                                  ZALOGUJ SIĘ I KUP
+                                </span>
+                              </Link>
+                              <Link
+                                href={`/events/buy/${event.id}`}
+                                className='block w-full py-2 md:py-2.5 text-center bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all duration-300'
+                              >
+                                <span className='text-[10px] md:text-xs tracking-[0.15em]'>
+                                  KUP JAKO GOŚĆ
+                                </span>
+                              </Link>
+                            </div>
+                          )
                         ) : (
                           <div className='block w-full py-2.5 md:py-3 text-center bg-black/80 backdrop-blur-sm border border-red-500/30 text-red-400 cursor-not-allowed'>
                             <span className='text-xs tracking-[0.2em]'>

@@ -1,5 +1,10 @@
 import nodemailer from "nodemailer";
 
+interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+}
+
 interface SendEmailParams {
   to: string;
   subject: string;
@@ -10,6 +15,8 @@ interface SendEmailParams {
   replyTo?: string;
   /** URL rezygnacji z newslettera – silnie poprawia dostarczalność */
   listUnsubscribe?: string;
+  /** Załączniki (np. PDF biletu) */
+  attachments?: EmailAttachment[];
 }
 
 function createTransporter() {
@@ -48,7 +55,7 @@ export function htmlToPlainText(html: string): string {
     .trim();
 }
 
-export async function sendEmail({ to, subject, html, text, replyTo, listUnsubscribe }: SendEmailParams) {
+export async function sendEmail({ to, subject, html, text, replyTo, listUnsubscribe, attachments }: SendEmailParams) {
   console.log("📧 sendEmail called - to:", to, "subject:", subject);
 
   const transporter = createTransporter();
@@ -82,6 +89,12 @@ export async function sendEmail({ to, subject, html, text, replyTo, listUnsubscr
 
     if (text) {
       mailOptions.text = text;
+    }
+    if (attachments && attachments.length > 0) {
+      mailOptions.attachments = attachments.map((a) => ({
+        filename: a.filename,
+        content: a.content,
+      }));
     }
 
     const info = await transporter.sendMail(mailOptions);
@@ -310,8 +323,9 @@ export function getTicketPurchaseEmailTemplate(params: {
   eventLocation: string;
   attendees: Array<{ firstName: string; lastName: string }>;
   logeType?: string;
+  isGuest?: boolean;
 }): string {
-  const { eventTitle, ticketCount, totalPrice, eventDate, eventLocation, attendees, logeType } = params;
+  const { eventTitle, ticketCount, totalPrice, eventDate, eventLocation, attendees, logeType, isGuest } = params;
 
   const formattedDate = eventDate.toLocaleDateString("pl-PL", {
     day: "numeric",
@@ -372,8 +386,8 @@ export function getTicketPurchaseEmailTemplate(params: {
 </td></tr>
 
 <tr><td style="padding:20px 40px;text-align:center">
-<p style="margin:0 0 15px;color:#999;font-size:14px">Pobierz bilety PDF ze swojego panelu:</p>
-<a href="${baseUrl}/dashboard/tickets" style="display:inline-block;padding:14px 40px;background:#fff;color:#000;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px">POBIERZ BILETY</a>
+${isGuest ? `<p style="margin:0 0 15px;color:#999;font-size:14px">Bilet(y) PDF załączone do tej wiadomości.</p>` : `<p style="margin:0 0 15px;color:#999;font-size:14px">Pobierz bilety PDF ze swojego panelu:</p>
+<a href="${baseUrl}/dashboard/tickets" style="display:inline-block;padding:14px 40px;background:#fff;color:#000;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px">POBIERZ BILETY</a>`}
 </td></tr>
 
 <tr><td style="padding:20px 40px 30px;text-align:center">

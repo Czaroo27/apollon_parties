@@ -41,6 +41,7 @@ export default function AdminLogeBookingsPage() {
   );
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   useEffect(() => {
     fetchBookings();
@@ -89,6 +90,26 @@ export default function AdminLogeBookingsPage() {
 
     return matchesSearch && matchesStatus;
   });
+
+  const handleDelete = async (booking: LogeBooking, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (!confirm(`Usunąć rezerwację loży ${booking.logeType} dla ${booking.user.name || booking.user.email}? Zostanie usunięta całkowicie.`)) return;
+    setDeleting(booking.id);
+    try {
+      const res = await fetch(`/api/admin/loge-bookings/${booking.id}`, { method: "DELETE" });
+      if (res.ok) {
+        setBookings((prev) => prev.filter((b) => b.id !== booking.id));
+        setSelectedBooking(null);
+      } else {
+        const err = await res.json();
+        alert(err.error || "Błąd podczas usuwania");
+      }
+    } catch (err) {
+      alert("Błąd podczas usuwania");
+    } finally {
+      setDeleting(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -212,7 +233,7 @@ export default function AdminLogeBookingsPage() {
                 </div>
 
                 {/* Price & Status */}
-                <div className='space-y-2 text-right'>
+                <div className='space-y-2 text-right flex flex-col items-end'>
                   <div className='text-xs text-white/40 tracking-wider'>
                     STATUS
                   </div>
@@ -233,6 +254,13 @@ export default function AdminLogeBookingsPage() {
                   <div className='text-xs text-white/40'>
                     {new Date(booking.createdAt).toLocaleDateString("pl-PL")}
                   </div>
+                  <button
+                    onClick={(e) => handleDelete(booking, e)}
+                    disabled={deleting === booking.id}
+                    className='mt-2 px-3 py-1.5 text-xs border border-red-500/50 text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50'
+                  >
+                    {deleting === booking.id ? "..." : "Usuń"}
+                  </button>
                 </div>
               </div>
             </div>
@@ -443,6 +471,17 @@ export default function AdminLogeBookingsPage() {
               <div className='text-center text-xs text-white/40 pt-4 border-t border-white/10'>
                 Rezerwacja utworzona:{" "}
                 {new Date(selectedBooking.createdAt).toLocaleString("pl-PL")}
+              </div>
+
+              {/* Delete */}
+              <div className='pt-6 border-t border-white/10'>
+                <button
+                  onClick={() => handleDelete(selectedBooking)}
+                  disabled={deleting === selectedBooking.id}
+                  className='w-full py-3 border border-red-500/50 text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50 text-sm tracking-wider'
+                >
+                  {deleting === selectedBooking.id ? "Usuwanie..." : "Usuń rezerwację (jakby jej nie było)"}
+                </button>
               </div>
             </div>
           </div>
