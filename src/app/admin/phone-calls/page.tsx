@@ -10,6 +10,7 @@ interface User {
   phone: string | null;
   role: string;
   lastCallAt: string | null;
+  hasTickets: boolean;
 }
 
 export default function AdminPhoneCallsPage() {
@@ -18,6 +19,7 @@ export default function AdminPhoneCallsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "pending" | "called">("pending");
   const [toggling, setToggling] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -66,6 +68,28 @@ export default function AdminPhoneCallsPage() {
       showToast("Błąd podczas aktualizacji", "error");
     } finally {
       setToggling(null);
+    }
+  };
+
+  const handleResetAll = async () => {
+    if (!confirm("Odznaczyć wszystkich (zerować status dzwonienia)?")) return;
+    setResetting(true);
+    try {
+      const res = await fetch("/api/admin/phone-calls", {
+        method: "PATCH",
+      });
+      if (res.ok) {
+        setUsers((prev) =>
+          prev.map((u) => ({ ...u, lastCallAt: null }))
+        );
+        showToast("Wszyscy odznaczeni", "success");
+      } else {
+        showToast("Błąd podczas resetowania", "error");
+      }
+    } catch (error) {
+      showToast("Błąd podczas resetowania", "error");
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -136,6 +160,13 @@ export default function AdminPhoneCallsPage() {
           <span className="text-2xl font-light">{users.length}</span>
           <span className="ml-2 text-sm tracking-wider">Wszystkie</span>
         </div>
+        <button
+          onClick={handleResetAll}
+          disabled={resetting || calledCount === 0}
+          className="px-6 py-3 border border-white/20 text-white/70 hover:bg-white/10 hover:border-white/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-sm tracking-wider"
+        >
+          {resetting ? "..." : "Odznacz wszystkich"}
+        </button>
       </div>
 
       {/* List */}
@@ -155,8 +186,19 @@ export default function AdminPhoneCallsPage() {
               className="border border-white/10 flex flex-col sm:flex-row sm:items-center gap-4 p-4 hover:border-white/20 transition-colors"
             >
               <div className="flex-1 min-w-0">
-                <div className="text-white font-light truncate">
-                  {user.name || user.email}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-white font-light truncate">
+                    {user.name || user.email}
+                  </span>
+                  <span
+                    className={`text-xs px-2 py-0.5 ${
+                      user.hasTickets
+                        ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                        : "bg-white/10 text-white/50 border border-white/20"
+                    }`}
+                  >
+                    {user.hasTickets ? "Kupił bilet" : "Nie kupił biletu"}
+                  </span>
                 </div>
                 <div className="text-white/50 text-sm truncate">{user.email}</div>
                 <a

@@ -23,15 +23,47 @@ export async function GET() {
         phone: true,
         role: true,
         lastCallAt: true,
+        _count: { select: { tickets: true } },
       },
       orderBy: [{ lastCallAt: "asc" }, { name: "asc" }],
     });
 
-    return NextResponse.json({ users: users.filter((u) => u.phone?.trim()) });
+    const filtered = users
+      .filter((u) => u.phone?.trim())
+      .map(({ _count, ...u }) => ({
+        ...u,
+        hasTickets: _count.tickets > 0,
+      }));
+
+    return NextResponse.json({ users: filtered });
   } catch (error) {
     console.error("Error fetching phone calls list:", error);
     return NextResponse.json(
       { error: "Wystąpił błąd podczas pobierania listy" },
+      { status: 500 }
+    );
+  }
+}
+
+// PATCH - Odznacz wszystkich (zeruj lastCallAt dla wszystkich z telefonem)
+export async function PATCH() {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Brak dostępu" }, { status: 403 });
+    }
+
+    await prisma.user.updateMany({
+      where: { phone: { not: null } },
+      data: { lastCallAt: null },
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Error resetting phone calls:", error);
+    return NextResponse.json(
+      { error: "Wystąpił błąd podczas resetowania" },
       { status: 500 }
     );
   }
