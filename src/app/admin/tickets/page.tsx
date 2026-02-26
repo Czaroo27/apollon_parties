@@ -19,6 +19,7 @@ interface Ticket {
   id: string;
   qrCode: string;
   status: "ACTIVE" | "USED" | "CANCELLED";
+  logeType: "GOLD" | "DIAMOND" | null;
   createdAt: string;
   user: {
     name: string | null;
@@ -37,6 +38,7 @@ export default function AdminTicketsPage() {
   );
   const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null);
   const [deletingTicketId, setDeletingTicketId] = useState<string | null>(null);
+  const [changingTypeTicketId, setChangingTypeTicketId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchEvents();
@@ -96,6 +98,31 @@ export default function AdminTicketsPage() {
       console.error("Error updating ticket:", error);
     } finally {
       setUpdatingTicketId(null);
+    }
+  };
+
+  const updateTicketLogeType = async (ticketId: string, logeType: "GOLD" | "DIAMOND") => {
+    try {
+      setChangingTypeTicketId(ticketId);
+      const response = await fetch(`/api/admin/tickets/${ticketId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ logeType }),
+      });
+
+      if (response.ok && selectedEvent) {
+        await fetchTicketsForEvent(selectedEvent.id);
+      } else {
+        const data = await response.json().catch(() => ({}));
+        alert(data.error || "Nie udało się zmienić typu biletu");
+      }
+    } catch (error) {
+      console.error("Error updating ticket type:", error);
+      alert("Błąd podczas zmiany typu biletu");
+    } finally {
+      setChangingTypeTicketId(null);
     }
   };
 
@@ -407,12 +434,37 @@ export default function AdminTicketsPage() {
                     <div className='text-sm text-white/40'>
                       {ticket.user.email}
                     </div>
+                    <div className='text-xs text-white/50 mt-1'>
+                      {ticket.logeType ? (
+                        <span className='text-amber-400'>Loża {ticket.logeType}</span>
+                      ) : (
+                        <span>Bilet zwykły</span>
+                      )}
+                    </div>
                   </div>
 
                   <div className='flex flex-wrap items-center gap-4'>
                     <div className='text-sm text-white/40'>
                       {new Date(ticket.createdAt).toLocaleDateString("pl-PL")}
                     </div>
+                    {!ticket.logeType && ticket.status === "ACTIVE" && (
+                      <div className='flex gap-1'>
+                        <button
+                          onClick={() => updateTicketLogeType(ticket.id, "GOLD")}
+                          disabled={changingTypeTicketId === ticket.id || updatingTicketId === ticket.id || deletingTicketId === ticket.id}
+                          className='px-3 py-1 text-xs font-light border border-amber-500/50 text-amber-400 hover:bg-amber-500/20 transition-colors disabled:opacity-50'
+                        >
+                          {changingTypeTicketId === ticket.id ? "..." : "→ GOLD"}
+                        </button>
+                        <button
+                          onClick={() => updateTicketLogeType(ticket.id, "DIAMOND")}
+                          disabled={changingTypeTicketId === ticket.id || updatingTicketId === ticket.id || deletingTicketId === ticket.id}
+                          className='px-3 py-1 text-xs font-light border border-purple-500/50 text-purple-400 hover:bg-purple-500/20 transition-colors disabled:opacity-50'
+                        >
+                          {changingTypeTicketId === ticket.id ? "..." : "→ DIAMOND"}
+                        </button>
+                      </div>
+                    )}
                     <div
                       className={`px-3 py-1 text-xs font-light ${
                         ticket.status === "ACTIVE"

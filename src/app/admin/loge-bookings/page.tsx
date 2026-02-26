@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 interface LogeBooking {
   id: string;
@@ -122,7 +123,7 @@ export default function AdminLogeBookingsPage() {
   return (
     <div className='space-y-8'>
       {/* Header */}
-      <div className='flex items-center justify-between'>
+      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4'>
         <div>
           <h1 className='text-3xl font-light tracking-[0.2em] mb-2'>
             REZERWACJE LÓŻ
@@ -131,9 +132,17 @@ export default function AdminLogeBookingsPage() {
             Zarządzaj wszystkimi rezerwacjami VIP
           </p>
         </div>
-        <div className='text-right'>
-          <div className='text-3xl font-light'>{bookings.length}</div>
-          <div className='text-white/50 text-xs tracking-wider'>WSZYSTKICH</div>
+        <div className='flex items-center gap-4'>
+          <Link
+            href='/admin/loge-bookings/add'
+            className='px-4 py-3 border border-white/20 text-white hover:bg-white/10 transition-all text-sm tracking-wider'
+          >
+            + DODAJ LOŻĘ (GOTÓWKA)
+          </Link>
+          <div className='text-right'>
+            <div className='text-3xl font-light'>{bookings.length}</div>
+            <div className='text-white/50 text-xs tracking-wider'>WSZYSTKICH</div>
+          </div>
         </div>
       </div>
 
