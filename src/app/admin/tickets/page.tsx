@@ -39,6 +39,7 @@ export default function AdminTicketsPage() {
   const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null);
   const [deletingTicketId, setDeletingTicketId] = useState<string | null>(null);
   const [changingTypeTicketId, setChangingTypeTicketId] = useState<string | null>(null);
+  const [openMenuTicketId, setOpenMenuTicketId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchEvents();
@@ -434,35 +435,61 @@ export default function AdminTicketsPage() {
                     <div className='text-sm text-white/40'>
                       {ticket.user.email}
                     </div>
-                    <div className='text-xs text-white/50 mt-1'>
-                      {ticket.logeType ? (
-                        <span className='text-amber-400'>Loża {ticket.logeType}</span>
-                      ) : (
-                        <span>Bilet zwykły</span>
-                      )}
-                    </div>
                   </div>
 
                   <div className='flex flex-wrap items-center gap-4'>
                     <div className='text-sm text-white/40'>
                       {new Date(ticket.createdAt).toLocaleDateString("pl-PL")}
                     </div>
-                    {!ticket.logeType && ticket.status === "ACTIVE" && (
-                      <div className='flex gap-1'>
+                    {ticket.status === "ACTIVE" && (
+                      <div className='relative'>
                         <button
-                          onClick={() => updateTicketLogeType(ticket.id, "GOLD")}
-                          disabled={changingTypeTicketId === ticket.id || updatingTicketId === ticket.id || deletingTicketId === ticket.id}
-                          className='px-3 py-1 text-xs font-light border border-amber-500/50 text-amber-400 hover:bg-amber-500/20 transition-colors disabled:opacity-50'
+                          onClick={() =>
+                            setOpenMenuTicketId(openMenuTicketId === ticket.id ? null : ticket.id)
+                          }
+                          className='p-2 text-white/60 hover:text-white hover:bg-white/10 transition-colors'
+                          aria-label='Menu'
                         >
-                          {changingTypeTicketId === ticket.id ? "..." : "→ GOLD"}
+                          <span className='text-lg leading-none'>⋯</span>
                         </button>
-                        <button
-                          onClick={() => updateTicketLogeType(ticket.id, "DIAMOND")}
-                          disabled={changingTypeTicketId === ticket.id || updatingTicketId === ticket.id || deletingTicketId === ticket.id}
-                          className='px-3 py-1 text-xs font-light border border-purple-500/50 text-purple-400 hover:bg-purple-500/20 transition-colors disabled:opacity-50'
-                        >
-                          {changingTypeTicketId === ticket.id ? "..." : "→ DIAMOND"}
-                        </button>
+                        {openMenuTicketId === ticket.id && (
+                          <>
+                            <div
+                              className='fixed inset-0 z-10'
+                              onClick={() => setOpenMenuTicketId(null)}
+                            />
+                            <div className='absolute right-0 top-full mt-1 z-20 bg-black border border-white/20 py-1 min-w-[180px]'>
+                              <button
+                                onClick={() => {
+                                  updateTicketLogeType(ticket.id, "GOLD");
+                                  setOpenMenuTicketId(null);
+                                }}
+                                disabled={
+                                  changingTypeTicketId === ticket.id ||
+                                  updatingTicketId === ticket.id ||
+                                  deletingTicketId === ticket.id
+                                }
+                                className='w-full text-left px-4 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-50'
+                              >
+                                Zmień na loża GOLD
+                              </button>
+                              <button
+                                onClick={() => {
+                                  updateTicketLogeType(ticket.id, "DIAMOND");
+                                  setOpenMenuTicketId(null);
+                                }}
+                                disabled={
+                                  changingTypeTicketId === ticket.id ||
+                                  updatingTicketId === ticket.id ||
+                                  deletingTicketId === ticket.id
+                                }
+                                className='w-full text-left px-4 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-50'
+                              >
+                                Zmień na loża DIAMOND
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     )}
                     <div
