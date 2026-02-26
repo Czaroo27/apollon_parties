@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 export async function PATCH(
   req: NextRequest,
@@ -35,23 +36,23 @@ export async function PATCH(
       return NextResponse.json({ error: "Bilet nie istnieje" }, { status: 404 });
     }
 
-    const updates: { status?: string; logeType?: "GOLD" | "DIAMOND" } = {};
+    const data: { status?: "ACTIVE" | "USED" | "CANCELLED"; logeType?: "GOLD" | "DIAMOND" } = {};
 
     if (typeof body.status === "string" && ["ACTIVE", "USED", "CANCELLED"].includes(body.status)) {
-      updates.status = body.status;
+      data.status = body.status as "ACTIVE" | "USED" | "CANCELLED";
     }
 
     if (body.logeType === "GOLD" || body.logeType === "DIAMOND") {
-      updates.logeType = body.logeType;
+      data.logeType = body.logeType;
     }
 
-    if (Object.keys(updates).length === 0) {
+    if (Object.keys(data).length === 0) {
       return NextResponse.json({ error: "Brak zmian do zapisania" }, { status: 400 });
     }
 
     const updated = await prisma.ticket.update({
       where: { id: ticketId },
-      data: updates,
+      data: data as Prisma.TicketUpdateInput,
       include: {
         user: { select: { id: true, name: true, email: true } },
         event: { select: { id: true, title: true, date: true, location: true, price: true } },
