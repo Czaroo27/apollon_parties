@@ -47,12 +47,19 @@ export default function EventsView() {
     fetchEvents();
   }, []);
 
-  const filteredEvents = events.filter((event) => {
-    if (filter === "ALL") return true && new Date(event.date) >= new Date();
-    if (filter === "UPCOMING") return new Date(event.date) >= new Date();
-    if (filter === "PAST") return new Date(event.date) < new Date();
-    return true;
-  });
+  const filteredEvents = events
+    .filter((event) => {
+      if (filter === "ALL") return true;
+      if (filter === "UPCOMING") return new Date(event.date) >= new Date();
+      if (filter === "PAST") return new Date(event.date) < new Date();
+      return true;
+    })
+    .sort((a, b) => {
+      const dateA = new Date(a.date).getTime();
+      const dateB = new Date(b.date).getTime();
+      if (filter === "PAST") return dateB - dateA;
+      return dateA - dateB;
+    });
 
   return (
     <div className='min-h-screen bg-black text-white'>
