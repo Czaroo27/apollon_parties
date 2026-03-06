@@ -60,14 +60,17 @@ export async function generateTicketPDF(ticket: TicketData): Promise<Buffer> {
     y += qrSize + 15;
 
     const eventDate = new Date(ticket.eventDate);
+    const tz = "Europe/Warsaw";
     const formattedDate = eventDate.toLocaleDateString("pl-PL", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
+      timeZone: tz,
     });
     const formattedTime = eventDate.toLocaleTimeString("pl-PL", {
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: tz,
     });
 
     doc.setFontSize(11);
