@@ -341,7 +341,7 @@ export const MyTickets = () => {
         </div>
         <div className='space-y-2'>
           <div className='text-white/30 text-xs tracking-[0.2em]'>
-            WYDANE PLN
+            ZAOSZCZĘDZONE PLN
           </div>
           <div className='text-4xl font-light tabular-nums'>
             {totalSpent.toLocaleString()}

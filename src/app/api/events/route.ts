@@ -6,6 +6,23 @@ import { prisma } from "@/lib/prisma";
 // GET - Pobierz wszystkie eventy
 export async function GET(req: NextRequest) {
   try {
+    // Od 10:00 w dniu następnym po evencie: oznacz bilety z minionych wydarzeń jako USED
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const tenToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0, 0);
+    if (now >= tenToday) {
+      const pastEvents = await prisma.event.findMany({
+        where: { date: { lt: startOfToday } },
+        select: { id: true },
+      });
+      for (const ev of pastEvents) {
+        await prisma.ticket.updateMany({
+          where: { eventId: ev.id, status: "ACTIVE" },
+          data: { status: "USED" },
+        });
+      }
+    }
+
     const events = await prisma.event.findMany({
       include: {
         _count: {

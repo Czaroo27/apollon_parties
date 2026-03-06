@@ -46,6 +46,7 @@ export default function AdminEventsPage() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [eventsTab, setEventsTab] = useState<"current" | "archive">("current");
 
   useEffect(() => {
     fetchEvents();
@@ -286,6 +287,12 @@ export default function AdminEventsPage() {
     }
   };
 
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const currentEvents = events.filter((e) => new Date(e.date) >= startOfToday);
+  const archiveEvents = events.filter((e) => new Date(e.date) < startOfToday);
+  const displayedEvents = eventsTab === "current" ? currentEvents : archiveEvents;
+
   if (loading) {
     return (
       <div className='flex items-center justify-center min-h-[400px]'>
@@ -304,10 +311,36 @@ export default function AdminEventsPage() {
         >
           Wydarzenia
         </h1>
-        <div className='flex items-center justify-between'>
-          <p className='text-white/60 font-light'>
-            Zarządzaj wydarzeniami i sprzedażą biletów
-          </p>
+        <div className='flex flex-wrap items-center justify-between gap-4'>
+          <div className='flex items-center gap-4'>
+            <p className='text-white/60 font-light'>
+              Zarządzaj wydarzeniami i sprzedażą biletów
+            </p>
+            <div className='flex border border-white/20'>
+              <button
+                type='button'
+                onClick={() => setEventsTab("current")}
+                className={`px-4 py-2 text-sm font-light transition-colors ${
+                  eventsTab === "current"
+                    ? "bg-white text-black"
+                    : "text-white/60 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                Aktualne ({currentEvents.length})
+              </button>
+              <button
+                type='button'
+                onClick={() => setEventsTab("archive")}
+                className={`px-4 py-2 text-sm font-light transition-colors ${
+                  eventsTab === "archive"
+                    ? "bg-white text-black"
+                    : "text-white/60 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                Archiwum ({archiveEvents.length})
+              </button>
+            </div>
+          </div>
           <button
             onClick={openAddForm}
             className='px-6 py-2 bg-white text-black font-light hover:bg-white/90 transition-colors'
@@ -681,7 +714,7 @@ export default function AdminEventsPage() {
 
       {/* Events List */}
       <div className='space-y-4'>
-        {events.map((event) => (
+        {displayedEvents.map((event) => (
           <div
             key={event.id}
             className='border border-white/10 hover:border-white/30 transition-all duration-300'
@@ -793,19 +826,21 @@ export default function AdminEventsPage() {
               </div>
 
               <div className='flex flex-wrap gap-3 pt-4 border-t border-white/10'>
-                <button
-                  onClick={(e) => {
-                    e.preventDefault();
-                    toggleSales(event.id, event.salesEnabled);
-                  }}
-                  className={`px-4 py-2 text-sm tracking-wider transition-all ${
-                    event.salesEnabled
-                      ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
-                      : "bg-green-500/20 text-green-400 hover:bg-green-500/30"
-                  }`}
-                >
-                  {event.salesEnabled ? "WYŁĄCZ SPRZEDAŻ" : "WŁĄCZ SPRZEDAŻ"}
-                </button>
+                {eventsTab === "current" && (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      toggleSales(event.id, event.salesEnabled);
+                    }}
+                    className={`px-4 py-2 text-sm tracking-wider transition-all ${
+                      event.salesEnabled
+                        ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
+                        : "bg-green-500/20 text-green-400 hover:bg-green-500/30"
+                    }`}
+                  >
+                    {event.salesEnabled ? "WYŁĄCZ SPRZEDAŻ" : "WŁĄCZ SPRZEDAŻ"}
+                  </button>
+                )}
                 <button
                   onClick={(e) => {
                     e.preventDefault();
@@ -834,9 +869,13 @@ export default function AdminEventsPage() {
             </div>
           </div>
         ))}
-        {events.length === 0 && (
+        {displayedEvents.length === 0 && (
           <div className='text-center py-20'>
-            <p className='text-white/40 font-light'>Brak wydarzeń</p>
+            <p className='text-white/40 font-light'>
+              {eventsTab === "archive"
+                ? "Brak wydarzeń w archiwum"
+                : "Brak wydarzeń"}
+            </p>
           </div>
         )}
       </div>

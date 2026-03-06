@@ -113,7 +113,7 @@ export const DashboardOverview = () => {
           <div className='absolute inset-0 bg-gradient-to-br from-green-600/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500' />
           <div className='relative p-6 border border-white/10 space-y-3'>
             <div className='text-white/40 text-xs tracking-[0.2em]'>
-              WYDANE PLN
+              ZAOSZCZĘDZONE PLN
             </div>
             <div className='text-5xl font-light tabular-nums text-white'>
               {loading ? "—" : stats?.monthlySpending.toLocaleString() || "0"}

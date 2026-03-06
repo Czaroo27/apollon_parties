@@ -32,9 +32,12 @@ export const UpcomingEvents = () => {
       const res = await fetch("/api/events");
       if (res.ok) {
         const data = await res.json();
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
         const upcomingEvents = data.filter(
           (event: Event) =>
-            event.status === "ACTIVE" || event.status === "UPCOMING",
+            (event.status === "ACTIVE" || event.status === "UPCOMING") &&
+            new Date(event.date) >= startOfToday,
         );
         setEvents(upcomingEvents);
       }

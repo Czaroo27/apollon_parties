@@ -45,34 +45,42 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Count active tickets (future events)
+    // Zamykanie biletów: event był wczoraj lub wcześniej; od 10:00 w dniu następnym bilety → USED
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const tenToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0, 0);
+    if (now >= tenToday) {
+      const pastEvents = await prisma.event.findMany({
+        where: { date: { lt: startOfToday } },
+        select: { id: true },
+      });
+      for (const ev of pastEvents) {
+        await prisma.ticket.updateMany({
+          where: { eventId: ev.id, status: "ACTIVE" },
+          data: { status: "USED" },
+        });
+      }
+    }
+
+    // Liczba aktywnych biletów (status ACTIVE) – niezależnie od daty wydarzenia
     const activeTickets = await prisma.ticket.count({
       where: {
         userId,
-        event: {
-          date: {
-            gte: new Date(),
-          },
-        },
+        status: "ACTIVE",
       },
     });
 
-    // Count upcoming events (user has tickets for)
+    // Nadchodzące wydarzenia (data >= dziś 00:00), na które user ma bilety
     const upcomingEvents = await prisma.event.count({
       where: {
-        date: {
-          gte: new Date(),
-        },
+        date: { gte: startOfToday },
         tickets: {
-          some: {
-            userId,
-          },
+          some: { userId },
         },
       },
     });
 
     // Calculate total spent this month
-    const now = new Date();
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
     const monthlyTickets = await prisma.ticket.findMany({

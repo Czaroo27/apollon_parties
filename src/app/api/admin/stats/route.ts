@@ -37,6 +37,7 @@ export async function GET() {
             select: {
               price: true,
               title: true,
+              date: true,
             },
           },
         },
@@ -130,10 +131,15 @@ export async function GET() {
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
     );
 
-    // Top events by tickets sold
+    // Top events by tickets sold (tylko nadchodzące – data >= dziś)
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
     const eventTicketCounts = tickets.reduce(
       (acc, ticket) => {
         const eventId = ticket.eventId;
+        const eventDate = new Date(ticket.event.date);
+        if (eventDate < startOfToday) return acc; // pomiń minione
         if (!acc[eventId]) {
           acc[eventId] = {
             id: eventId,
