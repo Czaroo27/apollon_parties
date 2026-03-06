@@ -27,7 +27,7 @@ export default function EventsView() {
   const { data: session } = useSession();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"ALL" | "UPCOMING" | "PAST">("ALL");
+  const [filter, setFilter] = useState<"ALL" | "UPCOMING" | "PAST">("UPCOMING");
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -108,16 +108,6 @@ export default function EventsView() {
         <div className='max-w-7xl mx-auto'>
           <div className='flex flex-wrap justify-center gap-2 md:gap-4'>
             <button
-              onClick={() => setFilter("ALL")}
-              className={`px-5 md:px-8 py-2.5 md:py-3 text-xs md:text-sm tracking-[0.15em] md:tracking-[0.2em] font-light transition-all ${
-                filter === "ALL"
-                  ? "bg-white text-black"
-                  : "bg-transparent border border-white/20 text-white hover:border-white/40"
-              }`}
-            >
-              WSZYSTKIE
-            </button>
-            <button
               onClick={() => setFilter("UPCOMING")}
               className={`px-5 md:px-8 py-2.5 md:py-3 text-xs md:text-sm tracking-[0.15em] md:tracking-[0.2em] font-light transition-all ${
                 filter === "UPCOMING"
@@ -136,6 +126,16 @@ export default function EventsView() {
               }`}
             >
               ARCHIWALNE
+            </button>
+            <button
+              onClick={() => setFilter("ALL")}
+              className={`px-5 md:px-8 py-2.5 md:py-3 text-xs md:text-sm tracking-[0.15em] md:tracking-[0.2em] font-light transition-all ${
+                filter === "ALL"
+                  ? "bg-white text-black"
+                  : "bg-transparent border border-white/20 text-white hover:border-white/40"
+              }`}
+            >
+              WSZYSTKIE
             </button>
           </div>
         </div>
