@@ -5,11 +5,11 @@ export function generateOrganizationSchema() {
     name: "Apollon Parties",
     description:
       "Najbardziej ekskluzywny klub w Warszawie. Wydarzenia VIP, loże premium, niezapomniane imprezy.",
-    url: process.env.NEXTAUTH_URL || "https://apollonparties.pl",
-    logo: `${process.env.NEXTAUTH_URL || "https://apollonparties.pl"}/A_digital_vector_graphic_features_a_monogram_logo_.png`,
-    image: `${process.env.NEXTAUTH_URL || "https://apollonparties.pl"}/og-image.jpg`,
+    url: process.env.NEXTAUTH_URL || "https://apollonparties.com",
+    logo: `${process.env.NEXTAUTH_URL || "https://apollonparties.com"}/A_digital_vector_graphic_features_a_monogram_logo_.png`,
+    image: `${process.env.NEXTAUTH_URL || "https://apollonparties.com"}/og-image.jpg`,
     telephone: "+48123456789",
-    email: "info@apollonparties.pl",
+    email: "info@apollonparties.com",
     address: {
       "@type": "PostalAddress",
       streetAddress: "ul. Ekskluzywna 1",
@@ -50,7 +50,7 @@ export function generateEventSchema(event: {
   image?: string;
   price: string;
 }) {
-  const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.pl";
+  const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.com";
 
   return {
     "@context": "https://schema.org",
@@ -96,7 +96,7 @@ export function generateEventSchema(event: {
 export function generateBreadcrumbSchema(
   items: { name: string; url: string }[],
 ) {
-  const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.pl";
+  const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.com";
 
   return {
     "@context": "https://schema.org",

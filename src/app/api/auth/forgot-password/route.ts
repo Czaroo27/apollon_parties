@@ -190,7 +190,7 @@ function getResetPasswordEmailTemplate(name: string, code: string): string {
                 <tr>
                   <td style="padding: 32px 40px 48px; text-align: center;">
                     <p style="margin: 0 0 16px; font-size: 13px; color: #666666;">
-                      <a href="mailto:info@apollonparties.pl" style="color: #999999; text-decoration: none;">info@apollonparties.pl</a>
+                      <a href="mailto:info@apollonparties.com" style="color: #999999; text-decoration: none;">info@apollonparties.com</a>
                     </p>
                     <p style="margin: 0; font-size: 11px; color: #333333;">
                       © ${new Date().getFullYear()} Apollon Parties. Wszelkie prawa zastrzeżone.

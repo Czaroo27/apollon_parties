@@ -147,7 +147,7 @@ export async function POST(request: NextRequest) {
     `;
 
     await sendEmail({
-      to: process.env.EMAIL_FROM || "info@apollonparties.pl",
+      to: process.env.EMAIL_FROM || "info@apollonparties.com",
       subject: `[Kontakt] ${subject}`,
       html: emailHtml,
     });

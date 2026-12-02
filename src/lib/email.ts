@@ -11,7 +11,7 @@ interface SendEmailParams {
   html: string;
   /** Wersja tekstowa – zmniejsza ryzyko spamu i poprawia dostarczalność */
   text?: string;
-  /** Adres odpowiedzi (np. info@domena.pl) */
+  /** Adres odpowiedzi (np. info@domena.com) */
   replyTo?: string;
   /** URL rezygnacji z newslettera – silnie poprawia dostarczalność */
   listUnsubscribe?: string;
@@ -25,10 +25,26 @@ function createTransporter() {
   const user = process.env.EMAIL_SERVER_USER;
   const pass = process.env.EMAIL_SERVER_PASSWORD;
 
-  console.log("📧 SMTP config: host=" + host + " port=" + port + " user=" + user + " pass=" + (pass ? "***SET***" : "MISSING"));
+  console.log(
+    "📧 SMTP config: host=" +
+      host +
+      " port=" +
+      port +
+      " user=" +
+      user +
+      " pass=" +
+      (pass ? "***SET***" : "MISSING"),
+  );
 
   if (!host || !user || !pass) {
-    throw new Error("Missing email config: HOST=" + !!host + " USER=" + !!user + " PASS=" + !!pass);
+    throw new Error(
+      "Missing email config: HOST=" +
+        !!host +
+        " USER=" +
+        !!user +
+        " PASS=" +
+        !!pass,
+    );
   }
 
   return nodemailer.createTransport({
@@ -55,7 +71,15 @@ export function htmlToPlainText(html: string): string {
     .trim();
 }
 
-export async function sendEmail({ to, subject, html, text, replyTo, listUnsubscribe, attachments }: SendEmailParams) {
+export async function sendEmail({
+  to,
+  subject,
+  html,
+  text,
+  replyTo,
+  listUnsubscribe,
+  attachments,
+}: SendEmailParams) {
   console.log("📧 sendEmail called - to:", to, "subject:", subject);
 
   const transporter = createTransporter();
@@ -65,14 +89,22 @@ export async function sendEmail({ to, subject, html, text, replyTo, listUnsubscr
     console.log("📧 SMTP connection verified OK");
   } catch (verifyError) {
     console.error("❌ SMTP connection FAILED:", verifyError);
-    throw new Error("SMTP connection failed: " + (verifyError instanceof Error ? verifyError.message : String(verifyError)));
+    throw new Error(
+      "SMTP connection failed: " +
+        (verifyError instanceof Error
+          ? verifyError.message
+          : String(verifyError)),
+    );
   }
 
   try {
-    const fromAddress = process.env.EMAIL_SERVER_USER || "info@apollonparties.pl";
-    const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.pl";
+    const fromAddress =
+      process.env.EMAIL_SERVER_USER || "info@apollonparties.com";
+    const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.com";
 
-    const mailOptions: Parameters<ReturnType<typeof createTransporter>["sendMail"]>[0] = {
+    const mailOptions: Parameters<
+      ReturnType<typeof createTransporter>["sendMail"]
+    >[0] = {
       from: `"Apollon Parties" <${fromAddress}>`,
       to,
       subject,
@@ -99,7 +131,12 @@ export async function sendEmail({ to, subject, html, text, replyTo, listUnsubscr
 
     const info = await transporter.sendMail(mailOptions);
 
-    console.log("✅ Email SENT! MessageID:", info.messageId, "Response:", info.response);
+    console.log(
+      "✅ Email SENT! MessageID:",
+      info.messageId,
+      "Response:",
+      info.response,
+    );
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error("❌ sendMail FAILED:", error);
@@ -269,7 +306,7 @@ export function getVerificationEmailTemplate(
 
                     <!-- Contact Info -->
                     <p style="margin: 0 0 16px; font-size: 13px; color: #666666;">
-                      <a href="mailto:info@apollonparties.pl" style="color: #999999; text-decoration: none;">info@apollonparties.pl</a>
+                      <a href="mailto:info@apollonparties.com" style="color: #999999; text-decoration: none;">info@apollonparties.com</a>
                       <span style="margin: 0 8px; color: #333333;">•</span>
                       <a href="tel:+48123456789" style="color: #999999; text-decoration: none;">+48 123 456 789</a>
                     </p>
@@ -325,7 +362,16 @@ export function getTicketPurchaseEmailTemplate(params: {
   logeType?: string;
   isGuest?: boolean;
 }): string {
-  const { eventTitle, ticketCount, totalPrice, eventDate, eventLocation, attendees, logeType, isGuest } = params;
+  const {
+    eventTitle,
+    ticketCount,
+    totalPrice,
+    eventDate,
+    eventLocation,
+    attendees,
+    logeType,
+    isGuest,
+  } = params;
 
   const formattedDate = eventDate.toLocaleDateString("pl-PL", {
     day: "numeric",
@@ -341,7 +387,7 @@ export function getTicketPurchaseEmailTemplate(params: {
     .map((a, i) => `${i + 1}. ${a.firstName} ${a.lastName}`)
     .join("<br>");
 
-  const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.pl";
+  const baseUrl = process.env.NEXTAUTH_URL || "https://apollonparties.com";
 
   return `<!DOCTYPE html>
 <html lang="pl">
@@ -386,13 +432,17 @@ export function getTicketPurchaseEmailTemplate(params: {
 </td></tr>
 
 <tr><td style="padding:20px 40px;text-align:center">
-${isGuest ? `<p style="margin:0 0 15px;color:#999;font-size:14px">Bilet(y) PDF załączone do tej wiadomości.</p>` : `<p style="margin:0 0 15px;color:#999;font-size:14px">Pobierz bilety PDF ze swojego panelu:</p>
-<a href="${baseUrl}/dashboard/tickets" style="display:inline-block;padding:14px 40px;background:#fff;color:#000;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px">POBIERZ BILETY</a>`}
+${
+  isGuest
+    ? `<p style="margin:0 0 15px;color:#999;font-size:14px">Bilet(y) PDF załączone do tej wiadomości.</p>`
+    : `<p style="margin:0 0 15px;color:#999;font-size:14px">Pobierz bilety PDF ze swojego panelu:</p>
+<a href="${baseUrl}/dashboard/tickets" style="display:inline-block;padding:14px 40px;background:#fff;color:#000;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:1px">POBIERZ BILETY</a>`
+}
 </td></tr>
 
 <tr><td style="padding:20px 40px 30px;text-align:center">
 <p style="margin:0;color:#666;font-size:12px">Pokaz kod QR z biletu przy wejsciu na wydarzenie.</p>
-<p style="margin:10px 0 0;color:#666;font-size:12px">Apollon Parties | info@apollonparties.pl</p>
+<p style="margin:10px 0 0;color:#666;font-size:12px">Apollon Parties | info@apollonparties.com</p>
 </td></tr>
 
 </table>

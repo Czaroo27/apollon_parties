@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "apollonparties.pl",
+        hostname: "apollonparties.com",
       },
       {
         protocol: "http",

@@ -14,7 +14,7 @@ export const Footer = () => {
           <p className='text-white text-base md:text-lg font-bold tracking-wide font-[family-name:var(--font-nunito)]'>
             powered by{" "}
             <Link
-              href='https://cezaryszczepaniak.pl'
+              href='https://cezaryszczepaniak.com'
               target='_blank'
               rel='noopener noreferrer'
               className='text-white hover:opacity-90 transition-opacity'

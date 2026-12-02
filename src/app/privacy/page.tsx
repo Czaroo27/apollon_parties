@@ -77,7 +77,7 @@ export default function PrivacyPage() {
                   <p className='text-white/90'>
                     Apollon Parties
                     <br />
-                    Email: info@apollonparties.pl
+                    Email: info@apollonparties.com
                   </p>
                 </div>
               </motion.div>
@@ -302,7 +302,7 @@ export default function PrivacyPage() {
                   kontakt:
                 </p>
                 <p className='text-white/90 font-light'>
-                  Email: info@apollonparties.pl
+                  Email: info@apollonparties.com
                 </p>
               </motion.div>
             </div>
