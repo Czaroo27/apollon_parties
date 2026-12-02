@@ -99,7 +99,7 @@ export default function AddLogeManualPage() {
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
-  const logePrice = logeType === "GOLD" ? 700 : logeType === "DIAMOND" ? 1400 : 0;
+  const logePrice = logeType === "GOLD" ? 1000 : logeType === "DIAMOND" ? 2000 : 0;
   const securityPrice = securityIncluded ? 800 : 0;
   const totalPrice = logePrice + totalAlcoholPrice + securityPrice;
 
@@ -239,7 +239,7 @@ export default function AddLogeManualPage() {
                   onChange={() => setLogeType(t)}
                   className="accent-white"
                 />
-                <span>{t} ({t === "GOLD" ? "700 PLN" : "1400 PLN"})</span>
+                <span>{t} ({t === "GOLD" ? "1000 PLN" : "2000 PLN"})</span>
               </label>
             ))}
           </div>

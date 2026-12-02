@@ -526,7 +526,7 @@ export const EventsManager = () => {
                       placeholder='0'
                     />
                     <p className='text-xs text-white/40 mt-1'>
-                      Liczba dostępnych loży GOLD (7 osób, 700 PLN)
+                      Liczba dostępnych loży GOLD (7 osób, 1000 PLN)
                     </p>
                   </div>
                   <div>
@@ -548,7 +548,7 @@ export const EventsManager = () => {
                       placeholder='0'
                     />
                     <p className='text-xs text-white/40 mt-1'>
-                      Liczba dostępnych loży DIAMOND (14 osób, 1400 PLN)
+                      Liczba dostępnych loży DIAMOND (14 osób, 2000 PLN)
                     </p>
                   </div>
                 </div>

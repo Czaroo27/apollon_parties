@@ -94,10 +94,17 @@ export default function AdminLogeBookingsPage() {
 
   const handleDelete = async (booking: LogeBooking, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (!confirm(`Usunąć rezerwację loży ${booking.logeType} dla ${booking.user.name || booking.user.email}? Zostanie usunięta całkowicie.`)) return;
+    if (
+      !confirm(
+        `Usunąć rezerwację loży ${booking.logeType} dla ${booking.user.name || booking.user.email}? Zostanie usunięta całkowicie.`,
+      )
+    )
+      return;
     setDeleting(booking.id);
     try {
-      const res = await fetch(`/api/admin/loge-bookings/${booking.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/loge-bookings/${booking.id}`, {
+        method: "DELETE",
+      });
       if (res.ok) {
         setBookings((prev) => prev.filter((b) => b.id !== booking.id));
         setSelectedBooking(null);
@@ -141,7 +148,9 @@ export default function AdminLogeBookingsPage() {
           </Link>
           <div className='text-right'>
             <div className='text-3xl font-light'>{bookings.length}</div>
-            <div className='text-white/50 text-xs tracking-wider'>WSZYSTKICH</div>
+            <div className='text-white/50 text-xs tracking-wider'>
+              WSZYSTKICH
+            </div>
           </div>
         </div>
       </div>
@@ -359,34 +368,56 @@ export default function AdminLogeBookingsPage() {
                   <div>
                     <div className='text-white/40 mb-1'>Cena loży</div>
                     <div className='text-white/80'>
-                      {selectedBooking.logeType === "GOLD" ? "700" : "1400"} PLN
+                      {selectedBooking.logeType === "GOLD" ? "1000" : "2000"}{" "}
+                      PLN
                     </div>
                   </div>
                   <div>
                     <div className='text-white/40 mb-2'>Alkohole</div>
-                    {parseAlcoholList(selectedBooking.alcoholList).length > 0 ? (
+                    {parseAlcoholList(selectedBooking.alcoholList).length >
+                    0 ? (
                       <div className='space-y-1'>
-                        {parseAlcoholList(selectedBooking.alcoholList).map((item: any, idx: number) => (
-                          <div key={idx} className='text-white/80'>
-                            {item.quantity}x {item.name} = {(item.price * item.quantity).toFixed(0)} PLN
-                          </div>
-                        ))}
+                        {parseAlcoholList(selectedBooking.alcoholList).map(
+                          (item: any, idx: number) => (
+                            <div key={idx} className='text-white/80'>
+                              {item.quantity}x {item.name} ={" "}
+                              {(item.price * item.quantity).toFixed(0)} PLN
+                            </div>
+                          ),
+                        )}
                         <div className='text-white font-semibold mt-2 pt-2 border-t border-white/10'>
-                          Razem: {Number(selectedBooking.totalAlcoholPrice || 0).toFixed(0)} PLN
+                          Razem:{" "}
+                          {Number(
+                            selectedBooking.totalAlcoholPrice || 0,
+                          ).toFixed(0)}{" "}
+                          PLN
                         </div>
                       </div>
                     ) : (
                       <div className='text-white/80'>
-                        {selectedBooking.bottleQuantity || 1}x {selectedBooking.alcoholType} = {Number(selectedBooking.totalAlcoholPrice || selectedBooking.alcoholPrice || 0).toFixed(0)} PLN
+                        {selectedBooking.bottleQuantity || 1}x{" "}
+                        {selectedBooking.alcoholType} ={" "}
+                        {Number(
+                          selectedBooking.totalAlcoholPrice ||
+                            selectedBooking.alcoholPrice ||
+                            0,
+                        ).toFixed(0)}{" "}
+                        PLN
                       </div>
                     )}
                   </div>
                   {selectedBooking.securityIncluded && (
                     <>
                       <div>
-                        <div className='text-white/40 mb-1'>Ochrona VIP 24/7</div>
+                        <div className='text-white/40 mb-1'>
+                          Ochrona VIP 24/7
+                        </div>
                         <div className='text-amber-400 font-semibold'>
-                          ✓ TAK ({Number(selectedBooking.securityPrice || 800).toFixed(0)} PLN)
+                          ✓ TAK (
+                          {Number(selectedBooking.securityPrice || 800).toFixed(
+                            0,
+                          )}{" "}
+                          PLN)
                         </div>
                       </div>
                     </>
@@ -489,7 +520,9 @@ export default function AdminLogeBookingsPage() {
                   disabled={deleting === selectedBooking.id}
                   className='w-full py-3 border border-red-500/50 text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50 text-sm tracking-wider'
                 >
-                  {deleting === selectedBooking.id ? "Usuwanie..." : "Usuń rezerwację (jakby jej nie było)"}
+                  {deleting === selectedBooking.id
+                    ? "Usuwanie..."
+                    : "Usuń rezerwację (jakby jej nie było)"}
                 </button>
               </div>
             </div>

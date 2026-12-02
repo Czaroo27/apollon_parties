@@ -25,11 +25,26 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { eventId, logeType, alcoholList, totalAlcoholPrice, securityIncluded, attendees, comment, promoCodeId, discountAmount } =
-      body;
+    const {
+      eventId,
+      logeType,
+      alcoholList,
+      totalAlcoholPrice,
+      securityIncluded,
+      attendees,
+      comment,
+      promoCodeId,
+      discountAmount,
+    } = body;
 
     // Walidacja
-    if (!eventId || !logeType || !alcoholList || !Array.isArray(alcoholList) || alcoholList.length === 0) {
+    if (
+      !eventId ||
+      !logeType ||
+      !alcoholList ||
+      !Array.isArray(alcoholList) ||
+      alcoholList.length === 0
+    ) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 },
@@ -51,28 +66,31 @@ export async function POST(req: NextRequest) {
       if (!promoCode || !promoCode.isActive) {
         return NextResponse.json(
           { error: "Nieprawidłowy kod promocyjny" },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
       if (promoCode.expiresAt && new Date(promoCode.expiresAt) < new Date()) {
         return NextResponse.json(
           { error: "Kod promocyjny wygasł" },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
       if (promoCode.usages.length > 0) {
         return NextResponse.json(
           { error: "Już wykorzystałeś ten kod" },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
-      if (promoCode.maxUses !== null && promoCode.usedCount >= promoCode.maxUses) {
+      if (
+        promoCode.maxUses !== null &&
+        promoCode.usedCount >= promoCode.maxUses
+      ) {
         return NextResponse.json(
           { error: "Kod został już w pełni wykorzystany" },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -141,7 +159,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Oblicz całkowitą cenę
-    const logePrice = logeType === "GOLD" ? 700 : 1400;
+    const logePrice = logeType === "GOLD" ? 1000 : 2000;
     const alcoholPrice = Number(totalAlcoholPrice || 0);
     const securityPrice = securityIncluded ? 800 : 0;
     let totalPrice = logePrice + alcoholPrice + securityPrice;

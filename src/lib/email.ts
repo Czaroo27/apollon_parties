@@ -308,7 +308,6 @@ export function getVerificationEmailTemplate(
                     <p style="margin: 0 0 16px; font-size: 13px; color: #666666;">
                       <a href="mailto:info@apollonparties.com" style="color: #999999; text-decoration: none;">info@apollonparties.com</a>
                       <span style="margin: 0 8px; color: #333333;">•</span>
-                      <a href="tel:+48123456789" style="color: #999999; text-decoration: none;">+48 123 456 789</a>
                     </p>
 
                     <!-- Address -->

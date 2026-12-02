@@ -22,7 +22,7 @@ const loges = [
     id: "gold",
     name: "GOLD LOGE",
     subtitle: "Ekskluzywna strefa dla wymagających",
-    price: 700,
+    price: 1000,
     capacity: 7,
     image:
       "https://images.unsplash.com/photo-1470337458703-46ad1756a187?q=80&w=2400",
@@ -37,7 +37,7 @@ const loges = [
     id: "diamond",
     name: "DIAMOND LOGE",
     subtitle: "Najwyższy poziom luksusu",
-    price: 1400,
+    price: 2000,
     capacity: 14,
     image:
       "https://images.unsplash.com/photo-1598387993281-cecf8b71a8f8?q=80&w=2400",

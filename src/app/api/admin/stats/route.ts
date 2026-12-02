@@ -74,8 +74,10 @@ export async function GET() {
     const logesRevenue = logeBookings
       .filter((b) => b.status !== "CANCELLED")
       .reduce((sum, booking) => {
-        const logePrice = booking.logeType === "GOLD" ? 700 : 1400;
-        const securityPrice = booking.securityIncluded ? Number(booking.securityPrice || 800) : 0;
+        const logePrice = booking.logeType === "GOLD" ? 1000 : 2000;
+        const securityPrice = booking.securityIncluded
+          ? Number(booking.securityPrice || 800)
+          : 0;
         return sum + logePrice + securityPrice;
       }, 0);
 
@@ -96,7 +98,7 @@ export async function GET() {
 
     const manualAlcoholRevenue = manualAlcoholSales.reduce(
       (sum, sale) => sum + Number(sale.totalValue),
-      0
+      0,
     );
 
     // Całkowity przychód z alkoholu

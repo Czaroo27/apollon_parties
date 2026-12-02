@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Oblicz całkowitą cenę
-    const logePrice = logeType === "GOLD" ? 700 : 1400;
+    const logePrice = logeType === "GOLD" ? 1000 : 2000;
     const totalPrice = logePrice + Number(alcoholPrice);
 
     // Generuj unikalny QR kod

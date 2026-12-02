@@ -8,7 +8,6 @@ export function generateOrganizationSchema() {
     url: process.env.NEXTAUTH_URL || "https://apollonparties.com",
     logo: `${process.env.NEXTAUTH_URL || "https://apollonparties.com"}/A_digital_vector_graphic_features_a_monogram_logo_.png`,
     image: `${process.env.NEXTAUTH_URL || "https://apollonparties.com"}/og-image.jpg`,
-    telephone: "+48123456789",
     email: "info@apollonparties.com",
     address: {
       "@type": "PostalAddress",

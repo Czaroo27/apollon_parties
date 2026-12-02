@@ -22,11 +22,28 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { eventId, logeType, userEmail, attendees, alcoholList, securityIncluded, comment } = body;
+    const {
+      eventId,
+      logeType,
+      userEmail,
+      attendees,
+      alcoholList,
+      securityIncluded,
+      comment,
+    } = body;
 
-    if (!eventId || !logeType || !userEmail || !attendees || !Array.isArray(attendees) || attendees.length === 0) {
+    if (
+      !eventId ||
+      !logeType ||
+      !userEmail ||
+      !attendees ||
+      !Array.isArray(attendees) ||
+      attendees.length === 0
+    ) {
       return NextResponse.json(
-        { error: "Brak wymaganych pól: eventId, logeType, userEmail, attendees" },
+        {
+          error: "Brak wymaganych pól: eventId, logeType, userEmail, attendees",
+        },
         { status: 400 },
       );
     }
@@ -66,12 +83,16 @@ export async function POST(req: NextRequest) {
     });
 
     if (!event) {
-      return NextResponse.json({ error: "Nie znaleziono wydarzenia" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Nie znaleziono wydarzenia" },
+        { status: 404 },
+      );
     }
 
-    const alcoList = Array.isArray(alcoholList) && alcoholList.length > 0
-      ? alcoholList
-      : [{ name: "Belvedere", price: 500, quantity: 1 }];
+    const alcoList =
+      Array.isArray(alcoholList) && alcoholList.length > 0
+        ? alcoholList
+        : [{ name: "Belvedere", price: 500, quantity: 1 }];
 
     const totalAlcoholPrice = alcoList.reduce(
       (sum: number, item: { price: number; quantity?: number }) =>
@@ -79,7 +100,7 @@ export async function POST(req: NextRequest) {
       0,
     );
 
-    const logePrice = logeType === "GOLD" ? 700 : 1400;
+    const logePrice = logeType === "GOLD" ? 1000 : 2000;
     const securityPrice = securityIncluded ? 800 : 0;
     const totalPrice = logePrice + totalAlcoholPrice + securityPrice;
 
