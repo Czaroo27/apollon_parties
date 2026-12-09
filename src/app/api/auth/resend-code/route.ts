@@ -69,7 +69,7 @@ export async function POST(request: Request) {
     }
 
     const verificationCode = generateVerificationCode();
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minut
+    const codeHash = hashVerificationCode(verificationCode);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minut
 
     await prisma.emailVerification.create({
@@ -79,7 +79,6 @@ export async function POST(request: Request) {
         codeHash,
         expiresAt,
       },
-    });
     });
 
     await sendEmail({
