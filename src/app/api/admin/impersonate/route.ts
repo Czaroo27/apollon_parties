@@ -1,32 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth/guards";
+import {
+  createImpersonationSession,
+  impersonationCookieName,
+  revokeImpersonationSession,
+} from "@/lib/auth/impersonation";
+import { isAdminRole } from "@/lib/auth/guards";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    // Tylko admin może się logować jako inni użytkownicy
-    if (!session?.user) {
+    const auth = await requireAdmin();
+    if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-
-    const adminUser = await prisma.user.findUnique({
-      where: { email: session.user.email! },
-      select: { id: true, role: true },
-    });
-
-    if (adminUser?.role !== "ADMIN") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
     const { userId } = await req.json();
 
-    // Sprawdź czy użytkownik istnieje
     const targetUser = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        isBlocked: true,
+      },
     });
 
     if (!targetUser) {
@@ -36,26 +34,39 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Utwórz response z cookie impersonation
-    const response = NextResponse.json({ 
+    if (targetUser.isBlocked) {
+      return NextResponse.json(
+        { error: "Nie można impersonować zablokowanego konta" },
+        { status: 400 },
+      );
+    }
+
+    if (isAdminRole(targetUser.role)) {
+      return NextResponse.json(
+        { error: "Impersonacja kont administracyjnych jest zabroniona" },
+        { status: 403 },
+      );
+    }
+
+    const impersonationSession = await createImpersonationSession(
+      auth.user.id,
+      targetUser.id,
+    );
+
+    const response = NextResponse.json({
       success: true,
-      user: targetUser 
+      user: {
+        id: targetUser.id,
+        email: targetUser.email,
+        name: targetUser.name,
+      },
     });
 
-    // Ustaw cookie z ID użytkownika jako którego się logujemy i admina
-    response.cookies.set("impersonate_user_id", targetUser.id, {
+    response.cookies.set(impersonationCookieName, impersonationSession.id, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24, // 24 godziny
-      path: "/",
-    });
-
-    response.cookies.set("impersonate_admin_id", adminUser.id, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24,
+      maxAge: 60 * 60,
       path: "/",
     });
 
@@ -69,12 +80,18 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// Endpoint do zakończenia impersonation
 export async function DELETE(req: NextRequest) {
+  const auth = await requireAdmin();
+  if (!auth) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const cookie = req.cookies.get(impersonationCookieName)?.value;
+  if (cookie) {
+    await revokeImpersonationSession(cookie);
+  }
+
   const response = NextResponse.json({ success: true });
-  
-  response.cookies.delete("impersonate_user_id");
-  response.cookies.delete("impersonate_admin_id");
-  
+  response.cookies.delete(impersonationCookieName);
   return response;
 }

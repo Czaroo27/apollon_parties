@@ -40,7 +40,7 @@ export default function AddLogeManualPage() {
   ]);
   const [alcoholList, setAlcoholList] = useState<
     Array<{ name: string; price: number; quantity: number }>
-  >([{ name: "Belvedere", price: 500, quantity: 1 }]);
+  >([]);
   const [securityIncluded, setSecurityIncluded] = useState(false);
   const [comment, setComment] = useState("");
 
@@ -79,7 +79,7 @@ export default function AddLogeManualPage() {
     ]);
   };
   const removeAlcohol = (index: number) => {
-    if (alcoholList.length > 1) setAlcoholList(alcoholList.filter((_, i) => i !== index));
+    setAlcoholList((items) => items.filter((_, i) => i !== index));
   };
   const updateAlcohol = (index: number, field: "name" | "quantity", value: string | number) => {
     const next = [...alcoholList];
@@ -290,7 +290,7 @@ export default function AddLogeManualPage() {
         {/* Alkohole */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-xs text-white/40 tracking-wider">ALKOHOLE</label>
+            <label className="text-xs text-white/40 tracking-wider">ALKOHOLE (OPCJONALNIE)</label>
             <button
               type="button"
               onClick={addAlcohol}
@@ -326,7 +326,6 @@ export default function AddLogeManualPage() {
                 <button
                   type="button"
                   onClick={() => removeAlcohol(i)}
-                  disabled={alcoholList.length === 1}
                   className="px-3 py-2 border border-white/20 text-white/60 hover:text-white disabled:opacity-30"
                 >
                   Usuń

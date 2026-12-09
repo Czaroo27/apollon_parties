@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
+import { isRevenueTicket } from "@/lib/ticket-revenue";
 
 export async function GET() {
   try {
@@ -66,8 +67,8 @@ export async function GET() {
     ).length;
 
     // Przychód z biletów (bez darmowych, bez VIP z loży)
-    const ticketsRevenue = tickets
-      .filter((t) => t.status !== "CANCELLED" && !t.isFree && !t.logeType)
+    const soldTickets = tickets.filter(isRevenueTicket);
+    const ticketsRevenue = soldTickets
       .reduce((sum, ticket) => sum + Number(ticket.event.price), 0);
 
     // Przychód z lóż (bez alkoholu, ale z ochroną)
@@ -108,11 +109,8 @@ export async function GET() {
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    const salesByDate = tickets
-      .filter(
-        (t) =>
-          new Date(t.createdAt) > thirtyDaysAgo && t.status !== "CANCELLED",
-      )
+    const salesByDate = soldTickets
+      .filter((ticket) => ticket.createdAt > thirtyDaysAgo)
       .reduce(
         (acc, ticket) => {
           const date = new Date(ticket.createdAt).toISOString().split("T")[0];
@@ -137,7 +135,7 @@ export async function GET() {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const eventTicketCounts = tickets.reduce(
+    const eventTicketCounts = soldTickets.reduce(
       (acc, ticket) => {
         const eventId = ticket.eventId;
         const eventDate = new Date(ticket.event.date);
@@ -150,10 +148,8 @@ export async function GET() {
             revenue: 0,
           };
         }
-        if (ticket.status !== "CANCELLED") {
-          acc[eventId].ticketsSold++;
-          acc[eventId].revenue += Number(ticket.event.price);
-        }
+        acc[eventId].ticketsSold++;
+        acc[eventId].revenue += Number(ticket.event.price);
         return acc;
       },
       {} as Record<

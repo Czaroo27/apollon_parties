@@ -18,6 +18,7 @@ interface Event {
 interface Ticket {
   id: string;
   qrCode: string;
+  isFree: boolean;
   status: "ACTIVE" | "USED" | "CANCELLED";
   logeType: "GOLD" | "DIAMOND" | null;
   createdAt: string;
@@ -33,7 +34,7 @@ export default function AdminTicketsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingTickets, setLoadingTickets] = useState(false);
-  const [filter, setFilter] = useState<"ALL" | "ACTIVE" | "USED" | "CANCELLED">(
+  const [filter, setFilter] = useState<"ALL" | "ACTIVE" | "USED" | "CANCELLED" | "GIFTED">(
     "ALL",
   );
   const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null);
@@ -153,7 +154,7 @@ export default function AdminTicketsPage() {
   };
 
   const filteredTickets = tickets.filter((ticket) =>
-    filter === "ALL" ? true : ticket.status === filter,
+    filter === "GIFTED" ? ticket.isFree : filter === "ALL" || ticket.status === filter,
   );
 
   const stats = {
@@ -399,7 +400,7 @@ export default function AdminTicketsPage() {
 
           {/* Filters */}
           <div className='flex flex-wrap gap-2 mb-8'>
-            {(["ALL", "ACTIVE", "USED", "CANCELLED"] as const).map((status) => (
+            {(["ALL", "ACTIVE", "USED", "CANCELLED", "GIFTED"] as const).map((status) => (
               <button
                 key={status}
                 onClick={() => setFilter(status)}
@@ -415,7 +416,9 @@ export default function AdminTicketsPage() {
                     ? "Aktywne"
                     : status === "USED"
                       ? "Użyte"
-                      : "Anulowane"}
+                      : status === "GIFTED"
+                        ? "Podarowane"
+                        : "Anulowane"}
               </button>
             ))}
           </div>
@@ -431,6 +434,9 @@ export default function AdminTicketsPage() {
                   <div className='flex-1'>
                     <div className='text-white font-light mb-1'>
                       {ticket.user.name || ticket.user.email}
+                      {ticket.isFree ? (
+                        <span className='ml-2 text-xs text-emerald-300'>Podarowany</span>
+                      ) : null}
                     </div>
                     <div className='text-sm text-white/40'>
                       {ticket.user.email}

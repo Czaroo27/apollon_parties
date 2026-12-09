@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
+import { isRevenueTicket } from "@/lib/ticket-revenue";
 
 // GET - Pobierz wszystkie bilety (admin)
 export async function GET(req: NextRequest) {
@@ -68,7 +69,7 @@ export async function GET(req: NextRequest) {
       usedTickets: tickets.filter((t) => t.status === "USED").length,
       cancelledTickets: tickets.filter((t) => t.status === "CANCELLED").length,
       totalRevenue: tickets
-        .filter((t) => t.status !== "CANCELLED" && t.status !== "REFUNDED")
+        .filter(isRevenueTicket)
         .reduce((sum, ticket) => sum + Number(ticket.event.price), 0),
     };
 

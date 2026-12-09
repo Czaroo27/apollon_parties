@@ -21,6 +21,9 @@ model User {
   role          UserRole  @default(USER)
   isVerified    Boolean   @default(false)
   isBlocked     Boolean   @default(false)
+  sessionVersion Int      @default(0)
+  twoFactorEnabled Boolean @default(false)
+  twoFactorSecret String?
   vipPoints     Int       @default(0)
   lastCallAt    DateTime?
   createdAt     DateTime  @default(now())
@@ -34,6 +37,9 @@ model User {
   emailVerifications EmailVerification[]
   alcoholSales  AlcoholSale[]
   promoCodeUsages PromoCodeUsage[]
+  auditLogs      AuditLog[] @relation("AuditActor")
+  impersonationSessionsAsAdmin ImpersonationSession[] @relation("ImpersonationAdmin")
+  impersonationSessionsAsTarget ImpersonationSession[] @relation("ImpersonationTarget")
 
   @@map("users")
 }
@@ -81,15 +87,17 @@ model EmailVerification {
   id        String   @id @default(cuid())
   userId    String
   email     String
-  code      String
+  codeHash  String
+  purpose   VerificationPurpose @default(EMAIL_VERIFICATION)
   expiresAt DateTime
   verified  Boolean  @default(false)
+  attempts  Int      @default(0)
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([email])
-  @@index([code])
+  @@index([purpose, email])
   @@map("email_verifications")
 }
 
@@ -275,10 +283,83 @@ model PromoCodeUsage {
   @@map("promo_code_usages")
 }
 
+model ImpersonationSession {
+  id           String   @id @default(cuid())
+  adminUserId  String
+  targetUserId String
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  revokedAt    DateTime?
+
+  adminUser  User @relation("ImpersonationAdmin", fields: [adminUserId], references: [id], onDelete: Cascade)
+  targetUser User @relation("ImpersonationTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
+  @@index([targetUserId])
+  @@index([expiresAt])
+  @@map("impersonation_sessions")
+}
+
+model AuthRateLimit {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  attempts    Int      @default(0)
+  windowStart DateTime @default(now())
+  blockedUntil DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("auth_rate_limits")
+}
+
+model ProcessedWebhookEvent {
+  id            String   @id @default(cuid())
+  provider      String
+  eventId       String   @unique
+  eventType     String
+  processedAt   DateTime @default(now())
+  requestId     String?
+
+  @@index([provider, eventType])
+  @@map("processed_webhook_events")
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  eventId       String   @unique
+  occurredAt    DateTime @default(now())
+  actorUserId   String?
+  actorEmail    String?
+  actorRole     UserRole?
+  targetUserId  String?
+  resourceType  String
+  resourceId    String?
+  operationType String
+  oldValues     Json?
+  newValues     Json?
+  ipAddress     String?
+  userAgent     String?
+  endpoint      String?
+  method        String?
+  requestId     String?
+  result        AuditResult
+  errorMessage  String?
+
+  actorUser User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId])
+  @@index([targetUserId])
+  @@index([operationType])
+  @@index([occurredAt])
+  @@index([ipAddress])
+  @@map("audit_logs")
+}
+
 enum UserRole {
   USER
   VIP
   ADMIN
+  SUPER_ADMIN
   BOUNCER
 }
 
@@ -310,4 +391,15 @@ enum EditRequestStatus {
 enum DiscountType {
   PERCENTAGE
   FIXED
+}
+
+enum VerificationPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum AuditResult {
+  SUCCESS
+  FAILURE
+  DENIED
 }

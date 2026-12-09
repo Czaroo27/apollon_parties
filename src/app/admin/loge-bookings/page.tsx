@@ -393,7 +393,7 @@ export default function AdminLogeBookingsPage() {
                           PLN
                         </div>
                       </div>
-                    ) : (
+                    ) : selectedBooking.alcoholType ? (
                       <div className='text-white/80'>
                         {selectedBooking.bottleQuantity || 1}x{" "}
                         {selectedBooking.alcoholType} ={" "}
@@ -404,6 +404,8 @@ export default function AdminLogeBookingsPage() {
                         ).toFixed(0)}{" "}
                         PLN
                       </div>
+                    ) : (
+                      <div className='text-white/80'>Bez alkoholu</div>
                     )}
                   </div>
                   {selectedBooking.securityIncluded && (

@@ -107,7 +107,7 @@ export default function AdminStatsPage() {
 
         <div className='border border-white/10 p-6 hover:border-white/30 transition-all duration-300'>
           <div className='text-white/40 text-xs tracking-wider mb-2'>
-            SPRZEDANE BILETY
+            WSZYSTKIE BILETY
           </div>
           <div className='text-3xl text-white font-light mb-1'>
             {stats?.totalTickets || 0}

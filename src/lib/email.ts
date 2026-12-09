@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { randomInt } from "crypto";
 
 interface EmailAttachment {
   filename: string;
@@ -24,17 +25,6 @@ function createTransporter() {
   const port = parseInt(process.env.EMAIL_SERVER_PORT || "465");
   const user = process.env.EMAIL_SERVER_USER;
   const pass = process.env.EMAIL_SERVER_PASSWORD;
-
-  console.log(
-    "📧 SMTP config: host=" +
-      host +
-      " port=" +
-      port +
-      " user=" +
-      user +
-      " pass=" +
-      (pass ? "***SET***" : "MISSING"),
-  );
 
   if (!host || !user || !pass) {
     throw new Error(
@@ -80,15 +70,11 @@ export async function sendEmail({
   listUnsubscribe,
   attachments,
 }: SendEmailParams) {
-  console.log("📧 sendEmail called - to:", to, "subject:", subject);
-
   const transporter = createTransporter();
 
   try {
     await transporter.verify();
-    console.log("📧 SMTP connection verified OK");
   } catch (verifyError) {
-    console.error("❌ SMTP connection FAILED:", verifyError);
     throw new Error(
       "SMTP connection failed: " +
         (verifyError instanceof Error
@@ -130,16 +116,8 @@ export async function sendEmail({
     }
 
     const info = await transporter.sendMail(mailOptions);
-
-    console.log(
-      "✅ Email SENT! MessageID:",
-      info.messageId,
-      "Response:",
-      info.response,
-    );
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error("❌ sendMail FAILED:", error);
     throw error;
   } finally {
     transporter.close();
@@ -147,8 +125,7 @@ export async function sendEmail({
 }
 
 export function generateVerificationCode(): string {
-  // Generuj 6-cyfrowy kod
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100000, 1000000).toString();
 }
 
 export function getVerificationEmailTemplate(

@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
-import { sendEmail, generateVerificationCode } from "@/lib/email";
+import { sendEmail } from "@/lib/email";
+import {
+  generateVerificationCode,
+  hashVerificationCode,
+  normalizeEmail,
+} from "@/lib/security/verification-code";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Nieprawidłowy adres email"),
@@ -11,37 +17,46 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    // Walidacja
     const validatedData = forgotPasswordSchema.parse(body);
+    const email = normalizeEmail(validatedData.email);
 
-    // Znajdź użytkownika
-    const user = await prisma.user.findUnique({
-      where: { email: validatedData.email },
+    const rate = await enforceRateLimit({
+      key: `forgot-password:${email}`,
+      limit: 6,
+      windowMs: 15 * 60 * 1000,
+      blockMs: 30 * 60 * 1000,
     });
 
-    if (!user) {
-      // Nie ujawniaj czy użytkownik istnieje
+    if (!rate.allowed) {
       return NextResponse.json(
         { message: "Jeśli konto istnieje, kod został wysłany na email" },
         { status: 200 },
       );
     }
 
-    // Sprawdź czy to nie konto OAuth (bez hasła)
+    const user = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) {
+      return NextResponse.json(
+        { message: "Jeśli konto istnieje, kod został wysłany na email" },
+        { status: 200 },
+      );
+    }
+
     if (!user.password) {
       return NextResponse.json(
-        {
-          error:
-            "To konto używa logowania przez Google/Apple. Użyj odpowiedniej metody logowania.",
-        },
-        { status: 400 },
+        { message: "Jeśli konto istnieje, kod został wysłany na email" },
+        { status: 200 },
       );
     }
 
     // Sprawdź czy ostatni kod nie został wysłany zbyt niedawno (rate limiting)
     const recentVerification = await prisma.emailVerification.findFirst({
       where: {
-        email: validatedData.email,
+        email,
+        purpose: "PASSWORD_RESET",
         createdAt: {
           gt: new Date(Date.now() - 60 * 1000), // 1 minuta
         },
@@ -58,23 +73,22 @@ export async function POST(request: Request) {
       );
     }
 
-    // Generuj kod resetujący
     const resetCode = generateVerificationCode();
+    const codeHash = hashVerificationCode(resetCode);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minut
 
-    // Zapisz kod w bazie
     await prisma.emailVerification.create({
       data: {
         userId: user.id,
-        email: validatedData.email,
-        code: resetCode,
+        email,
+        codeHash,
+        purpose: "PASSWORD_RESET",
         expiresAt,
       },
     });
 
-    // Wyślij email z kodem
     await sendEmail({
-      to: validatedData.email,
+      to: email,
       subject: "Reset hasła - Apollon Parties",
       html: getResetPasswordEmailTemplate(
         user.name || "Użytkowniku",

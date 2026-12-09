@@ -89,10 +89,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const alcoList =
-      Array.isArray(alcoholList) && alcoholList.length > 0
-        ? alcoholList
-        : [{ name: "Belvedere", price: 500, quantity: 1 }];
+    const alcoList = Array.isArray(alcoholList) ? alcoholList : [];
 
     const totalAlcoholPrice = alcoList.reduce(
       (sum: number, item: { price: number; quantity?: number }) =>

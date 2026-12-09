@@ -1,43 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "crypto";
 import { Event } from "@prisma/client";
-import { cookies } from "next/headers";
+import { requireAdmin, requireAuth } from "@/lib/auth/guards";
+import { resolveEffectiveUserId } from "@/lib/auth/impersonation";
+import { getRequestMeta } from "@/lib/security/request-context";
+import { writeAuditLog } from "@/lib/security/audit-log";
 
 // GET - Pobierz bilety użytkownika
 export async function GET(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.email) {
+    const auth = await requireAuth();
+    if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Sprawdź czy jesteśmy w trybie impersonation
-    const cookieStore = await cookies();
-    const impersonateUserId = cookieStore.get("impersonate_user_id")?.value;
-
-    let userId: string;
-    
-    if (impersonateUserId) {
-      userId = impersonateUserId;
-    } else {
-      const user = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { id: true },
-      });
-
-      if (!user) {
-        return NextResponse.json({ error: "User not found" }, { status: 404 });
-      }
-      
-      userId = user.id;
-    }
+    const { effectiveUserId } = await resolveEffectiveUserId(auth.user);
 
     const tickets = await prisma.ticket.findMany({
-      where: { userId },
+      where: { userId: effectiveUserId },
       select: {
         id: true,
         qrCode: true,
@@ -75,19 +56,12 @@ export async function GET(req: NextRequest) {
 // POST - Kup bilety
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.email) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true },
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    const auth = await requireAdmin();
+    if (!auth) {
+      return NextResponse.json(
+        { error: "Zakup biletów wymaga potwierdzonej płatności Stripe." },
+        { status: 403 },
+      );
     }
 
     const data = await req.json();
@@ -160,13 +134,14 @@ export async function POST(req: NextRequest) {
 
       const ticket = await prisma.ticket.create({
         data: {
-          userId: user.id,
+          userId: auth.user.id,
           eventId: data.eventId,
           qrCode: qrCode,
           status: "ACTIVE",
           attendeeFirstName: attendee.firstName.trim(),
           attendeeLastName: attendee.lastName.trim(),
           purchaseId: purchaseId, // Grupuj bilety z tego samego zakupu
+          isFree: true,
         },
         include: {
           event: {
@@ -183,9 +158,26 @@ export async function POST(req: NextRequest) {
       tickets.push(ticket);
     }
 
-    console.log(
-      `✅ Created ${tickets.length} tickets for event ${data.eventId}`,
-    );
+    const meta = getRequestMeta(req);
+    await writeAuditLog({
+      actorUserId: auth.user.id,
+      actorEmail: auth.user.email,
+      actorRole: auth.user.role,
+      targetUserId: auth.user.id,
+      resourceType: "ticket",
+      resourceId: data.eventId,
+      operationType: "ADMIN_FREE_TICKET_CREATE",
+      newValues: {
+        quantity: tickets.length,
+        eventId: data.eventId,
+      },
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      endpoint: meta.endpoint,
+      method: meta.method,
+      requestId: meta.requestId,
+      result: "SUCCESS",
+    });
 
     return NextResponse.json(
       {

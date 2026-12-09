@@ -1,40 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth/config";
 import { prisma } from "@/lib/prisma";
-import { cookies } from "next/headers";
+import { requireAuth } from "@/lib/auth/guards";
+import { resolveEffectiveUserId } from "@/lib/auth/impersonation";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.email) {
+    const auth = await requireAuth();
+    if (!auth) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Sprawdź czy jesteśmy w trybie impersonation
-    const cookieStore = await cookies();
-    const impersonateUserId = cookieStore.get("impersonate_user_id")?.value;
-
-    let userId: string;
-    
-    if (impersonateUserId) {
-      userId = impersonateUserId;
-    } else {
-      const sessionUser = await prisma.user.findUnique({
-        where: { email: session.user.email },
-        select: { id: true },
-      });
-
-      if (!sessionUser) {
-        return NextResponse.json({ error: "User not found" }, { status: 404 });
-      }
-      
-      userId = sessionUser.id;
-    }
+    const { effectiveUserId } = await resolveEffectiveUserId(auth.user);
 
     const user = await prisma.user.findUnique({
-      where: { id: userId },
+      where: { id: effectiveUserId },
       select: {
         id: true,
         vipPoints: true,
@@ -47,8 +26,24 @@ export async function GET(req: NextRequest) {
 
     // Zamykanie biletów: event był wczoraj lub wcześniej; od 10:00 w dniu następnym bilety → USED
     const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    const tenToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0, 0, 0);
+    const startOfToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      0,
+      0,
+      0,
+      0,
+    );
+    const tenToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      10,
+      0,
+      0,
+      0,
+    );
     if (now >= tenToday) {
       const pastEvents = await prisma.event.findMany({
         where: { date: { lt: startOfToday } },
@@ -65,7 +60,7 @@ export async function GET(req: NextRequest) {
     // Liczba aktywnych biletów (status ACTIVE) – niezależnie od daty wydarzenia
     const activeTickets = await prisma.ticket.count({
       where: {
-        userId,
+        userId: effectiveUserId,
         status: "ACTIVE",
       },
     });
@@ -75,7 +70,7 @@ export async function GET(req: NextRequest) {
       where: {
         date: { gte: startOfToday },
         tickets: {
-          some: { userId },
+          some: { userId: effectiveUserId },
         },
       },
     });
@@ -85,7 +80,7 @@ export async function GET(req: NextRequest) {
 
     const monthlyTickets = await prisma.ticket.findMany({
       where: {
-        userId,
+        userId: effectiveUserId,
         createdAt: {
           gte: firstDayOfMonth,
         },
@@ -104,7 +99,7 @@ export async function GET(req: NextRequest) {
     // Pobierz rezerwacje lóż z tego miesiąca
     const monthlyLoges = await prisma.logeBooking.findMany({
       where: {
-        userId,
+        userId: effectiveUserId,
         createdAt: {
           gte: firstDayOfMonth,
         },

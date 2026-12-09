@@ -2,23 +2,37 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
+import {
+  hashVerificationCode,
+  normalizeEmail,
+} from "@/lib/security/verification-code";
+import { isStrongPassword } from "@/lib/auth/password-policy";
 
 const resetPasswordSchema = z.object({
   email: z.string().email("Nieprawidłowy adres email"),
   code: z.string().length(6, "Kod musi mieć 6 cyfr"),
-  newPassword: z.string().min(6, "Hasło musi mieć minimum 6 znaków"),
+  newPassword: z.string(),
 });
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    // Walidacja
     const validatedData = resetPasswordSchema.parse(body);
+    if (!isStrongPassword(validatedData.newPassword)) {
+      return NextResponse.json(
+        {
+          error:
+            "Hasło musi mieć min. 10 znaków, wielką i małą literę, cyfrę oraz znak specjalny",
+        },
+        { status: 400 },
+      );
+    }
 
-    // Znajdź użytkownika
+    const email = normalizeEmail(validatedData.email);
+
     const user = await prisma.user.findUnique({
-      where: { email: validatedData.email },
+      where: { email },
     });
 
     if (!user) {
@@ -36,15 +50,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // Znajdź aktywny kod resetujący
+    const codeHash = hashVerificationCode(validatedData.code);
     const verification = await prisma.emailVerification.findFirst({
       where: {
-        email: validatedData.email,
-        code: validatedData.code,
+        email,
+        codeHash,
+        purpose: "PASSWORD_RESET",
         verified: false,
         expiresAt: {
           gt: new Date(),
         },
+        attempts: { lt: 8 },
       },
       orderBy: {
         createdAt: "desc",
@@ -58,20 +74,19 @@ export async function POST(request: Request) {
       );
     }
 
-    // Hash nowego hasła
     const hashedPassword = await bcrypt.hash(validatedData.newPassword, 10);
 
-    // Zaktualizuj hasło i oznacz kod jako zużyty
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
         data: {
           password: hashedPassword,
+          sessionVersion: { increment: 1 },
         },
       }),
       prisma.emailVerification.update({
         where: { id: verification.id },
-        data: { verified: true },
+        data: { verified: true, attempts: { increment: 1 } },
       }),
     ]);
 

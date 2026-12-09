@@ -1,20 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth/guards";
+import { impersonationCookieName } from "@/lib/auth/impersonation";
 
 export async function GET(req: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const impersonateUserId = cookieStore.get("impersonate_user_id")?.value;
-    const impersonateAdminId = cookieStore.get("impersonate_admin_id")?.value;
-
-    if (!impersonateUserId || !impersonateAdminId) {
+    const auth = await requireAdmin();
+    if (!auth) {
       return NextResponse.json({ impersonating: false });
     }
 
-    // Pobierz dane użytkownika jako którego jesteśmy zalogowani
+    const sessionId = req.cookies.get(impersonationCookieName)?.value;
+    if (!sessionId) {
+      return NextResponse.json({ impersonating: false });
+    }
+
+    const session = await prisma.impersonationSession.findFirst({
+      where: {
+        id: sessionId,
+        adminUserId: auth.user.id,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { targetUserId: true },
+    });
+
+    if (!session) {
+      return NextResponse.json({ impersonating: false });
+    }
+
     const user = await prisma.user.findUnique({
-      where: { id: impersonateUserId },
+      where: { id: session.targetUserId },
       select: { id: true, name: true, email: true },
     });
 

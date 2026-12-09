@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { normalizeEmail } from "@/lib/security/verification-code";
 
 const checkSchema = z.object({
   email: z.string().email("Nieprawidłowy adres email"),
@@ -10,39 +11,19 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    // Walidacja
     const validatedData = checkSchema.parse(body);
+    const email = normalizeEmail(validatedData.email);
 
-    // Znajdź użytkownika
     const user = await prisma.user.findUnique({
-      where: { email: validatedData.email },
+      where: { email },
       select: {
-        id: true,
         isVerified: true,
-        password: true,
       },
     });
 
-    if (!user) {
-      return NextResponse.json(
-        { exists: false, isVerified: false },
-        { status: 200 },
-      );
-    }
-
-    // Sprawdź czy to konto z hasłem (nie OAuth)
-    if (!user.password) {
-      return NextResponse.json(
-        { exists: true, isVerified: true, isOAuth: true },
-        { status: 200 },
-      );
-    }
-
     return NextResponse.json(
       {
-        exists: true,
-        isVerified: user.isVerified,
-        isOAuth: false,
+        requiresVerification: !user?.isVerified,
       },
       { status: 200 },
     );

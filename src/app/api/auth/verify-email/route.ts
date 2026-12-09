@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import {
+  hashVerificationCode,
+  normalizeEmail,
+} from "@/lib/security/verification-code";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
+import { getRequestMeta } from "@/lib/security/request-context";
+import { writeAuditLog } from "@/lib/security/audit-log";
 
 const verifySchema = z.object({
   email: z.string().email("Nieprawidłowy adres email"),
@@ -10,13 +17,26 @@ const verifySchema = z.object({
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    const meta = getRequestMeta(request);
 
-    // Walidacja
     const validatedData = verifySchema.parse(body);
+    const email = normalizeEmail(validatedData.email);
+    const rate = await enforceRateLimit({
+      key: `verify-email:${email}:${meta.ipAddress ?? "unknown"}`,
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+      blockMs: 30 * 60 * 1000,
+    });
 
-    // Znajdź użytkownika
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Zbyt wiele prób. Spróbuj ponownie później." },
+        { status: 429 },
+      );
+    }
+
     const user = await prisma.user.findUnique({
-      where: { email: validatedData.email },
+      where: { email },
     });
 
     if (!user) {
@@ -33,15 +53,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // Znajdź aktywny kod weryfikacyjny
+    const codeHash = hashVerificationCode(validatedData.code);
     const verification = await prisma.emailVerification.findFirst({
       where: {
-        email: validatedData.email,
-        code: validatedData.code,
+        email,
+        codeHash,
+        purpose: "EMAIL_VERIFICATION",
         verified: false,
         expiresAt: {
           gt: new Date(),
         },
+        attempts: { lt: 8 },
       },
       orderBy: {
         createdAt: "desc",
@@ -49,13 +71,22 @@ export async function POST(request: Request) {
     });
 
     if (!verification) {
+      await prisma.emailVerification.updateMany({
+        where: {
+          email,
+          purpose: "EMAIL_VERIFICATION",
+          verified: false,
+          expiresAt: { gt: new Date() },
+        },
+        data: { attempts: { increment: 1 } },
+      });
+
       return NextResponse.json(
         { error: "Nieprawidłowy lub wygasły kod weryfikacyjny" },
         { status: 400 },
       );
     }
 
-    // Zweryfikuj użytkownika
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
@@ -66,9 +97,25 @@ export async function POST(request: Request) {
       }),
       prisma.emailVerification.update({
         where: { id: verification.id },
-        data: { verified: true },
+        data: { verified: true, attempts: { increment: 1 } },
       }),
     ]);
+
+    await writeAuditLog({
+      actorUserId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      targetUserId: user.id,
+      resourceType: "user",
+      resourceId: user.id,
+      operationType: "EMAIL_VERIFY",
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      endpoint: meta.endpoint,
+      method: meta.method,
+      requestId: meta.requestId,
+      result: "SUCCESS",
+    });
 
     return NextResponse.json(
       {
